@@ -1,0 +1,178 @@
+/* First plough out: thirty-six villages.
+   Corners are "letter x y", streets are pairs of letters with a mark for the kind:
+     >  one-way        ^  hill, up to the second corner    =  wide
+     @9 bakery by 9    %9 bus by 9      ~6 drifts back after 6
+     #1 bridge, 1 safe crossing         !  snowman         -  already clear
+     (0.5 bends it     :3 sets its length */
+(function () {
+  'use strict';
+  const inNode = typeof module !== 'undefined' && typeof require !== 'undefined';
+  const Core = inNode ? require('./core.js') : globalThis.PloughCore;
+  const MARK = { '>': 'oneway', '^': 'hill', '=': 'wide', '@': 'bakery', '%': 'bus', '~': 'drift', '#': 'bridge', '!': 'snowman', '-': 'clear' };
+
+  function read(def) {
+    const names = [], nodes = [];
+    for (const c of def.corners.split(',')) {
+      const [name, x, y] = c.trim().split(/\s+/);
+      names.push(name); nodes.push({ x: +x, y: +y });
+    }
+    const streets = def.streets.trim().split(/\s+/).map(token => {
+      const m = token.match(/^(\w)(\w)(?:\((-?[\d.]+))?(?:([>^=@%~#!-])(\d+)?)?(?::(\d+))?$/);
+      if (!m) throw new Error('Cannot read street ' + token + ' in ' + def.name);
+      return { a: names.indexOf(m[1]), b: names.indexOf(m[2]), bend: +(m[3] || 0), kind: m[4] ? MARK[m[4]] : 'plain', n: +(m[5] || 0), cost: +(m[6] || 0) };
+    });
+    return Core.prepare(Object.assign({}, def, { nodes, depots: def.depot.split('').map(d => names.indexOf(d)), streets }));
+  }
+
+  const DEFS = [
+    { name: 'The Rice Ball', new: 'Loops',
+      corners: 'a 0 2.5, b 1.5 0, c 3 2.5',
+      streets: 'ab(-0.5 bc(-0.5 ca(-0.25', depot: 'c',
+      note: 'Clear every street, then come home to the depot. Tap a street, swipe, or use the arrow keys.' },
+    { name: 'The Gourd',
+      corners: 't 1.5 0, w 1.5 1.25, b 1.5 3.25',
+      streets: 'wt(-1 tw(-1 bw(-1.75 wb(-1.75', depot: 'b',
+      note: 'Two loops share a corner. Does it matter which you do first?' },
+    { name: 'The Fir Tree',
+      corners: 't 2 0, a 1 1, m 2 1.25, b 3 1, c 0.5 2.25, n 2 2.5, d 3.5 2.25, e 0 3.5, f 4 3.5',
+      streets: 'ta tb am mb mc md cn nd ne nf ef', depot: 'e',
+      note: 'Every street here can be driven once and only once. Look before you turn for home.' },
+    { name: 'The Ladle', new: 'Dead ends',
+      corners: 'a 0.75 3, b 0 1.75, c 1.25 0.75, d 2.25 1.75, e 2 3, f 4 0.25',
+      streets: 'ab(-0.5 bc(-0.5 cd(-0.5 de(-0.25 ea(-0.5 df', depot: 'a',
+      note: 'The handle goes nowhere. You drive in, turn round and drive out, so it costs its fuel twice.' },
+    { name: 'The Cat',
+      corners: 'c 2.25 3.25, l 1 2.25, r 3.5 2.25, e 0.75 0.25, i 1.75 1, j 2.75 1, f 3.75 0.25, p 0 1.75, q 0 2.75, s 4.5 1.75, t 4.5 2.75',
+      streets: 'cl(-0.25 le ei ij jf fr rc(-0.25 lp lq rs rt', depot: 'c',
+      note: 'Four whiskers, all dead ends. Best done while you are passing.' },
+    { name: 'The Bowl', new: 'Twice over',
+      corners: 'l 0 1.25, r 3 1.25, b 1.5 2.75, t 1.5 0',
+      streets: 'lr bl(-0.5 rb(-0.5 lt(-0.25 tr(-0.25', depot: 'b',
+      note: 'Here some street must be driven twice. Each red pole costs one measure of fuel, so count the poles.' },
+    { name: 'The Leaf',
+      corners: 's 0.25 3.5, b 1 2.75, m 2 1.75, t 3.75 0, l 1.25 0.75, r 3 2.5',
+      streets: 'sb bm mt bl(-0.5 lt(-0.5 br(0.5 rt(0.5 lm mr', depot: 's',
+      note: 'A stalk, a rib and two veins. Something gets driven twice, but which?' },
+    { name: 'The Ladder',
+      corners: 'a 0 3, b 0.5 2, c 1.25 1, d 2.25 0, e 1 3.5, f 1.75 2.5, g 2.5 1.5, h 3.5 0.75',
+      streets: 'ab bc cd ef fg gh ae bf cg dh', depot: 'a',
+      note: 'Four corners where three streets meet. Each will cost you a little extra.' },
+    { name: 'The Window',
+      corners: 'a 0 0.25, b 1.5 0, c 3 0.25, d 0.25 1.5, e 1.5 1.5, f 3.25 1.5, g 0 3, h 1.5 2.75, i 3 3',
+      streets: 'ab bc de ef gh hi ad dg be eh cf fi', depot: 'g',
+      note: 'Nine corners, twelve streets. The short panes are cheaper than the long ones.' },
+    { name: 'The Carp', new: 'One-way streets',
+      corners: 'm 0 1.5, u 1.5 0.5, d 1.5 2.5, j 3 1.5, p 4.25 0.5, q 4.25 2.5',
+      streets: 'mu(-0.25 uj(-0.25 jd(-0.25 dm(-0.25> ud jp pq(0.5 qj', depot: 'm',
+      note: 'A one-way street can only be driven the way its arrow points.' },
+    { name: 'The Kettle',
+      corners: 'a 1.25 3.25, b 3 3.25, c 3.5 1.75, d 0.75 1.75, t 2 1, s 0 0.75, k 2.25 0',
+      streets: 'ab bc(-0.25 tc(0.25> td(-0.25 da(-0.25 ds dk(-0.75> kc(-0.75 dc', depot: 'a',
+      note: 'Steam goes one way, and so do two of these streets.' },
+    { name: 'The Fan',
+      corners: 'p 2 3.25, a 0 1.25, b 1.25 0.25, c 2.75 0.25, d 4 1.25, m 1.5 1.75, n 2.5 1.75',
+      streets: 'ap> pm bm> pn nc dp> ab(-0.25 bc(-0.25 cd(-0.25 mn(-0.25', depot: 'p',
+      note: 'Three ribs of the fan run one way. What comes down must get back up.' },
+    { name: 'The Mountain', new: 'Hills',
+      corners: 'a 0 3, s 1.5 0.25, c 2.25 1.5, q 3 0.75, e 4.5 3, b 2.25 3, l 0.75 1.75',
+      streets: 'al ls^ cs^ cq qe ab be cb lb', depot: 'a',
+      note: 'Driving up a hill costs double. Driving down costs the ordinary amount.' },
+    { name: 'The Umbrella',
+      corners: 't 2 0, a 0 1.75, b 1.25 1.5, c 2.75 1.5, d 4 1.75, m 2 1.75, h 2 3.25, k 3 3.25',
+      streets: 'at(0.5^ bt(0.25^ ct(-0.25^ dt(-0.5^ ab bm mc cd mh hk(0.5', depot: 'h',
+      note: 'Four hills climb to the same tip. You need not climb them all.' },
+    { name: 'The Steps',
+      corners: 'a 0 3.25, b 1.25 3.25, c 1.25 2.25, d 2.5 2.25, e 2.5 1.25, f 3.75 1.25, g 3.75 0.25, h 2.5 3.25, i 3.75 3.25, j 3.75 2.25',
+      streets: 'ab bc^ cd de^ ef fg bh hi hd dj ij jf^', depot: 'a',
+      note: 'Three of the steps are steep.' },
+    { name: 'The Gate', new: 'Wide roads',
+      corners: 'a 0.25 0.25, b 1.25 0.25, c 3 0.25, d 4 0.25, e 0.75 1.25, f 1.5 1.25, g 2.75 1.25, h 3.5 1.25, p 1.25 3, q 3 3',
+      streets: 'ab bc(0.25 cd ae bf= cg dh ef fg gh fp gq pq', depot: 'p',
+      note: 'A wide road needs two passes, one for each side.' },
+    { name: 'The Loom',
+      corners: 'a 0 0.5, b 1.25 0.25, c 2.5 0.25, d 3.75 0.5, e 0.25 2, f 1.25 1.75, g 2.5 1.75, h 3.5 2, i 0.75 3.25, j 3 3.25',
+      streets: 'ab= bc= cd= ae bf cg dh ef fg gh ei fi gj hj ij', depot: 'i',
+      note: 'The whole top road is wide. Two passes each, and they need not come together.' },
+    { name: 'The Loaf', new: 'A promise to the baker',
+      corners: 'a 0.5 3, b 0 1.75, c 1 0.75, d 2.25 0.5, e 3.5 0.75, f 4.25 1.75, g 3.75 3, h 2.25 3, x 1.25 2, y 2.75 1.75',
+      streets: 'ab(-0.25 bc(-0.25 cd de ef(-0.25 fg(-0.25 gh ha xc xb yd@19 yf xh yg', depot: 'a',
+      note: 'The baker opens early. Clear her street before the fuel runs past the number on the loaf.' },
+    { name: 'The Owl', new: 'A promise to the bus',
+      corners: 'a 1 3.5, b 2.75 3.5, c 0.25 2, d 3.5 2, e 0.25 0.25, f 3.5 0.25, g 1.875 1, m 1.875 2.25',
+      streets: 'ab%20 ac(-0.25 bd(0.25%20 ce df eg gf cm(0.75 md(0.75%20 gc gd ma mb', depot: 'a',
+      note: 'The first bus needs its whole route clear in time.' },
+    { name: 'The Lantern',
+      corners: 't 2 0, a 1 0.75, b 3 0.75, c 0.5 1.75, d 3.5 1.75, e 1 2.75, f 3 2.75, g 2 3.5, m 2 1.75',
+      streets: 'ta tb ab ac(0.25@13 bd(-0.25 cm md ce(0.25 df(-0.25%20 ef%20 eg fg', depot: 'g',
+      note: 'The baker first, or the bus?' },
+    { name: 'The Snowman', new: 'A promise to a child',
+      corners: 'a 1.75 0, n 1.75 1, l 0.75 1.75, r 2.75 1.75, w 1.75 2.5, b 1.75 4, q 4 1',
+      streets: 'na(-0.75 an(-0.75 nl(0.25 nr(-0.25 lr! lw(0.25 rw(-0.25 wb(1.5 bw(1.5 rq', depot: 'b',
+      note: 'Someone has half built a snowman at the roadside. One pass is fine. A second would bury him.' },
+    { name: 'The Basket',
+      corners: 'a 0.25 1.5, b 1.5 1.75, c 2.75 1.75, d 4 1.5, e 0.75 2.75, f 1.75 3, g 2.75 3, h 3.5 2.75',
+      streets: 'ab(0.25! bc(0.25 cd(0.25 ae bf! cg dh ef(0.25 fg gh(0.25! ad(-2.5', depot: 'e',
+      note: 'Three snowmen in one night. The children have been busy.' },
+    { name: 'The Kite', new: 'Drifting snow',
+      corners: 't 2 0, l 0.75 1.25, m 2 1.25, r 3.25 1.25, b 2 2.75, x 1 3.25, y 0 2.75',
+      streets: 'tl tm tr lm mr lb mb rb bx(0.25 xy(-0.25 ly~4', depot: 'y',
+      note: 'Wind blows this road full again. It has to be clear when you get home, so think about when.' },
+    { name: 'The Sail',
+      corners: 'a 0 2.5, b 1.5 2.5, c 2.75 2.5, d 4.25 2.5, k 1.25 3.5, n 3 3.5, t 1.75 0, u 0.75 1.25, v 3 1.25',
+      streets: 'ba> bc cd ak kn nd~11 kb nc tu ua ub tb tv vc vd', depot: 'k',
+      note: 'A windy corner and a one-way street.' },
+    { name: 'The Crane',
+      corners: 'a 0 0.75, b 1 0, c 1.5 1.25, d 2.25 2.25, e 3.5 1, f 4.5 1.5, g 3.75 2.25, h 2 3.5, i 3.25 3.5',
+      streets: 'ab bc cd de@10 ef fg gd~3 ge dh gi hi(-0.25 ce(-0.5 ac', depot: 'h',
+      note: 'The baker wants to be first. The wind wants to be last.' },
+    { name: 'The Paper House', new: 'A second depot',
+      corners: 'a 0.5 3.25, b 3 3.25, c 0.5 1.5, d 3 1.5, r 1.75 0, m 1.75 2.25',
+      streets: 'ab ac bd cd cr dr am bm cm dm', depot: 'ab',
+      note: 'There are two depots here. Start at one, and finish at whichever you like.' },
+    { name: 'The Turtle',
+      corners: 'a 1 1, b 2.5 0.75, c 3.5 1.75, d 2.75 2.75, e 1.25 2.75, f 0.5 2, m 2 1.75, h 4.5 1.5, p 0.5 0, q 3.25 0, s 3.5 3.5, t 0.5 3.5',
+      streets: 'ab(-0.25 bc(-0.25 cd(-0.25 de(-0.25 ef(-0.25= af(0.25> am bm dm em ch ap bq ds et', depot: 'fh',
+      note: 'Head out of one depot, home to the other. Or back again.' },
+    { name: 'The Spectacles', new: 'Old bridges',
+      corners: 'a 0 1.5, b 1 0.5, c 2 1.5, d 1 2.5, e 3 1.5, f 4 0.5, g 5 1.5, h 4 2.5, q 5 0',
+      streets: 'ab(-0.5 bc(-0.5#1 cd(-0.5 da(-0.5 ce(-0.25 ef(-0.5 fg(-0.5 gh(-0.5 he(-0.5 bf(-0.75 fq', depot: 'a',
+      note: 'The old bridge bears the plough once. After that you must creep across, for 4 more fuel each time.' },
+    { name: 'Seven Bridges',
+      corners: 'n 1.75 0, k 1.5 1.75, s 1.75 3.5, e 4 1.75',
+      streets: 'nk(0.75#1 kn(0.75#1 sk(0.75#1 ks(0.75#1 ne(-0.75#1 ke#1 se(0.75#1', depot: 's',
+      note: 'People once tried to cross all seven and get home without crossing any twice. In 1736 Leonhard Euler proved nobody ever will.' },
+    { name: 'The Comb', new: 'Roads already clear',
+      corners: 'a 0 0.75, b 1 0.5, c 2 0.25, d 3 0.5, e 4 0.75, f 0 2.25, g 1 2.5, h 2 2.5, i 3 2.5, j 4 2.25',
+      streets: 'ab bc cd de- af bg ch di- ej fg ij', depot: 'f',
+      note: 'Another plough has done two of these streets. You need not drive them, but you may.' },
+    { name: 'The Butterfly', new: 'All together',
+      corners: 'm 2.25 0.5, n 2.25 1.75, o 2.25 2.75, a 1 0, b 0 0.75, c 0.75 1.75, d 3.5 0, e 4.5 0.75, f 3.75 1.75, g 1 3.25, h 3.5 3.25',
+      streets: 'nm> no> ma(0.25 ab(0.25 bc(0.25 cn md(-0.25 de(-0.25 ef(-0.25@9 fn cg(0.5 go(0.5 fh(-0.5 ho(-0.5', depot: 'o',
+      note: 'One-way streets, and a baker in a hurry.' },
+    { name: 'The Fox',
+      corners: 'a 0.25 0, b 1.25 1, c 2.75 1, d 3.75 0, e 4 1.75, f 0 1.75, g 1.25 2.25, h 2.75 2.25, n 2 3.5',
+      streets: 'ab bc cd%19 de~27 af bg ch%19 fg eh fn en gn hn gh', depot: 'n',
+      note: 'A bus to catch and an ear full of wind.' },
+    { name: 'The Dragonfly',
+      corners: 'h 2.25 0, m 2.25 0.75, n 2.25 1.75, o 2.25 2.75, t 2.25 4, a 0.5 0, b 0 1.25, c 4 0, d 4.5 1.25, e 0.75 2.75, f 3.75 2.75',
+      streets: 'hm mn@21 no ot ma(0.25 ab(0.25 bn mc(-0.25= cd(-0.25 dn be(0.25! eo df(-0.25 fo', depot: 't',
+      note: 'A baker, a snowman and a wide wing.' },
+    { name: 'The Snail',
+      corners: 'a 0 3.25, b 1.5 3.25, c 3.25 3, d 4 1.75, e 3.25 0.5, f 1.75 0.25, g 0.75 1.25, h 1.25 2.25, i 2.25 2.25, j 2.5 1.25, k 0 2',
+      streets: 'ab bc(0.25 cd(0.25 de(0.25 ef(0.25 fg(0.25^ gh(0.25 hi(0.25 ij(0.25 bh^ gk ak ci ej fj~17', depot: 'a',
+      note: 'Two hills, and wind at the heart of the shell.' },
+    { name: 'The Net',
+      corners: 'a 0 0.25, b 1.25 0, c 2.75 0, d 4 0.25, e 0.25 1.5, f 1.5 1.25, g 2.75 1.5, h 4.25 1.5, i 0 3, j 1.25 2.75, k 2.75 3, l 4 2.75',
+      streets: 'ab bc cd ef%25 fg%25 gh%25 ij jk#1 kl ae ei fb> fj cg gk dh hl', depot: 'i',
+      note: 'The bus runs straight through the middle.' },
+    { name: 'The Snowflake',
+      corners: 'm 2.5 2, a 1.75 0.75, b 3.25 0.75, c 4 2, d 3.25 3.25, e 1.75 3.25, f 1 2, p 1.25 0, q 3.75 0, r 5 2, s 3.75 4, t 1.25 4, u 0 2',
+      streets: 'ab bc> cd de ef@23 fa am cm! em~11 ap bq cr ds et fu', depot: 't',
+      note: 'Everything the winter has taught you, in one village.' },
+  ];
+
+  const list = DEFS.map((d, i) => { const v = read(d); v.id = i + 1; return v; });
+  const api = { read, list };
+  if (typeof globalThis !== 'undefined') globalThis.PloughVillages = api;
+  if (typeof module !== 'undefined') module.exports = api;
+})();

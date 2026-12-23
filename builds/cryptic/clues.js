@@ -1,0 +1,215 @@
+/* How to read a cryptic: every clue, with its full working.
+   In a clue, {d:...} is the definition, {s:...} is the signal, {1:...} {2:...} are wordplay parts. Anything left bare is glue.
+   Steps, in order. Capitals are letters on the bench.
+     syn n X      part n means X                abbr n X   part n is shortened to X      lit n X   part n is used as it stands
+     ana n X      stir the letters of part n    hid n X    X is hidden in part n         init n X  first letters of part n
+     rev X Y      turn X round                  in X Y Z   put X inside Y                join X+Y Z  side by side
+     cut X Y      X loses a letter or more      move X Y   first letter goes to the end  snd X Y   X sounds like Y
+     half n X     the second half of part n     dd         two definitions               cd        one joking definition        */
+(function (root) {
+'use strict';
+const LESSONS = [
+  { id: 'two-meanings', name: 'Two meanings',
+    say: ['A cryptic clue is two hints stuck together, with the join painted over. Each hint leads to the same answer.',
+      'In the simplest kind, both hints are ordinary definitions. Your job is to find the join. The number at the end tells you how many letters.'],
+    show: { a: 'SPRING', c: '{1:Season} {2:to jump}', s: ['dd'], after: 'Spring is a season, and to spring is to jump. Read as one phrase, it looks like cooking advice for nobody.' },
+    turn: { a: 'MAIL', c: '{1:Post} {2:armour}', s: ['dd'], after: 'Chain mail, and the mail that comes through the door.' } },
+  { id: 'stirred-letters', name: 'Stirred letters',
+    say: ['From here on, only one of the two hints is a definition. It is always at the very start or the very end of the clue. The rest is wordplay: instructions for building the answer.',
+      'Here the instruction is: take these letters and stir them. A signal word tells you to do it. Anything that sounds like mess, cooking, damage or change can be the signal. Setters call this an anagram.'],
+    show: { a: 'SPARE', c: '{s:Stewed} {1:pears} {d:left over}', s: ['ana 1 SPARE'], after: 'Something spare is something left over. PARSE and SPEAR use the same letters, but the definition rules them out.' },
+    turn: { a: 'STEAK', c: '{s:Battered} {1:skate}? No, {d:meat}', s: ['ana 1 STEAK'], after: 'In a chip shop, battered means one thing. In a crossword, it means the other.' } },
+  { id: 'hidden-in-plain-sight', name: 'Hidden in plain sight',
+    say: ['Sometimes the answer is sitting in the clue, already spelled out, running across the gap between two words.',
+      'The signal is something like “in”, “some of” or “part of”. When a clue has oddly chosen words in it, look for this first.'],
+    show: { a: 'MARTIN', c: '{d:Bird} {s:in} {1:smart inn}', s: ['hid 1 MARTIN'], after: 'A martin is a small bird, a cousin of the swallow. Why would an inn be smart? Because the setter needed the letters.' },
+    turn: { a: 'STEW', c: '{d:Meal} made from {s:some of} {1:the best ewes}', s: ['hid 1 STEW'], after: 'Poor ewes.' } },
+  { id: 'first-letters', name: 'First letters',
+    say: ['The signal here is a phrase about beginnings, such as “at first” or “for starters”. It means: take only the first letter of each word.',
+      'Count the words near the signal. If there are as many words as letters in the answer, you may have found one.'],
+    show: { a: 'TIDE', c: '{1:Taking its driftwood elsewhere}, {s:at first}, {d:it goes in and out}', s: ['init 1 TIDE'], after: 'Here the wordplay is about the sea as well. When both halves talk about the same thing, the setter goes home happy.' },
+    turn: { a: 'CAKE', c: '{1:Children always keep eating}, {s:for starters}, {d:something sweet}', s: ['init 1 CAKE'], after: 'They do.' } },
+  { id: 'side-by-side', name: 'Side by side',
+    say: ['Many long words are two short words standing next to each other. The clue defines each short word, one after the other, and then the whole.',
+      'There is often no signal at all. The parts are just placed in order. Setters call this a charade, after the party game.'],
+    show: { a: 'HEDGEHOG', c: '{1:Border} {2:pig} is {d:prickly character}', s: ['syn 1 HEDGE', 'syn 2 HOG', 'join HEDGE+HOG HEDGEHOG'], after: 'Border and pig belong to different parts, though they pretend to be together. Pulling apart words that seem to belong together is most of the skill.' },
+    turn: { a: 'PANTRY', c: '{1:Criticise} {2:effort} in {d:food store}', s: ['syn 1 PAN', 'syn 2 TRY', 'join PAN+TRY PANTRY'], after: 'To pan a film is to criticise it. A try is an effort.' } },
+  { id: 'short-for', name: 'Short for something',
+    say: ['Words in a clue can stand for their usual abbreviations. “Right” may be only R, “street” ST and “one” I, as in Roman numbers.',
+      'Two come from written music: quiet is P and loud is F. There are not very many, and the same ones come round again and again.'],
+    table: [['right', 'R'], ['left', 'L'], ['quiet', 'P'], ['loud', 'F'], ['nothing', 'O'], ['one', 'I'], ['five', 'V'], ['doctor', 'DR'], ['street', 'ST'], ['old', 'O'], ['good', 'G'], ['cold', 'C'], ['hot', 'H'], ['time', 'T'], ['small', 'S'], ['unknown', 'X, Y or Z'], ['nurse', 'EN'], ['soldier', 'GI']],
+    show: { a: 'PLANE', c: '{1:Quiet} {2:road} for {d:something that flies}', s: ['abbr 1 P', 'syn 2 LANE', 'join P+LANE PLANE'], after: 'You will meet that P again. It is in a great many clues.' },
+    turn: { a: 'FLIGHT', c: '{1:Loud} {2:lamp} on {d:the stairs}', s: ['abbr 1 F', 'syn 2 LIGHT', 'join F+LIGHT FLIGHT'], after: 'A flight of stairs.' } },
+  { id: 'one-inside-another', name: 'One inside another',
+    say: ['Now one part goes inside the other, instead of beside it. The signal tells you which is the outside: words like “holding”, “eating”, “round” and “keeping”.',
+      'Or it tells you which is the inside: “in”, “within”, “entering”.'],
+    show: { a: 'CHAT', c: '{1:Cat} {s:holding} {2:hot} {d:conversation}', s: ['lit 1 CAT', 'abbr 2 H', 'in H CAT CHAT'], after: 'Sometimes a word in the clue is used exactly as it stands. Cat really does mean CAT.' },
+    turn: { a: 'COAST', c: '{1:Actors} {s:round} {2:old} {d:seaside}', s: ['syn 1 CAST', 'abbr 2 O', 'in O CAST COAST'], after: 'The cast of a play, with old in the middle. Read as a sentence, it is a sad little tour in the off season.' } },
+  { id: 'back-to-front', name: 'Back to front',
+    say: ['Some words make another word when you read them backwards. The signal is anything that suggests going back, turning round or returning.',
+      'In a clue that runs down the grid, “up” does the same job.'],
+    show: { a: 'STOP', c: '{s:Send back} {1:pots}? {d:Don’t!}', s: ['lit 1 POTS', 'rev POTS STOP'], after: 'Punctuation in a cryptic clue is there to mislead you. You can ignore nearly all of it.' },
+    turn: { a: 'REGAL', c: '{1:Drink} {s:returned}, {d:fit for a king}', s: ['syn 1 LAGER', 'rev LAGER REGAL'], after: 'Every setter finds this pair sooner or later.' } },
+  { id: 'say-it-aloud', name: 'Say it aloud',
+    say: ['When a clue says “we hear”, “say” or “on the radio”, one part sounds the same as the answer but is spelled differently.',
+      'Notice which end the signal is touching. The word next to it is the one you hear, and the other end is the one you write down.'],
+    show: { a: 'BEAR', c: '{d:Large animal} is {1:naked}, {s:we hear}', s: ['syn 1 BARE', 'snd BARE BEAR'], after: 'The signal touches “naked”, so BARE is what we hear and BEAR is what we write.' },
+    turn: { a: 'TALE', c: '{d:Story} of {1:an animal’s back end}, {s:say}', s: ['syn 1 TAIL', 'snd TAIL TALE'], after: '“Say” is one of the slyest signals, because we hardly see it when we read.' } },
+  { id: 'lose-a-letter', name: 'Lose a letter',
+    say: ['Take a word and knock a letter off it. “Headless” or “losing the first” takes off the front. “Endless” or “nearly all” takes off the back.',
+      'If a clue is about something without a head, it is probably not a horror story.'],
+    show: { a: 'HOST', c: '{s:Headless} {1:ghost} is {d:one giving the party}', s: ['lit 1 GHOST', 'cut GHOST HOST'], after: 'All right, it is a bit of a horror story.' },
+    turn: { a: 'PART', c: '{s:Endless} {1:party} is {d:only a bit}', s: ['lit 1 PARTY', 'cut PARTY PART'], after: 'Endless parties usually are.' } },
+  { id: 'only-joking', name: 'Only joking',
+    say: ['A few clues have no wordplay and no join. The whole clue is one definition, told as a joke, and often it ends with a question mark.',
+      'There is nothing to take apart. Read it slowly, and ask what else each word could mean.'],
+    show: { a: 'CLOCK', c: '{d:It has hands, but never washes its face}', s: ['cd'], after: 'Hands and a face, but not that kind.' },
+    turn: { a: 'POSTBOX', c: '{d:One takes in letters all day, and never learns to read}', s: ['cd'], after: 'Crossword people hear the word “letters” and think of the alphabet. The setter is counting on it.' } },
+  { id: 'all-together', name: 'All together now',
+    say: ['Real clues mix these. Look for the definition at one end, look for a signal, and build the rest a piece at a time. You do not have to see it all at once.',
+      'If you have the answer but not the reason, write it in lightly. The reason often turns up later, on the stairs.'],
+    show: { a: 'SNOWMAN', c: '{1:Small} {2:present}, {3:chap}: {d:one who’ll be gone by spring}', s: ['abbr 1 S', 'syn 2 NOW', 'syn 3 MAN', 'join S+NOW+MAN SNOWMAN'], after: 'The present is not the sort with a ribbon. The present is NOW.' },
+    turn: { a: 'STOCKING', c: '{1:Keeping the fire going} {s:round} {2:cold} {d:one hung up at Christmas}', s: ['syn 1 STOKING', 'abbr 2 C', 'in C STOKING STOCKING'], after: 'That is every kind you need. The first puzzle is waiting.' } }
+];
+
+const PUZZLES = [
+  { id: 'puzzle-1', name: 'First puzzle', note: 'Ten clues, all of kinds you have met.',
+    grid: ['JOY.GUY', 'U...R..', 'DUBIOUS', 'G.L.U.T', 'EXAMPLE', '..M...A', 'USE.OIL'],
+    across: [
+      { a: 'JOY', c: '{s:Leaders of} {1:jolly old Yarmouth} getting {d:great pleasure}', s: ['init 1 JOY'] },
+      { a: 'GUY', c: '{1:Fellow} with {2:a rope for the tent}', s: ['dd'], after: 'A guy rope holds a tent up.' },
+      { a: 'DUBIOUS', c: '{1:Call} {2:promises to pay} {d:suspect}', s: ['syn 1 DUB', 'syn 2 IOUS', 'join DUB+IOUS DUBIOUS'], after: 'To dub someone is to call them something. An IOU is a promise to pay.' },
+      { a: 'EXAMPLE', c: '{d:Instance} of {1:old flame} having {2:quite enough}', s: ['syn 1 EX', 'syn 2 AMPLE', 'join EX+AMPLE EXAMPLE'] },
+      { a: 'USE', c: '{d:Employ} {s:part of} {1:the house}', s: ['hid 1 USE'] },
+      { a: 'OIL', c: '{d:Slippery stuff} {s:in} {1:boiler}', s: ['hid 1 OIL'] }],
+    down: [
+      { a: 'JUDGE', c: '{1:Consider} {2:one sitting in court}', s: ['dd'] },
+      { a: 'GROUP', c: '{d:Band} {1:go up}, {s:keeping} {2:right}', s: ['lit 1 GOUP', 'abbr 2 R', 'in R GOUP GROUP'], after: 'The R goes between the G and the O.' },
+      { a: 'BLAME', c: '{d:Point the finger at} {1:book} that’s {2:feeble}', s: ['abbr 1 B', 'syn 2 LAME', 'join B+LAME BLAME'], after: 'A lame excuse is a feeble one.' },
+      { a: 'STEAL', c: '{d:Pinch} {1:metal}, {s:we hear}', s: ['syn 1 STEEL', 'snd STEEL STEAL'] }] },
+  { id: 'puzzle-2', name: 'Second puzzle', note: 'Fourteen clues. The definitions start to hide.',
+    grid: ['FALSE.ARE', 'A.O.....X', 'V.GAP.SET', 'O.I.A.T.E', 'UNCERTAIN', 'R.A.T.T.S', 'ILL.YOU.I', 'T.....T.V', 'END.THESE'],
+    across: [
+      { a: 'FALSE', c: '{1:Fleas} {s:jumping}? {d:Not real!}', s: ['ana 1 FALSE'] },
+      { a: 'ARE', c: '{d:Exist} {s:in part of} {1:square}', s: ['hid 1 ARE'] },
+      { a: 'GAP', c: '{1:Good}, {2:a} {3:quiet} {d:opening}', s: ['abbr 1 G', 'lit 2 A', 'abbr 3 P', 'join G+A+P GAP'] },
+      { a: 'SET', c: '{1:Hardened} {2:part of a tennis match}', s: ['dd'], after: 'Jelly sets.' },
+      { a: 'UNCERTAIN', c: '{1:Centaur in} {s:rough}? {d:Not sure}', s: ['ana 1 UNCERTAIN'], after: 'The “in” is part of the letters, not part of the golf.' },
+      { a: 'ILL', c: '{1:I will, in short}, be {d:sick}', s: ['syn 1 ILL'], after: 'I’LL. Apostrophes are ignored in a crossword.' },
+      { a: 'YOU', c: '{d:The reader}’s {1:letter}, {s:we hear}', s: ['syn 1 U', 'snd U YOU'], after: 'The letter is U. The reader is you.' },
+      { a: 'END', c: '{d:Close} {1:friend}’s {s:second half}', s: ['half 1 END'] },
+      { a: 'THESE', c: '{d:The ones nearby} are {1:the} {2:Home Counties}', s: ['lit 1 THE', 'abbr 2 SE', 'join THE+SE THESE'], after: 'The Home Counties are in the south-east of England: SE.' }],
+    down: [
+      { a: 'FAVOURITE', c: '{1:Support} {2:it} with {3:energy}, as {d:one likely to win}', s: ['syn 1 FAVOUR', 'lit 2 IT', 'abbr 3 E', 'join FAVOUR+IT+E FAVOURITE'] },
+      { a: 'EXTENSIVE', c: '{d:Vast} {1:exits, even} {s:after rebuilding}', s: ['ana 1 EXTENSIVE'] },
+      { a: 'LOGICAL', c: '{d:Making sense}, as {1:pub} {s:takes in} {2:American soldier}', s: ['syn 1 LOCAL', 'abbr 2 GI', 'in GI LOCAL LOGICAL'], after: 'In Britain your nearest pub is your local.' },
+      { a: 'PARTY', c: '{1:Some} {2:unknown} {d:do}', s: ['syn 1 PART', 'abbr 2 Y', 'join PART+Y PARTY'], after: 'A do is a party. Three small words, and not one of them means what it says.' },
+      { a: 'STATUTE', c: '{1:Time} {s:inside} {2:monument}? {d:It’s the law}', s: ['abbr 1 T', 'syn 2 STATUE', 'in T STATUE STATUTE'] }] },
+  { id: 'puzzle-3', name: 'Third puzzle', note: 'Eighteen clues, at the level of a friendly newspaper.',
+    grid: ['INDEX.SHARP', 'N.I.....N.L', 'DATUM.VAGUE', 'E.T.E...L.A', 'PROGRAMME.S', 'E...I.E...A', 'N.SITUATION', 'D.H...N.S.T', 'EVENT.TASTE', 'N.L.....U.S', 'TALKS.SHEET'],
+    across: [
+      { a: 'INDEX', c: '{1:Finger} {2:list at the back of the book}', s: ['dd'], after: 'Your index finger is the one you point with.' },
+      { a: 'SHARP', c: '{1:Small} {2:instrument}, {d:slightly too high}?', s: ['abbr 1 S', 'syn 2 HARP', 'join S+HARP SHARP'], after: 'A note that is a little too high is sharp.' },
+      { a: 'DATUM', c: '{s:Stir} {1:mud at} {d:a point of reference}', s: ['ana 1 DATUM'], after: 'Map-makers measure heights from a datum. It is also one single piece of data.' },
+      { a: 'VAGUE', c: '{1:Five} with {2:fever}? {d:Not clear}', s: ['abbr 1 V', 'syn 2 AGUE', 'join V+AGUE VAGUE'], after: 'Ague is an old word for a shivering fever.' },
+      { a: 'PROGRAMME', c: '{1:For} {2:a small weight}, {d:it’s on television}', s: ['syn 1 PRO', 'syn 2 GRAMME', 'join PRO+GRAMME PROGRAMME'], after: 'If you are pro something, you are for it.' },
+      { a: 'SITUATION', c: '{1:I suit a ton}, {s:oddly enough}, in {d:this job}', s: ['ana 1 SITUATION'], after: 'Newspapers used to list jobs under “Situations vacant”.' },
+      { a: 'EVENT', c: '{1:Level} {2:time} for {d:a race, perhaps}', s: ['syn 1 EVEN', 'abbr 2 T', 'join EVEN+T EVENT'] },
+      { a: 'TASTE', c: '{1:State} {s:prepared} to {d:try}', s: ['ana 1 TASTE'] },
+      { a: 'TALKS', c: '{1:Stem}’s {s:first going last} for {d:lectures}', s: ['syn 1 STALK', 'move STALK TALKS'], after: 'A new trick: the first letter walks round to the back.' },
+      { a: 'SHEET', c: '{1:That woman} and {2:the film alien}’s {d:bed cover}', s: ['syn 1 SHE', 'syn 2 ET', 'join SHE+ET SHEET'], after: 'E.T. turns up in crosswords far more often than he ever phoned home.' }],
+    down: [
+      { a: 'INDEPENDENT', c: '{1:Popular} {2:child, perhaps}, {d:not leaning on others}', s: ['syn 1 IN', 'syn 2 DEPENDENT', 'join IN+DEPENDENT INDEPENDENT'], after: 'Popular is IN, as in the in crowd. “Perhaps” means the child is only one example of a dependent.' },
+      { a: 'DITTO', c: '{1:Inspector} {2:on the wagon} has {3:nothing}, {d:the same again}', s: ['abbr 1 DI', 'abbr 2 TT', 'abbr 3 O', 'join DI+TT+O DITTO'], after: 'DI is Detective Inspector, and TT is teetotal: someone on the wagon drinks no alcohol.' },
+      { a: 'SHELL', c: '{1:Bombard} {2:part of an egg}', s: ['dd'] },
+      { a: 'MERIT', c: '{d:Deserve} {s:new} {1:timer}', s: ['ana 1 MERIT'] },
+      { a: 'MEANT', c: '{2:Worker} {s:following} {1:me} {d:intended}', s: ['lit 1 ME', 'syn 2 ANT', 'join ME+ANT MEANT'], after: 'Workers in crosswords are nearly always ants or bees.' },
+      { a: 'ANGLE', c: '{1:Fish} in {2:the corner}', s: ['dd'], after: 'To angle is to fish with a rod.' },
+      { a: 'ISSUE', c: '{1:Is} {2:Susan, for short}, {d:the problem}?', s: ['lit 1 IS', 'syn 2 SUE', 'join IS+SUE ISSUE'] },
+      { a: 'PLEASANTEST', c: '{1:Countryman} {s:pocketing} {2:pound} {3:is, in French}, {d:most agreeable}', s: ['syn 1 PEASANT', 'abbr 2 L', 'in L PEASANT PLEASANT', 'syn 3 EST', 'join PLEASANT+EST PLEASANTEST'], after: 'The pound sign is a fancy L.' }] },
+  { id: 'puzzle-4', name: 'Fourth puzzle', note: 'Twenty-five clues. Take the holidays over it.',
+    grid: ['INITIAL.START', 'M.T.N...P.U..', 'ALCOVES.LITRE', 'G.H.A.E.I.O.N', 'IDYLLIC.TOPIC', 'N...I.O...S.O', 'ADDED.N.BAYOU', 'T.R...D.E...N', 'IMAGE.ANCIENT', 'O.U.N.R.A.I.E', 'NIGHT.YOUNGER', '..H.R...S.H.E', 'PETTY.TREATED'],
+    across: [
+      { a: 'INITIAL', c: '{1:Sign} {2:first}', s: ['dd'], after: 'To initial a document is to sign it, briefly.' },
+      { a: 'START', c: '{1:Street} {2:paintings}? {d:It’s a beginning}', s: ['abbr 1 ST', 'syn 2 ART', 'join ST+ART START'] },
+      { a: 'ALCOVES', c: '{1:Gangster}’s {2:little bays} providing {d:recesses}', s: ['syn 1 AL', 'syn 2 COVES', 'join AL+COVES ALCOVES'], after: 'Al Capone is the crossword’s only gangster.' },
+      { a: 'LITRE', c: '{1:Tiler} {s:mixed} {d:a certain volume}', s: ['ana 1 LITRE'] },
+      { a: 'IDYLLIC', c: '{1:Lily, CID}, {s:reformed}: {d:perfectly charming}', s: ['ana 1 IDYLLIC'], after: 'CID is the detective branch of a British police force.' },
+      { a: 'TOPIC', c: '{d:Subject} {1:to} {2:photo}', s: ['lit 1 TO', 'syn 2 PIC', 'join TO+PIC TOPIC'] },
+      { a: 'ADDED', c: '{1:Dad, Ed} {s:upset}, {d:said more}', s: ['ana 1 ADDED'] },
+      { a: 'BAYOU', c: '{1:Brown}, {2:old} {3:university} in {d:Louisiana swamp}', s: ['syn 1 BAY', 'abbr 2 O', 'abbr 3 U', 'join BAY+O+U BAYOU'], after: 'A bay horse is brown. Brown is also an old university, but not one in a swamp.' },
+      { a: 'IMAGE', c: '{1:One} {2:wizard}’s {d:likeness}', s: ['abbr 1 I', 'syn 2 MAGE', 'join I+MAGE IMAGE'] },
+      { a: 'ANCIENT', c: '{1:Enact in} {s:new version} what’s {d:very old}', s: ['ana 1 ANCIENT'] },
+      { a: 'NIGHT', c: '{d:Dark time} for a {s:headless} {1:horseman}', s: ['syn 1 KNIGHT', 'cut KNIGHT NIGHT'] },
+      { a: 'YOUNGER', c: '{d:Not so old}, with {1:a brood} {s:before} {2:the late Queen}', s: ['syn 1 YOUNG', 'abbr 2 ER', 'join YOUNG+ER YOUNGER'], after: 'ER stands for Elizabeth Regina. Regina is Latin for queen.' },
+      { a: 'PETTY', c: '{1:Attractive}, but {s:not right}? That’s {d:small-minded}', s: ['syn 1 PRETTY', 'cut PRETTY PETTY'], after: 'Right is R, and “not right” tells you to leave it out.' },
+      { a: 'TREATED', c: '{1:Rated ET} {s:terrible}, but was {d:given something nice}', s: ['ana 1 TREATED'] }],
+    down: [
+      { a: 'IMAGINATION', c: '{1:One} {2:set of wise men} has {3:people} {d:seeing what isn’t there}', s: ['abbr 1 I', 'syn 2 MAGI', 'syn 3 NATION', 'join I+MAGI+NATION IMAGINATION'], after: 'The Magi are the wise men in the Christmas story.' },
+      { a: 'ITCHY', c: '{s:Some} {1:twitchy} {d:feeling you want to scratch}', s: ['hid 1 ITCHY'] },
+      { a: 'INVALID', c: '{1:Not acceptable} for {2:a sick person}', s: ['dd'], after: 'The same letters, said two ways: in-VAL-id and IN-valid.' },
+      { a: 'SPLIT', c: '{1:Cut} {s:round} {2:penny} {d:in two}', s: ['syn 1 SLIT', 'abbr 2 P', 'in P SLIT SPLIT'] },
+      { a: 'AUTOPSY', c: '{1:You spat} {s:wildly} in {d:examination, too late to help}', s: ['ana 1 AUTOPSY'] },
+      { a: 'ENCOUNTERED', c: '{d:Met} {1:nurse} at {2:the bar} with {3:journalist}', s: ['abbr 1 EN', 'syn 2 COUNTER', 'abbr 3 ED', 'join EN+COUNTER+ED ENCOUNTERED'], after: 'EN is an enrolled nurse, and ED is an editor.' },
+      { a: 'SECONDARY', c: '{1:Moment} by {2:a} {3:railway} that’s {d:not the main one}', s: ['syn 1 SECOND', 'lit 2 A', 'abbr 3 RY', 'join SECOND+A+RY SECONDARY'] },
+      { a: 'BECAUSE', c: '{d:Since} {1:to live} is to have {2:a reason}', s: ['syn 1 BE', 'syn 2 CAUSE', 'join BE+CAUSE BECAUSE'] },
+      { a: 'DRAUGHT', c: '{1:Doctor}, {2:anything} for {d:a drink}?', s: ['abbr 1 DR', 'syn 2 AUGHT', 'join DR+AUGHT DRAUGHT'], after: 'Aught is an old word for anything, the opposite of naught.' },
+      { a: 'ENTRY', c: '{1:Silent rye} {s:hides} {d:a way in}', s: ['hid 1 ENTRY'] },
+      { a: 'EIGHT', c: '{d:Rowing crew} {1:had dinner}, {s:we’re told}', s: ['syn 1 ATE', 'snd ATE EIGHT'], after: 'Eight people row in an eight.' }] }
+];
+
+/* ---- reading a clue ---- */
+function parse(c) {
+  const parts = []; const re = /\{(d|s|\d):([^}]*)\}|([^{]+)/g; let m;
+  while ((m = re.exec(c))) parts.push(m[1] ? { k: m[1], t: m[2] } : { k: '', t: m[3] });
+  return parts;
+}
+const plain = c => parse(c).map(p => p.t).join('');
+const letters = t => t.normalize('NFD').toUpperCase().replace(/[^A-Z]/g, '');
+const part = (c, n) => parse(c).find(p => p.k === String(n)).t;
+const signal = c => { const p = parse(c).find(x => x.k === 's'); return p ? p.t : ''; };
+function step(str) { const [op, ...r] = str.split(' '); return { op, r, out: r[r.length - 1] }; }
+const span = (s, w) => letters(s).indexOf(w);
+
+/* what a step says, in plain words */
+const NAMES = { ana: 'Stir the letters', hid: 'Look inside the words', init: 'Take the first letters', rev: 'Turn it round', in: 'Put one inside the other', join: 'Put them side by side', cut: 'Lose a letter', move: 'Move the first letter to the end', snd: 'Say it aloud', half: 'Keep the second half' };
+function tell(clue, str) {
+  const { op, r, out } = step(str), c = clue.c, q = n => '“' + part(c, n) + '”', sg = signal(c), sig = sg ? `“${sg}”` : '';
+  switch (op) {
+    case 'dd': return `${q(1)} is one definition and ${q(2)} is the other. Both mean ${clue.a}.`;
+    case 'cd': return `The whole clue is one joking definition of ${clue.a}.`;
+    case 'syn': return `${q(r[0])} means ${out}.`;
+    case 'abbr': return `${q(r[0])} shortens to ${out}.`;
+    case 'lit': return `${q(r[0])} is used just as it stands: ${out}.`;
+    case 'ana': return `${sig} is the signal to stir. Stir ${q(r[0])} and you get ${out}.`;
+    case 'hid': return `${sig} is the signal to look inside. ${q(r[0])} is hiding ${out}.`;
+    case 'init': return `${sig} is the signal for first letters. ${q(r[0])} gives ${out}.`;
+    case 'half': return `${sig} means what it says. Keep the second half of ${q(r[0])}: ${out}.`;
+    case 'rev': return `${sig} is the signal to turn round. ${r[0]} backwards is ${out}.`;
+    case 'in': return `${sig} is the signal to put one inside the other. ${r[0]} goes inside ${r[1]}, making ${out}.`;
+    case 'join': return `${sig ? sig + ' tells you the order. ' : ''}Side by side, ${r[0].split('+').join(' and ').replace(/ and (?=.* and )/g, ', ')} make ${out}.`;
+    case 'cut': return `${sig} is the signal to lose something. ${r[0]} becomes ${out}.`;
+    case 'move': return `${sig}: the first letter of ${r[0]} goes to the end, making ${out}.`;
+    case 'snd': return `${sig} is the signal to say it aloud. ${r[0]} sounds like ${out}.`;
+  }
+  return '';
+}
+/* number the grid, and join each clue to its squares */
+function layout(p) {
+  const g = p.grid, H = g.length, W = g[0].length, on = (r, c) => r >= 0 && c >= 0 && r < H && c < W && g[r][c] !== '.';
+  const num = {}, across = [], down = []; let n = 0;
+  for (let r = 0; r < H; r++) for (let c = 0; c < W; c++) {
+    if (!on(r, c)) continue;
+    const a = !on(r, c - 1) && on(r, c + 1), d = !on(r - 1, c) && on(r + 1, c);
+    if (!a && !d) continue;
+    num[r + ',' + c] = ++n;
+    if (a) { const cells = []; for (let k = c; on(r, k); k++) cells.push([r, k]); across.push({ n, dir: 'across', cells, word: cells.map(([x, y]) => g[x][y]).join('') }); }
+    if (d) { const cells = []; for (let k = r; on(k, c); k++) cells.push([k, c]); down.push({ n, dir: 'down', cells, word: cells.map(([x, y]) => g[x][y]).join('') }); }
+  }
+  const tie = (list, clues) => list.map(e => ({ ...e, clue: clues.find(x => x.a === e.word) }));
+  return { W, H, num, across: tie(across, p.across), down: tie(down, p.down), on };
+}
+const api = { LESSONS, PUZZLES, NAMES, parse, plain, letters, part, signal, step, tell, layout, span };
+root.Cryptic = api;
+if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

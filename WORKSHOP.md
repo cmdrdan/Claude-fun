@@ -45,9 +45,18 @@ See the table in `README.md`. Artifact slugs are below.
 
 | Build | Artifact slug |
 | --- | --- |
+| lost-property | f3643d77-e044-40d2-a941-7b7d9be0ceef |
 
 ## Ideas not started
 
+- Wind tunnel: draw any shape and see real air flow round it, with lift and drag measured.
+- Knot table: draw a knot with a finger, and it is untangled, named and proved by a real invariant.
+- Optical bench: lenses, mirrors and prisms with true light rays and colours, then puzzles.
+- Folding paper: crease patterns that really fold, with a check for whether they can fold flat.
+- Bell tower: change ringing, where the tune is a list of every order of the bells.
+- Marble machine: build a run from parts, with honest physics.
+- Deep time: one long walk through the age of the Earth, to scale.
+
 ## Log
 
-- Dec 23: workshop set up.
+- Dec 23: workshop set up. Lost property finished and published. Started by sub agents: atlas, three-shadows, fugue, switch-to-game, night-sky, first-plough, loom. Started by hand: cryptic (a crossword that teaches cryptic clues).

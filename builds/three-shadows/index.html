@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Three shadows</title>
+<meta name="claude:search" content="Pick any three letters, numbers or pictures and carve one wooden block that throws all three as shadows, on two walls and a floor. Turn the block and watch nonsense become a letter. If three letters cannot share a block, the page says why and offers a fix. Then try forty puzzles: build a solid from small cubes to match the shadows, using the fewest cubes that can work.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#2f5a62">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Solway:wght@400;500;700;800&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="carve">
+<header>
+  <h1>Three shadows</h1>
+  <nav aria-label="Carve or solve">
+    <button type="button" id="tab-carve" aria-pressed="true">Carve</button>
+    <button type="button" id="tab-puzzle" aria-pressed="false">Puzzles</button>
+  </nav>
+  <button type="button" id="sound" aria-pressed="false" aria-label="Sound" title="Sound">
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z" fill="currentColor"/><g class="on" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 9.5a4 4 0 0 1 0 5"/><path d="M18.5 7a7.5 7.5 0 0 1 0 10"/></g><path class="off" d="M16 9.5l5 5m0-5l-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+    <span>Sound</span>
+  </button>
+</header>
+
+<main>
+  <section id="view" aria-label="The stage">
+    <canvas id="stage" tabindex="0"></canvas>
+    <div id="caption"><p id="say" aria-live="polite"></p><button type="button" id="to-verdict" hidden>Why, and how to fix it</button></div>
+    <div id="banner" hidden></div>
+    <div id="looks" role="group" aria-label="Look from">
+      <button type="button" data-look="corner" aria-pressed="true">Corner</button>
+      <button type="button" data-look="front" aria-pressed="false">Front</button>
+      <button type="button" data-look="side" aria-pressed="false">Side</button>
+      <button type="button" data-look="above" aria-pressed="false">Above</button>
+    </div>
+    <button type="button" id="lineup" hidden>Line it up</button>
+  </section>
+
+  <aside id="carve" aria-label="Carve">
+    <div id="tiles" class="tiles" role="group" aria-label="The three shadows"></div>
+    <div id="slot-tools" class="row" role="group" aria-label="Change this shadow"></div>
+    <div id="tray-tabs" role="group" aria-label="What to carve">
+      <button type="button" data-tray="letters" aria-pressed="true">Letters</button>
+      <button type="button" data-tray="numbers" aria-pressed="false">Numbers</button>
+      <button type="button" data-tray="pictures" aria-pressed="false">Pictures</button>
+      <button type="button" data-tray="draw" aria-pressed="false">Draw</button>
+    </div>
+    <div id="tray"></div>
+    <div id="verdict" aria-live="polite"></div>
+    <h2>The block</h2>
+    <div class="row">
+      <div class="pair" role="group" aria-label="How much wood">
+        <button type="button" id="full" aria-pressed="true">Full</button>
+        <button type="button" id="light" aria-pressed="false">Lightest</button>
+      </div>
+      <button type="button" id="again">Carve it again</button>
+    </div>
+    <p id="weight"></p>
+    <h2>Print it</h2>
+    <div class="row">
+      <div class="pair" role="group" aria-label="Height of the print">
+        <button type="button" data-size="30" aria-pressed="false">3 cm</button>
+        <button type="button" data-size="50" aria-pressed="true">5 cm</button>
+        <button type="button" data-size="100" aria-pressed="false">10 cm</button>
+      </div>
+      <button type="button" id="copy">Copy STL</button>
+    </div>
+    <p id="copy-note">This page cannot save a file for you. Copy the text, paste it into a plain text file, name it <b>shadows.stl</b>, and open that in your slicer.</p>
+    <textarea id="copy-text" readonly hidden aria-label="STL text"></textarea>
+    <details>
+      <summary>Why three letters can share a block</summary>
+      <div id="why-text"></div>
+    </details>
+  </aside>
+
+  <aside id="puzzle" aria-label="Puzzles" hidden>
+    <div id="level-bar">
+      <button type="button" id="prev" aria-label="Previous level">&#8249;</button>
+      <button type="button" id="levels" aria-haspopup="dialog"><span id="level-name"></span><small id="level-where"></small></button>
+      <button type="button" id="next" aria-label="Next level">&#8250;</button>
+    </div>
+    <p id="rule"></p>
+    <div id="goal">
+      <div id="goal-tiles" class="tiles"></div>
+      <div id="box"></div>
+    </div>
+    <div id="tools">
+      <div class="pair" role="group" aria-label="What a tap does">
+        <button type="button" id="add" aria-pressed="true">Add</button>
+        <button type="button" id="take" aria-pressed="false">Take away</button>
+      </div>
+      <div class="trio">
+        <button type="button" id="undo">Undo</button>
+        <button type="button" id="hint">Hint</button>
+        <button type="button" id="clear">Start over</button>
+      </div>
+    </div>
+    <p id="how"></p>
+    <div id="pegs" class="pegs" role="group" aria-label="All levels"></div>
+  </aside>
+</main>
+
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><pattern id="hatch" width=".5" height=".5" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width=".5" height=".5" fill="#f3cfc6"/><rect width=".24" height=".5" fill="#a5281c"/></pattern></svg>
+<dialog id="sheet" aria-label="All levels"><div id="sheet-body"></div></dialog>
+
+<script src="glyphs.js"></script>
+<script src="solid.js"></script>
+<script src="solver.js"></script>
+<script src="levels.js"></script>
+<script src="stage.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+<script src="carve.js"></script>
+<script src="puzzle.js"></script>
+<script>App.start();</script>
+</body>
+</html>

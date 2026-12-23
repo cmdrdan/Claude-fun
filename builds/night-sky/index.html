@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tonight's sky</title>
+<meta name="claude:search" content="The real night sky for any place and moment from the year 1600 to 2400. Real stars, Sun, Moon and planets, drawn as the eye sees them through day, dusk and dark. Lists in plain words what you can see tonight, finds stars and planets for you, jumps to eclipses, full Moons, close planets and meteor nights, and draws the loops of the wandering planets.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ysabeau+Office:ital,wght@0,300..700;1,300..700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="night">
+<main id="stage" aria-label="The sky">
+  <canvas id="sky" tabindex="0" role="img" aria-label="The sky above the hill. Drag or use the arrow keys to look around, plus and minus to zoom."></canvas>
+  <canvas id="names" aria-hidden="true"></canvas>
+</main>
+
+<header id="top">
+  <h1>The sky over <button id="placeName" type="button">Greenwich</button></h1>
+  <p id="when"><button id="dateName" type="button">Tonight</button></p>
+  <p id="zoneName"></p>
+</header>
+
+<p id="glass" aria-live="polite"></p>
+
+<aside id="panel" aria-label="Notebook" hidden>
+  <div id="page" tabindex="-1"></div>
+</aside>
+
+<div id="foot">
+  <div id="paths" hidden>
+    <div class="bar">
+      <button id="pathPlay" type="button">Pause</button>
+      <label class="grow"><span class="sr">Date</span><input id="pathDate" type="range" min="0" max="1000" value="0"></label>
+      <output id="pathWhen"></output>
+      <button id="pathEnd" type="button">Back to the hill</button>
+    </div>
+  </div>
+  <div id="ribbonWrap">
+    <div class="bar">
+      <button id="play" type="button" aria-pressed="false">Play the night</button>
+      <button id="before" type="button" aria-label="One day earlier">Day before</button>
+      <button id="after" type="button" aria-label="One day later">Day after</button>
+      <button id="now" type="button">Now</button>
+    </div>
+    <div id="ribbon" role="slider" tabindex="0" aria-label="Time of day" aria-valuemin="0" aria-valuemax="1440"><canvas id="band" aria-hidden="true"></canvas><i id="hand"></i></div>
+  </div>
+  <nav id="tabs" aria-label="Notebook pages">
+    <button type="button" data-tab="tonight">Tonight</button>
+    <button type="button" data-tab="find">Find</button>
+    <button type="button" data-tab="moments">Moments</button>
+    <button type="button" data-tab="paths">Paths</button>
+    <button type="button" data-tab="place">Place</button>
+  </nav>
+</div>
+<noscript>This page draws the sky with JavaScript, so it needs JavaScript switched on.</noscript>
+
+<script src="stars.js"></script>
+<script src="figures.js"></script>
+<script src="milkyway.js"></script>
+<script src="series.js"></script>
+<script src="astro.js"></script>
+<script src="air.js"></script>
+<script src="events.js"></script>
+<script src="clock.js"></script>
+<script src="places.js"></script>
+<script src="catalogue.js"></script>
+<script src="tonight.js"></script>
+<script src="cards.js"></script>
+<script src="land.js"></script>
+<script src="moonface.js"></script>
+<script src="shaders.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
