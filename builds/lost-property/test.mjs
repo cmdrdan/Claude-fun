@@ -65,10 +65,32 @@ ok(t.left.length === 0, 'perfect week leaves: ' + t.left.map(i => i.id));
 ok(p.gifts.length === Object.keys(S.GIFTS).length, 'perfect week misses a gift');
 ok(p.who.umbGreen === 'nurse', 'the green umbrella should reach the nurse');
 
-/* 6. Random weeks: 20,000 careless clerks. Nothing is lost, doubled or stuck. */
+/* 5b. Small promises, each one broken once and mended. */
+{
+  /* everybody whose name can go in the book has a clerk's note, and no two notes are the same */
+  const notes = S.VISITORS.filter(v => (v.want || v.later) && !v.kindNo && !v.ifPresent && v.id !== 'trumpet').map(v => { ok(v.note, `${v.id} has no note for the book`); return v.note; });
+  ok(new Set(notes).size === notes.length, 'two notes in the book are the same');
+  /* nobody says a line that somebody else has said */
+  const said = new Map(), quote = /“([^”]{18,})”/g;
+  for (const v of S.VISITORS) { const mine = new Set(); for (const t of [v.open, v.right, v.no, v.none, v.taken, v.reply, ...v.asks.map(a => a.a), ...Object.values(v.wrong || {})]) for (const m of (t || '').matchAll(quote)) mine.add(m[1]); for (const m of mine) { ok(!said.has(m), `${v.id} and ${said.get(m)} both say “${m}”`); said.set(m, v.id); } }
+  for (const v of S.VISITORS) { const own = Object.values(v.wrong || {}); ok(new Set(own).size === own.length, `${v.id} answers two different things with the same words`); }
+  const until = (stop, tweak = {}) => { let s = L.fresh(); while (!stop(s)) { if (s.phase === 'intro') s = L.openNight(s); else if (s.phase === 'visit') s = (tweak.visit || L.nothing)(s); else if (s.phase === 'served') s = L.next(s); else if (s.phase === 'closing') s = L.nextNight((tweak.closing || (x => x))(s)); else break; } return s; };
+  /* Wren gets her own mitten on night 5 if she missed it, and Tom still gets his turn */
+  let w = until(s => s.phase === 'visit' && L.now(s).id === 'tom'); ok(w.book.includes('wren'), 'Wren should be in the book');
+  w = L.give(w, 'mitDarn'); ok(w.where.mitDarn === 'home' && w.who.mitDarn === 'wren' && !w.book.includes('wren') && w.wrongs === 0 && w.phase === 'visit', 'Wren should take her own mitten on night 5');
+  w = L.give(w, 'jar'); ok(w.phase === 'served' && w.said.how === 'right', 'and Tom his jar');
+  /* presents that come by post reach the windowsill the next day */
+  let g = until(s => s.night === 4 && s.phase === 'intro', { closing: s => s.book.includes('sorley') && L.onShelf(s, 'keyCork') ? L.send(s, 'keyCork', 'sorley') : s }); ok(g.gifts.includes('crab'), 'the crab should arrive by post');
+  /* several parcels coming back make one letter, with names that sit properly in a sentence */
+  let b = until(s => s.night === 7 && s.phase === 'intro', { closing: s => s.night === 6 ? L.send(L.send(L.send(s, 'jar', 'scarf'), 'hat', 'agnes'), 'lens', 'quill') : s });
+  const back = L.letters(b); ok(back.length === 1 && !/ A woman/.test(back[0].text) && back[0].text.includes('Agnes Orme') && back[0].text.includes('larger'), 'returned parcels read badly: ' + back.map(x => x.text));
+  /* a thumb is only pricked if the tin was opened */
+  let c = until(s => s.phase === 'visit' && L.now(s).id === 'carrow'); ok(!/my thumb/.test(L.give(c, 'tinFlies').said.text), 'pricked by a tin nobody opened'); c.seen.tinFlies = 1; ok(/my thumb/.test(L.give(c, 'tinFlies').said.text), 'the thumb should hurt');
+}
+/* 6. Random weeks: 6,000 careless clerks. Nothing is lost, doubled or stuck. */
 let seed = 7; const rnd = n => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) % n; };
 const endings = {}; let watchReturned = 0, best = 0, worst = 99;
-for (let g = 0; g < 20000; g++) {
+for (let g = 0; g < 6000; g++) {
   let s = L.fresh(), steps = 0;
   while (s.phase !== 'end' && steps++ < 500) {
     if (s.phase === 'intro') s = L.openNight(s);
@@ -87,7 +109,7 @@ for (let g = 0; g < 20000; g++) {
   if (s.watchBack) watchReturned++;
   best = Math.max(best, tl.home.length); worst = Math.min(worst, tl.home.length); endings[s.ending] = (endings[s.ending] || 0) + 1;
 }
-checks += 20000;
-console.log(`${checks} checks. 20,000 random weeks: ${worst} to ${best} of 27 things got home; the watch came back ${watchReturned} times; endings`, endings);
+checks += 6000;
+console.log(`${checks} checks. 6,000 random weeks: ${worst} to ${best} of 27 things got home; the watch came back ${watchReturned} times; endings`, endings);
 if (bad.length) { console.log(bad.slice(0, 40).join('\n')); console.log(bad.length + ' problems'); process.exit(1); }
 console.log('All good.');

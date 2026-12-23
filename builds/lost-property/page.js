@@ -20,6 +20,7 @@ const who = v => v.real && (s.phase === 'end' || (G.now(s) || {}).id !== v.id ||
 const count = (n, one, many) => n === 1 ? one : many;
 const words = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'];
 const num = n => words[n] || String(n);
+const whom = v => who(v).replace(/^A /, 'a '); /* in the middle of a sentence */
 
 function clock() {
   if (s.phase === 'finale' || s.phase === 'end') return [23, 40];
@@ -45,13 +46,13 @@ function talk() {
       (s.watchBack ? para(S.RETURNED_WATCH) : '') +
       l.map(m => `<div class="card">${para(m.text).replace('<p>', '<p style="margin:0">')}</div>`).join('') +
       (s.night === 1 ? `<div class="said"><p><b style="font:400 18px var(--sign)">Notes for the night clerk</b></p><p>People will come to the hatch. Ask them things.</p><p>Everything lost is on the shelves. Pick a thing up, look at it properly, and read its tag.</p><p>When you’re sure, hand it over. If what they want isn’t here, say so.</p></div>` : '') +
-      (n.length ? `<p class="note">New on the shelves: ${esc(n.map(i => i.name.toLowerCase()).join(', '))}.</p>` : '') +
+      (n.length ? `<p class="note">New on the shelves: ${esc(n.map(i => i.name.toLowerCase()).join('; '))}.</p>` : '') +
       `<div class="acts">${btn('go', 'open', 'Open the hatch')}</div>`;
   }
   if (v) {
     const all = G.canAsk(s, v), asked = all.filter(q => s.asked[q.n]).sort((a, b) => s.asked[a.n] - s.asked[b.n]), left = all.filter(q => !s.asked[q.n]);
     let h = `<h2>${esc(who(v))}</h2>` + para(v.open) + asked.map(q => `<div class="qa"><b>${esc(q.q)}</b>${q.drawing ? `<div class="sketch">${A.ants()}</div>` : ''}${para(q.a)}</div>`).join('');
-    if (s.said) h += `<div class="said" id="said">${s.said.before ? para(s.said.before) + para('That was the third thing. It’s late, and there are other people waiting.') : ''}${para(s.said.text)}</div>`;
+    if (s.said) h += `<div class="said" id="said">${s.said.before ? para(s.said.before) + para(s.turn + 1 < G.queue(s.night).length ? 'That was the third thing. It’s late, and there are other people waiting.' : 'That was the third thing, and it’s late.') : ''}${para(s.said.text)}</div>`;
     if (s.phase === 'visit') {
       const more = G.PATIENCE - s.wrongs;
       if (s.wrongs) h += `<p class="note">${esc(`There’s time to try ${num(more)} more ${count(more, 'thing', 'things')}.`)}</p>`;
@@ -60,7 +61,7 @@ function talk() {
     return h;
   }
   if (s.phase === 'closing') {
-    const names = s.book.map(b => who(G.visitor(b)));
+    const names = s.book.map(b => whom(G.visitor(b)));
     const list = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
     return `<h2>That’s everyone for tonight</h2>` + para(G.shelf(s).length - 1 ? `I sweep up. There ${count(G.shelf(s).length, 'is', 'are')} ${num(G.shelf(s).length)} things left on the shelves.` : 'I sweep up. There’s one thing left on the shelves.') +
       (names.length ? para(`Still waiting, in the book: ${list}.`) : para('Nobody is waiting in the book.')) +
@@ -80,9 +81,9 @@ function ending() {
   const f = S.FINALE[s.ending], t = G.tally(s), hasBit = s.where.mouthpiece === 'home';
   const row = i => {
     const w = s.where[i.id], v = s.who[i.id] && G.visitor(s.who[i.id]), post = s.mail.find(m => m.item === i.id && m.right);
-    return `<li>${A.thing(i.id, '')}<div><b>${esc(i.name)}</b><span>${w === 'home' ? esc((post ? 'Sent on to ' : 'Handed to ') + who(v).replace(/^A /, 'a ')) + '.' : 'On the van to Central.'}${post && post.night === G.NIGHT_COUNT && G.visitor(post.to).reply ? ' ' + esc(G.visitor(post.to).reply) : ''}</span></div></li>`;
+    return `<li>${A.thing(i.id, '')}<div><b>${esc(i.name)}</b><span>${w === 'home' ? esc((post ? 'Sent on to ' : 'Handed to ') + whom(v)) + '.' : w === 'post' ? 'Posted to the wrong person.' : 'On the van to Central.'}${post && post.night === G.NIGHT_COUNT && G.visitor(post.to).reply ? ' ' + esc(G.visitor(post.to).reply) : ''}</span></div></li>`;
   };
-  const line = !t.left.length ? 'Every single thing went home. The van went to Central empty.' : `${num(t.home.length)[0].toUpperCase() + num(t.home.length).slice(1)} of the ${t.all.length} things went home.`;
+  const line = !t.left.length ? (s.ending === 'go' ? 'Every single thing went home. The van went to Central empty.' : 'Every single thing went home but one, and that one rode in the front.') : `${t.home.length ? num(t.home.length)[0].toUpperCase() + num(t.home.length).slice(1) : 'None'} of the ${t.all.length} things went home.`;
   return `<section class="wide"><div class="frame">${s.ending === 'go' ? A.otherSide(true, 'The hatch seen from the other side: my own hands on the counter, and the open tin') : A.hatch(null, [23, 58], 'The hatch, with nobody at it')}</div><div class="talk"><h2>Wednesday 31 December, late</h2>` +
     f.text.map(para).join('') + (f.card ? `<div class="card A">${esc(f.card)}</div>` : '') + para(f.after) + para(hasBit ? S.FINALE.trumpetYes : S.FINALE.trumpetNo) +
     `<div class="acts" style="margin:0 0 16px">${btn('ask', 'listen', 'Listen to the square')}</div>` + para(S.FINALE.end) +
@@ -110,7 +111,7 @@ function draw() {
   $('desk').hidden = $('store').hidden = end;
   if (end) $('main').insertAdjacentHTML('afterbegin', ending());
   else {
-    const v = G.now(s), c = clock(), k = (v ? v.id : '') + c;
+    const v = G.now(s), c = clock(), k = (v ? v.id : '') + c + (s.where.mitDarn === 'home');
     if (k !== lastHatch) { $('hatch').innerHTML = A.hatch(v, c, hatchLabel(v), s.where.mitDarn !== 'home').replace('<svg ', '<svg preserveAspectRatio="xMidYMax slice" '); lastHatch = k; }
     $('talk').innerHTML = talk(); shelves();
   }
@@ -126,7 +127,7 @@ function lookAt(id) {
   const left = i.closer.filter((c, n) => !(seen & (1 << n)));
   let h = `<div class="close"><div class="pic">${A.thing(id, i.name, (id === 'watch' || id === 'mirror') ? seen & (id === 'watch' ? 1 : 2) : seen)}</div><div>${para(i.look)}${i.closer.map((c, n) => seen & (1 << n) ? para(c.see) : '').join('')}<div class="acts">${left.map(c => btn('ask', 'closer', c.do, i.closer.indexOf(c))).join('')}</div></div></div>` +
     `<div class="ticket ${i.tag.by}">${esc(i.tag.text)}</div>`;
-  if (i.mine && !(v && v.id === 'agnes')) h += `<p class="note" style="margin-top:16px">${esc(S.TIN_NIGHTS[s.night])}</p>`;
+  if (i.mine && !(v && v.id === 'agnes')) h += `<p class="note" style="margin-top:16px">${esc(s.night === 6 && s.phase === 'closing' ? S.TIN_AFTER : S.TIN_NIGHTS[s.night])}</p>`;
   else {
     h += '<div class="acts">';
     if (v && s.phase === 'visit') h += btn('go', 'give', `Hand it to ${who(v).replace(/^A /, 'the ')}`, id);
@@ -138,7 +139,7 @@ function lookAt(id) {
 }
 function bookPage() {
   const home = S.ITEMS.filter(i => s.where[i.id] === 'home' && !i.mine);
-  $('book-b').innerHTML = (s.book.length ? `<p>Waiting for something:</p><ul class="led">${s.book.map(b => { const v = G.visitor(b); return `<li>${A.hatch(v, [20, 10], '')}<div><b>${esc(who(v))}</b><span>${esc(v.id === 'ferris' ? 'Hat, brown trilby, jay’s feather.' : v.open.length > 130 ? v.open.slice(0, v.open.lastIndexOf(' ', 128)) + '…' : v.open)}</span></div></li>`; }).join('')}</ul>` : '<p>Nobody is waiting for anything.</p>') +
+  $('book-b').innerHTML = (s.book.length ? `<p>Waiting for something:</p><ul class="led">${s.book.map(b => { const v = G.visitor(b); return `<li>${A.hatch(v, [20, 10], '')}<div><b>${esc(who(v))}</b><span>${esc(v.note)}</span></div></li>`; }).join('')}</ul>` : '<p>Nobody is waiting for anything.</p>') +
     (home.length ? `<p style="margin-top:22px">Gone home:</p><ul class="led">${home.map(i => `<li>${A.thing(i.id, '')}<div><b>${esc(i.name)}</b><span>${esc(who(G.visitor(s.who[i.id])))}</span></div></li>`).join('')}</ul>` : '') +
     `<button type="button" class="start" data-act="ask-again">Start the week again</button>`;
 }
@@ -148,15 +149,23 @@ function settle(focusSaid) {
   const el = focusSaid && $('said') || $('talk');
   const go = $('talk').querySelector('.go');
   $('live').textContent = s.said ? s.said.text : '';
-  const r = el.getBoundingClientRect();
-  if (r.top < 0 || r.bottom > innerHeight) el.scrollIntoView({ block: focusSaid ? 'center' : 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
+  /* what was said and the button after it both have to be on the screen */
+  const r = el.getBoundingClientRect(), end = (go || el).getBoundingClientRect().bottom + 16, behavior = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+  if (r.top < 0) scrollBy({ top: r.top - 16, behavior }); else if (end > innerHeight) scrollBy({ top: Math.min(end - innerHeight, r.top - 8), behavior });
   if (go) go.focus({ preventScroll: true });
 }
 const top = () => { const r = $('desk').getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .5) $('desk').scrollIntoView({ block: 'start' }); $('talk').querySelector('button')?.focus({ preventScroll: true }); };
 
 const acts = {
   open() { s = G.openNight(s); draw(); top(); },
-  ask(n) { s = G.ask(s, n); draw(); const q = [...$('talk').querySelectorAll('.qa')].pop(); $('live').textContent = q ? q.textContent : ''; const r = q.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) q.scrollIntoView({ block: 'nearest' }); const f = $('talk').querySelector('.ask,.no'); f?.focus({ preventScroll: true }); const no = $('talk').querySelector('.no').getBoundingClientRect(); if (no.bottom > innerHeight - 12 && q.getBoundingClientRect().height + 160 < innerHeight) $('talk').querySelector('.no').scrollIntoView({ block: 'nearest' }); },
+  ask(n) {
+    s = G.ask(s, n); draw();
+    /* move to the answer, never on to the button that sends people away */
+    const q = [...$('talk').querySelectorAll('.qa')].pop(), no = $('talk').querySelector('.no'); if (!q) return;
+    q.tabIndex = -1; q.focus({ preventScroll: true });
+    const r = q.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) q.scrollIntoView({ block: 'nearest' });
+    if (no && no.getBoundingClientRect().bottom > innerHeight - 12 && q.getBoundingClientRect().height + 160 < innerHeight) no.scrollIntoView({ block: 'nearest' });
+  },
   none() { s = G.nothing(s); draw(); settle(true); },
   next() { s = G.next(s); draw(); top(); },
   night() { s = G.nextNight(s); draw(); top(); },
@@ -164,14 +173,16 @@ const acts = {
   closer(n) { s.seen[open] = (s.seen[open] || 0) | (1 << +n); save(); lookAt(open); $('look-b').querySelector('button')?.focus(); },
   give(id) { $('look').close(); s = G.give(s, id); draw(); settle(true); },
   post(id) { $('names').innerHTML = `<p style="margin:16px 0 0">Send it to:</p><ul class="names">${s.book.map(b => `<li>${btn('ask', 'send', who(G.visitor(b)), b)}</li>`).join('')}</ul>`; $('names').querySelector('button').focus(); $('names').scrollIntoView({ block: 'nearest' }); },
-  send(b) { const id = open; s = G.send(s, id, b); $('look').close(); draw(); $('live').textContent = 'Wrapped, tied and posted.'; toast(`Wrapped, tied and posted to ${who(G.visitor(b))}.`); },
+  send(b) { const id = open; s = G.send(s, id, b); $('look').close(); draw(); $('live').textContent = 'Wrapped, tied and posted.'; toast(`Wrapped, tied and posted to ${whom(G.visitor(b))}.`); },
   end(how) { s = G.finish(s, how); draw(); scrollTo(0, 0); },
-  'ask-again'() { $('book-b').insertAdjacentHTML('beforeend', `<div class="acts">${btn('go', 'again', 'Yes, back to the first night')}${btn('no', 'shut', 'No, carry on')}</div>`); $('book-b').querySelector('.start').remove(); $('book-b').querySelector('.go').focus(); },
-  again() { s = G.fresh(); lastHatch = ''; $('book').close(); draw(); scrollTo(0, 0); },
+  'ask-again'() { $('book-b').insertAdjacentHTML('beforeend', `<div class="acts">${btn('go', 'again', 'Yes, back to the first night')}${btn('no', 'shut', 'No, carry on')}</div>`); $('book-b').querySelector('.start').remove(); $('book-b').querySelector('.no').focus(); },
+  again() { if (playing) playing(); s = G.fresh(); lastHatch = ''; $('book').close(); draw(); scrollTo(0, 0); },
   shut() { $('book').close(); },
   listen() { square(s.where.mouthpiece === 'home'); }
 };
 function toast(t) { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; $('talk').append(p); const r = p.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) p.scrollIntoView({ block: 'center' }); }
+/* a key held down counts once */
+document.addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.closest('button')) e.preventDefault(); });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
   if (b) return acts[b.dataset.act](b.dataset.arg);

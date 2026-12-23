@@ -57,8 +57,8 @@ const ITEMS = [
   { id: 'keyCork', name: 'Three keys and a cork', arrives: 1,
     look: 'Three keys going green, on a ring, with a large cork screwed to it.',
     closer: [{ do: 'Smell them', see: 'Salt and diesel.' }],
-    tag: { by: 'A', text: 'Tue 23 Dec. The 22.52 from Morrow, luggage rack. Smells of harbour.' },
-    facts: { kind: ['keys', 'Three keys'], floats: [true, 'large cork'], line: ['Coast', 'from Morrow'], train: ['22.52', '22.52'], day: ['Tue 23', 'Tue 23'] } },
+    tag: { by: 'A', text: 'Tue 23 Dec. The 16.10 from Morrow, luggage rack. Smells of harbour.' },
+    facts: { kind: ['keys', 'Three keys'], floats: [true, 'large cork'], line: ['Coast', 'from Morrow'], train: ['16.10', '16.10'], day: ['Tue 23', 'Tue 23'] } },
 
   { id: 'keyWhistle', name: 'Two keys and a whistle', arrives: 1,
     look: 'Two door keys and a thin steel whistle, on a loop of string.',
@@ -90,11 +90,17 @@ const ITEMS = [
     tag: { by: 'A', text: 'Wed 24 Dec. The bench on platform 1. I read as far as page 90.' },
     facts: { kind: ['book', 'library book'], library: [true, 'library book'], sea: [true, 'Tides'], arguing: [true, 'arguing in pencil'], years: [11, 'eleven years'] } },
 
-  { id: 'caseStones', name: 'Heavy brown suitcase', arrives: 1,
+  { id: 'caseStones', name: 'Brown suitcase, heavy', arrives: 1,
     look: 'A brown suitcase with one strap. I can only just get it off the floor.',
     closer: [{ do: 'Open it', see: 'Stones. Each one is wrapped in newspaper and has a number. Number 14 looks exactly like number 15.' }],
     tag: { by: 'A', text: 'Tue 23 Dec. The 20.05 from Cairn Halt. It took two of us.' },
     facts: { kind: ['suitcase', 'brown suitcase'], strap: [true, 'one strap'], heavy: [true, 'only just get it off the floor'], stones: [true, 'Stones.'], line: ['Hill', 'from Cairn Halt'], train: ['20.05', '20.05'], day: ['Tue 23', 'Tue 23'] } },
+
+  { id: 'caseSpeech', name: 'Brown suitcase, light', arrives: 4,
+    look: 'A brown suitcase with one strap. I pick it up expecting more and nearly throw it.',
+    closer: [{ do: 'Open it', see: 'A good suit, badly folded, and six sheets of paper headed GERALD: SOME REMARKS. Page three has been crossed out. Then, in different ink, the crossing-out has been crossed out.' }],
+    tag: { by: 'P', text: 'Sat. Suitcase. 21.14 from Morrow.' },
+    facts: { kind: ['suitcase', 'brown suitcase'], strap: [true, 'one strap'], heavy: [false, 'nearly throw it'], speech: [true, 'SOME REMARKS'], line: ['Coast', 'from Morrow'], train: ['21.14', '21.14'], day: ['Sat 27', 'Sat.'] } },
 
   { id: 'tin', name: 'Biscuit tin, top shelf', arrives: 1, mine: true,
     look: 'A biscuit tin, tied shut with a bootlace. It has been dusted recently. It has been dusted often.',
@@ -127,12 +133,6 @@ const ITEMS = [
     tag: { by: 'P', text: 'Sat. Hat. Found on the lampshade in the last carriage, which came up from the coast on Christmas Eve and has been in the shed since.' },
     facts: { kind: ['hat', 'brown trilby'], brown: [true, 'brown trilby'], jay: [true, 'Jay.'], line: ['Coast', 'up from the coast on Christmas Eve'] } },
 
-  { id: 'caseSpeech', name: 'Light brown suitcase', arrives: 4,
-    look: 'A brown suitcase with one strap. I pick it up expecting more and nearly throw it.',
-    closer: [{ do: 'Open it', see: 'A good suit, badly folded, and six sheets of paper headed GERALD: SOME REMARKS. Page three has been crossed out. Then, in different ink, the crossing-out has been crossed out.' }],
-    tag: { by: 'P', text: 'Sat. Suitcase. 21.14 from Morrow.' },
-    facts: { kind: ['suitcase', 'brown suitcase'], strap: [true, 'one strap'], heavy: [false, 'nearly throw it'], speech: [true, 'SOME REMARKS'], line: ['Coast', 'from Morrow'], train: ['21.14', '21.14'], day: ['Sat 27', 'Sat.'] } },
-
   { id: 'toyWorn', name: 'Knitted animal', arrives: 3,
     look: 'A knitted animal of some kind, loved until it is mostly an idea. It is grey, or it is now.',
     closer: [{ do: 'Look at the ears', see: 'One ear is wool. The other is a piece of striped sock.' }],
@@ -141,7 +141,7 @@ const ITEMS = [
 
   { id: 'notebook', name: 'Pocket notebook', arrives: 3,
     look: 'A pocket notebook, curved from being sat on. Every page is times and birds.',
-    closer: [{ do: 'Read a page', see: '“20.11, Upper Dene, heron. 20.24, signal, two crows having words. 20.31, Quarry Road, owl again.” Every entry is at a station or a signal. Nothing in between, as if the writer only had a hand free when the train stood still.' }],
+    closer: [{ do: 'Read a page', see: '“19.24, Upper Dene, heron. 19.41, signal, two crows having words. 19.50, Quarry Road, owl again.” Every entry is at a station or a signal. Nothing in between, as if the writer only had a hand free when the train stood still.' }],
     tag: { by: 'P', text: 'Fri. Notebook. Birds. Right at the front of the 20.05, Hill line.' },
     facts: { kind: ['book', 'notebook'], library: [false, 'Pocket notebook'], birds: [true, 'times and birds'], onlyStopped: [true, 'when the train stood still'], front: [true, 'Right at the front'] } },
 
@@ -187,6 +187,7 @@ const ITEMS = [
 const VISITORS = [
   /* ---------------- night 1 ---------------- */
   { id: 'hobday', night: 1, name: 'Mr Hobday', want: 'umbDuck',
+    note: 'Umbrella, black. Duck handle, one eye.',
     coat: { style: 'overcoat', c: '#7a6a4f', check: '#5d4f39', skin: '#d9a07c', extra: ['lead', 'hair'] },
     open: '“Evening. I didn’t think there’d be anybody in. I’ve lost my umbrella. And before you ask, black. I know. They’re all black.”',
     asks: [
@@ -194,13 +195,14 @@ const VISITORS = [
       { q: 'Where did you have it last?', a: '“Waiting room, Tuesday. I stood it in the corner where I could see it, and then I looked at something else.”' },
       { q: 'You’ve come out on Christmas night for an umbrella?', a: '“The dog needed walking.” Below the counter, something confirms this with its tail. “And there’s only so long a man can sit in a paper hat.”' }],
     right: '“There he is.” He turns the duck round to face him and checks the eye that isn’t there. “Right,” he says to it. “Home.” I can’t tell whether he means the duck or the dog.',
-    wrong: { umbStars: '“That’s an umbrella, I’ll give you that. But mine looks back at you.”', umbGreen: '“That’s an umbrella, I’ll give you that. But mine looks back at you.”' },
+    wrong: { umbStars: '“That’s an umbrella, I’ll give you that. But mine looks back at you.”', umbGreen: '“I did say black,” he says.' },
     no: '“That’s not an umbrella, friend.”',
     none: '“Not here?” He thinks about it. “He’ll be somewhere warm, then. He’s no fool.” I write it in the book.',
     reply: 'A card: “He’s back in the hall stand, facing out. Obliged to you. Hobday. (And dog.)”',
     clues: [{ q: 'lost my umbrella', t: f => f.kind === 'umbrella' }, { q: 'The handle is a duck', t: f => f.duck }] },
 
   { id: 'wren', night: 1, name: 'Wren', want: 'mitDarn', child: true,
+    note: 'Mitten, small, red. Thumb mended in green.',
     coat: { style: 'child', c: '#c8553d', hat: '#2f6f8f', bobble: '#f2e7cf', skin: '#e8b48f', hair: '#6b3f22', mitten: '#c0392b', thumb: '#3f8a4f' },
     open: 'A bobble hat, two eyes, and a nose resting on the counter. “I’ve lost a mitten. I’ve got the other one on, so you can see what it looks like.”',
     asks: [
@@ -215,6 +217,7 @@ const VISITORS = [
     clues: [{ q: 'lost a mitten', t: f => f.kind === 'mitten' }, { q: 'mended in green', t: f => f.greenThumb }] },
 
   { id: 'ferris', night: 1, name: 'Mr Ferris', want: null, later: 'hat',
+    note: 'Hat, brown trilby, jay’s feather.',
     coat: { style: 'mac', c: '#a9a08c', skin: '#dba785', scarf: '#6d2f3a', extra: ['wet'] },
     open: '“A hat. Brown trilby, a bit gone at the front where I take hold of it. I had it on the last train up from the coast last night, and I hadn’t got it when I got home. In between those two things there was a brandy.”',
     asks: [
@@ -230,6 +233,7 @@ const VISITORS = [
 
   /* ---------------- night 2 ---------------- */
   { id: 'lyle', night: 2, name: 'Mr Lyle', want: 'gloRing',
+    note: 'Glove, brown, left. No lining. Do not telephone.',
     coat: { style: 'overcoat', c: '#2c3a57', skin: '#e0ae8b', scarf: '#b9b2a2', left: 'pocket' },
     open: '“A glove. Just a glove. Brown leather, the left. It isn’t valuable, it’s only a glove.” One of his hands is on the counter. The other one is staying in his pocket.',
     asks: [
@@ -244,27 +248,30 @@ const VISITORS = [
     clues: [{ q: 'Brown leather, the left', t: f => f.kind === 'glove' && f.left }, { q: 'No lining', t: f => f.unlined }] },
 
   { id: 'sorley', night: 2, name: 'Bett Sorley', want: 'keyCork', gift: 'crab',
+    note: 'Three keys. Should float.',
     coat: { style: 'oilskin', c: '#d8a31f', skin: '#c98a63', big: true, extra: ['wet'] },
     open: '“Keys. Boat shed, boat, other boat.” She puts both hands on the counter and they are the size of dinner plates. “I’ve looked everywhere I’ve been, and I’ve not been anywhere.”',
     asks: [
       { q: 'What’s on the ring with them?', a: '“What there ought to be on any ring of keys. You’d know, if you’d ever dropped a set off a jetty.”' },
       { q: 'Could they be in the harbour?', a: '“If they’d gone in the harbour I’d have had them back by teatime. They’d have come up. So it wasn’t the harbour. It was your train.”' },
-      { q: 'Which train?', a: '“Last one up from the coast, Tuesday. I came to see a man about an engine. It was a bad engine.”' }],
+      { q: 'Which train?', a: '“Afternoon one up from the coast, Tuesday. I came to see a man about an engine. It was a bad engine.”' }],
     right: 'She bounces the cork in her palm. “Floats,” she explains, as if to a child. Then, because I’ve been useful, she puts a paper parcel on the counter and goes. It’s a crab. I don’t know what to do with a crab.',
     wrong: { keyWhistle: '“And if I dropped those off a jetty?” She waits. “Exactly.”' },
     no: '“Does that look to you as if it’d open a boat shed?”',
     none: '“Well, they’re not at the bottom,” she says. “I know that much.” I write it in the book.',
+    postGift: 'crab',
     reply: 'A parcel, damp. Inside it a crab, and on the paper, in grease pencil: “TA.”',
     clues: [{ q: '“Keys.', t: f => f.kind === 'keys' }, { q: 'They’d have come up', t: f => f.floats }] },
 
   { id: 'amory', night: 2, name: 'Mrs Amory', want: 'tinTeeth',
+    note: 'Tobacco tin. He can’t eat without it.',
     coat: { notie: true, style: 'fur', c: '#5b2d48', fur: '#8d7560', skin: '#e6bb9d', extra: ['bag'] },
     open: '“It’s a tin,” she says, very quietly. “A tobacco tin. My husband’s. I’m not going to say what’s in it while there are people about.” There is nobody about.',
     asks: [
       { q: 'Could you give me a hint?', a: '“I’ll say this much. He hasn’t been able to eat his Christmas dinner, and it wasn’t the cooking.”' },
       { q: 'What sort of tobacco?', a: '“Old Harbour Flake. He gave up in the war, but he won’t see a tin wasted.”' },
       { q: 'Where did he leave it?', a: '“On the Hill train, Tuesday. He took them out for comfort. Took it out. And then he talked to a very nice young woman all the way from Upper Dene. She never understood a word, and she was too well brought up to say.”' }],
-    right: 'She lifts the lid one inch, shuts it again, and lets out a breath. “There he is,” she says.',
+    right: 'She lifts the lid one inch, shuts it again, and lets out a breath. “He can have the pudding, then,” she says.',
     wrong: { tinFlies: 'She lifts the lid one inch and shuts it. “I don’t know what those are,” she says, “but I don’t think he could eat with them.”' },
     no: '“That isn’t a tin, dear.”',
     none: '“Then it’ll have to be soup again,” she says, and gives me the address in a whisper.',
@@ -287,6 +294,7 @@ const VISITORS = [
 
   /* ---------------- night 3 ---------------- */
   { id: 'adeyemi', night: 3, name: 'Mr Adeyemi', want: 'queenPeg', gift: 'sugar',
+    note: 'White queen, from a travelling set.',
     coat: { style: 'overcoat', c: '#3d3f45', skin: '#6b4330', scarf: '#7d8f6a', extra: ['paper'] },
     open: '“I have lost a queen,” he says. “White. I would like it to be clear that I lost her on the floor, and not in the game.”',
     asks: [
@@ -301,6 +309,7 @@ const VISITORS = [
     clues: [{ q: 'lost a queen', t: f => f.kind === 'chess queen' }, { q: 'does not mind corners', t: f => f.peg }] },
 
   { id: 'halloran', night: 3, name: 'Mrs Halloran', want: 'umbStars',
+    note: 'Umbrella, black. Put it up to check.',
     coat: { slim: true, notie: true, style: 'overcoat', c: '#4a4660', skin: '#ebc3a6', scarf: '#d7d3c7', extra: ['wet'] },
     open: '“A black umbrella,” she says. “Perfectly plain. On the outside.”',
     asks: [
@@ -315,6 +324,7 @@ const VISITORS = [
     clues: [{ q: 'A black umbrella', t: f => f.kind === 'umbrella' && !f.green }, { q: 'put it up to see', t: f => f.inside }] },
 
   { id: 'pruett', night: 3, name: 'Miss Pruett', want: 'bookTides', gift: 'pencil',
+    note: 'Library book, sea in it. Pencil in the margins.',
     coat: { notie: true, style: 'duffel', c: '#6d6b3a', skin: '#dcae90', scarf: '#c9832e', extra: ['books'] },
     open: '“A library book. It was due on Wednesday. It has never been late before, not once, and I’d like that written down.”',
     asks: [
@@ -338,11 +348,12 @@ const VISITORS = [
     right: '',
     wrong: {},
     no: '“No,” he says, kindly. “He’s taller than that.”',
-    none: 'I go right to the back of the shelves. I look behind the suitcases. I take as long as it would take to look for a man. “No,” I tell him. “Not tonight.” “No,” he says. “Well. Thank you for looking.”',
+    none: 'I go right to the back of the shelves. I look behind the suitcase. I take as long as it would take to look for a man. “No,” I tell him. “Not tonight.” “No,” he says. “Well. Thank you for looking.”',
     clues: [{ q: 'It’s my brother', t: f => f.kind === 'brother' }] },
 
   /* ---------------- night 4 ---------------- */
   { id: 'moreau', night: 4, name: 'Dr Moreau', want: 'caseStones', gift: 'stone',
+    note: 'Suitcase, brown, one strap. Very heavy.',
     coat: { notie: true, style: 'anorak', c: '#a4502c', skin: '#c99470', scarf: '#2f4a4c', extra: ['mud'] },
     open: '“A suitcase, please. Brown, with a strap. I had it on Tuesday and I have been thinking about it ever since.”',
     asks: [
@@ -353,17 +364,19 @@ const VISITORS = [
     wrong: { caseSpeech: 'She lifts it with one finger. “This is only clothes,” she says, with pity.' },
     no: '“No, no,” she says. “Much older than that.”',
     none: '“They will be in somebody’s garden,” she says. “They will be a rockery.” I write it in the book.',
+    postGift: 'stone',
     reply: 'A small heavy parcel. “No. 14, with thanks. All others present. I. Moreau.”',
     clues: [{ q: 'A suitcase, please. Brown, with a strap', t: f => f.kind === 'suitcase' && f.strap }, { q: 'I think he had to sit down', t: f => f.heavy }, { q: 'Down from the hills', t: f => f.line === 'Hill' }] },
 
   { id: 'peake', night: 4, name: 'Colin Peake', want: 'caseSpeech',
+    note: 'Suitcase, brown, one strap. Some remarks in it.',
     coat: { style: 'anorak', c: '#3f6f73', skin: '#e9bb9c', scarf: '#d9c25a' },
     open: '“Suitcase. Brown. Strap. I don’t care about the suitcase.” He breathes. “Has anyone read what’s in it?”',
     asks: [
       { q: 'What is in it?', a: '“Some remarks.” I wait. “I’m best man. It’s on Wednesday. I’ve known him since we were five and I’ve never once said a nice thing to him. It took me a month.”' },
       { q: 'Which train were you on?', a: '“Last night, up from the coast. Quarter past nine it got in. We’d been to look at the hall. There’s a balcony. I hadn’t been told about a balcony.”' },
       { q: 'Couldn’t you do it from memory?', a: '“I’ve tried. All I can remember is the bit I took out.”' }],
-    right: 'He finds page three and stands there with it. “Should I leave it in?” I say I haven’t read it. “It’s about when his dad died,” he says. Leave it in, I say. He folds it up very small, and puts it in the pocket nearest his heart, and then checks the pocket.',
+    right: 'He finds page three and stands there with it. “Should I leave it in?” I say I haven’t read it. “It’s about when his dad died,” he says. Leave it in, I say. He folds it up very small, and puts it in his inside pocket, and then checks the pocket.',
     wrong: { caseStones: 'He takes the handle, pulls, and makes a small sound. “No,” he says, when he can. “Mine’s just words.”' },
     no: '“I can’t read that out,” he says.',
     none: '“I’ll have to say he’s all right,” he says, hollowly. “I’ll have to stand up and say, he’s all right.” I write it in the book, and underline it.',
@@ -371,6 +384,7 @@ const VISITORS = [
     clues: [{ q: 'Suitcase. Brown. Strap', t: f => f.kind === 'suitcase' && f.strap }, { q: 'up from the coast', t: f => f.line === 'Coast' }] },
 
   { id: 'strand', night: 4, name: 'Mr Strand', want: 'mitSnow',
+    note: 'Mitten, red, his size. Don’t tell Joan.',
     coat: { style: 'overcoat', c: '#7f3b33', skin: '#d49c78', left: 'pinned', scarf: '#e4ddcc' },
     open: '“Mitten. Red.” He has one hand on the counter, and the other sleeve is pinned up, neatly, with a nappy pin. “Just the one. I know how that sounds. My sister knits me a pair every year, and every year I say, Joan. And every year she says, spare.”',
     asks: [
@@ -378,13 +392,14 @@ const VISITORS = [
       { q: 'How did you lose it?', a: '“Getting on at Pell Sands, Christmas Eve. I had it in my teeth while I found my ticket. You try it.”' },
       { q: 'What do you do with all the spares?', a: '“One’s an egg cosy. The mice had one. One’s on the tap in the yard, for the frost. That tap’s better dressed than I am.”' }],
     right: 'He has it on in a second, using his teeth. “That’s me till next Christmas,” he says, and gives me what must be a thumbs up. In a mitten it’s only a snowflake.',
-    wrong: { mitDarn: '“That’s a child’s,” he says. “I’m short of a hand. I’m not short.”' },
+    wrong: { mitDarn: '“That’s a child’s,” he says. “It’d do for a thumb.”' },
     no: '“Handy,” he says. “But no.”',
     none: '“Don’t tell Joan,” he says. “She’ll do me four.” I write it in the book.',
     reply: 'A small soft parcel: a mitten, red, with a snowflake. “Spare. Strand.”',
     clues: [{ q: '“Mitten. Red.”', t: f => f.kind === 'mitten' }, { q: 'I had it in my teeth', t: f => f.teeth && f.kind === 'mitten' }] },
 
   { id: 'hale', night: 4, name: 'Mr Hale', want: 'toyWorn',
+    note: 'Toy rabbit, was yellow. One ear is a sock.',
     coat: { style: 'duffel', c: '#39506b', skin: '#e2b08f', extra: ['crumbs'] },
     open: '“It’s a rabbit,” he says. “A soft toy. I think it’s a rabbit. It’s my daughter’s. She’s in the car.” He puts both hands flat on the counter. “It’s been two nights.”',
     asks: [
@@ -399,7 +414,26 @@ const VISITORS = [
     clues: [{ q: 'A soft toy', t: f => f.kind === 'toy' }, { q: 'out of a sock', t: f => f.sockEar }] },
 
   /* ---------------- night 5 ---------------- */
+  { id: 'tom', night: 5, name: 'Wren and Tom', want: 'jar', child: true, gift: 'flake',
+    note: 'Snow, last winter’s.',
+    coat: { style: 'child', c: '#c8553d', hat: '#2f6f8f', bobble: '#f2e7cf', skin: '#e8b48f', hair: '#6b3f22', mitten: '#c0392b', thumb: '#3f8a4f', small: { hat: '#d2a63c', bobble: '#7b2f3b' } },
+    open: 'The bobble hat again, and next to it another one, lower down, so that all I can see is the bobble. “This is Tom,” says Wren. “He’s lost something but he won’t say, because he thinks you’ll laugh.” The lower bobble shakes.',
+    asks: [
+      { q: 'I won’t laugh. What was it?', a: 'There is a conference. “It was snow,” Wren says. “It was last winter’s. He was keeping it.”' },
+      { q: 'What is it now?', a: '“It’s still the same one,” says the lower bobble.' },
+      { q: 'Where did you leave it?', a: '“On the Loop. He had it on his knee,” says Wren, “and then he had a biscuit on his knee.”' }],
+    right: 'Two small mittens come up over the edge and take the jar the way you’d take a full bowl. “It’s the same one,” Tom says, when he has checked. I tell him we kept it out of the sun. “There isn’t any sun,” he says. “It’s winter.” But they leave me a paper snowflake, for the window.',
+    wrong: { flask: '“He says that’s tea,” says Wren.' },
+    /* her own mitten, if she never got it back */
+    aside: { item: 'mitDarn', who: 'wren', text: 'Wren looks at the thumb. “That’s mine,” she says. “I told Tom you’d have it.” She puts it on. “Now do his.”' },
+    no: 'The conference is brief. “He says no,” says Wren, “but he says you did try.”',
+    none: '“He says it doesn’t matter,” says Wren, which isn’t what he said. I write it in the book.',
+    postGift: 'flake',
+    reply: 'An envelope with a paper snowflake in it, and a lot of glue.',
+    clues: [{ q: 'It was snow', t: f => f.snow }, { q: 'last winter’s', t: f => f.lastYear }] },
+
   { id: 'fell', night: 5, name: 'Nan Fell', want: 'keyWhistle', gift: 'wool',
+    note: 'Two keys and a whistle. Not broken.',
     coat: { notie: true, style: 'wax', c: '#4d5a3c', skin: '#c48a68', extra: ['mud', 'woolbits'] },
     open: '“Two keys and a whistle,” she says. “The whistle isn’t broken.”',
     asks: [
@@ -410,38 +444,28 @@ const VISITORS = [
     wrong: { keyCork: '“What would I want with a cork?” she says. “They can’t throw a cork.”' },
     no: '“He’d not come to that,” she says.',
     none: '“I’ll have to shout, then,” she says. “I hate to shout.” I write it in the book.',
+    postGift: 'wool',
     reply: 'An envelope with some wool in it. I don’t think there was meant to be any wool in it. “Ta. N. Fell.”',
     clues: [{ q: 'Two keys and a whistle', t: f => f.kind === 'keys' && f.whistle }] },
 
   { id: 'carrow', night: 5, name: 'Miss Carrow', want: 'tinFlies',
+    note: 'Tobacco tin. Sharp.',
     coat: { notie: true, style: 'wax', c: '#73613c', skin: '#e3b799', scarf: '#5a7a8a' },
     open: '“Tobacco tin,” she says. “Old Harbour Flake. And before you say it, no, it is not my husband’s.”',
     asks: [
       { q: 'What’s in it?', a: '“If you’ve opened it, you’ll have said one of two things. You’ll have said ooh, or you’ll have said ow.”' },
-      { q: 'Are you sure it isn’t your husband’s?', a: '“Never had one. I had a pike once, nineteen pounds. I put it back. It’s the only one I think about.”' },
-      { q: 'Where did you leave it?', a: '“Coming down from the hills, the Saturday before Christmas. The river was up. Nothing was biting but me.”' }],
+      { q: 'Are you sure it isn’t your husband’s?', a: '“Never had one. I had a pike once, twenty-two pounds. I put it back. It’s the only one I think about.”' },
+      { q: 'Where did you leave it?', a: '“Coming down from the hills, the Saturday before Christmas. After grayling. The river was up, and nothing was biting but me.”' }],
     right: 'She counts them with a fingertip that never quite touches. “Thirty,” she says. “All home. And one of you has bled on the mayfly.” I put my thumb in my pocket.',
+    rightUnseen: 'She counts them with a fingertip that never quite touches. “Thirty,” she says. “All home. And one of you has bled on the mayfly.” It wasn’t me. The tag did say to mind your thumbs.',
     wrong: { tinTeeth: 'She looks for some time. “I’ve used most things as bait,” she says. “No.”' },
     no: '“You couldn’t catch a thing with that,” she says.',
     none: '“Then it’s worms,” she says, as another person might say, then it’s war. I write it in the book.',
     reply: 'A card with a trout on it: “Thirty of thirty. You bled on the mayfly. J. Carrow (Miss).”',
     clues: [{ q: 'Tobacco tin', t: f => f.kind === 'tobacco tin' }, { q: 'you’ll have said ow', t: f => f.sharp }] },
 
-  { id: 'tom', night: 5, name: 'Wren and Tom', want: 'jar', child: true, gift: 'flake',
-    coat: { style: 'child', c: '#c8553d', hat: '#2f6f8f', bobble: '#f2e7cf', skin: '#e8b48f', hair: '#6b3f22', mitten: '#c0392b', thumb: '#3f8a4f', small: { hat: '#d2a63c', bobble: '#7b2f3b' } },
-    open: 'The bobble hat again, and next to it another one, lower down, so that all I can see is the bobble. “This is Tom,” says Wren. “He’s lost something but he won’t say, because he thinks you’ll laugh.” The lower bobble shakes.',
-    asks: [
-      { q: 'I won’t laugh. What was it?', a: 'There is a conference. “It was snow,” Wren says. “It was last winter’s. He was keeping it.”' },
-      { q: 'What is it now?', a: '“It’s still the same one,” says the lower bobble.' },
-      { q: 'Where did you leave it?', a: '“On the Loop. He had it on his knee,” says Wren, “and then he had a biscuit on his knee.”' }],
-    right: 'Two small mittens come up over the edge and take the jar the way you’d take a full bowl. “It’s the same one,” Tom says, when he has checked. I tell him we kept it out of the sun. “There isn’t any sun,” he says. “It’s winter.” But they leave me a paper snowflake, for the window.',
-    wrong: { flask: '“He says that’s tea,” says Wren.' },
-    no: 'The conference is brief. “He says no,” says Wren, “but he says you did try.”',
-    none: '“He says it doesn’t matter,” says Wren, which isn’t what he said. I write it in the book.',
-    reply: 'An envelope with a paper snowflake in it, and a lot of glue.',
-    clues: [{ q: 'It was snow', t: f => f.snow }, { q: 'last winter’s', t: f => f.lastYear }] },
-
   { id: 'quill', night: 5, name: 'Mr Quill', want: 'cage',
+    note: 'A small house. The door doesn’t shut.',
     coat: { slim: true, style: 'overcoat', c: '#8a8f79', skin: '#e4b594', scarf: '#c4493d', extra: ['seed'] },
     open: '“I’ve lost a house,” he says, and shows me with his hands how high: about as high as a teapot on a tin of biscuits. “It’s all right. Nobody was in.”',
     asks: [
@@ -450,12 +474,13 @@ const VISITORS = [
       { q: 'Couldn’t he just fly away?', a: '“Where to?” says Mr Quill. “He has toast.”' }],
     right: 'He tries the little door, and it stays open, and he’s satisfied. “He’s been sitting in the colander,” he says. “He’s been very good about it.”',
     wrong: {},
-    no: '“He’d never fit in that,” he says.',
+    no: '“He couldn’t think in that,” he says.',
     none: '“I’ll tell him you’re looking,” he says. “He’ll be glad somebody is.” I write it in the book.',
     reply: 'A card with one tiny footprint in ink: “He is thinking. Quill.”',
     clues: [{ q: 'I’ve lost a house', t: f => f.house }, { q: '“It used to,” he says. “We don’t do that.”', t: f => f.open }] },
 
   { id: 'edie', night: 5, name: 'Edie Marsh', want: 'watch',
+    note: 'Watch. Doesn’t go.',
     coat: { slim: true, notie: true, style: 'overcoat', c: '#73324a', skin: '#dba988', scarf: '#e9e2d2', extra: ['flour'] },
     open: '“I’ve not come about anything valuable,” she says. “It’s a watch. It doesn’t go.”',
     asks: [
@@ -472,17 +497,18 @@ const VISITORS = [
 
   /* ---------------- night 6 ---------------- */
   { id: 'bray', night: 6, name: 'Mr Bray', want: 'queenFelt',
+    note: 'White queen, tall. Worn thin on one side.',
     coat: { style: 'mac', c: '#8f8574', skin: '#e7b999', scarf: '#46617a' },
     open: '“White queen,” he says. “Out of a chess set. I had her in my pocket on Friday, for company, and I sat down on platform 2.”',
     asks: [
       { q: 'You carry a chess queen about?', a: '“There’s a fellow I play on the train, on his little set. Then every night I go home and lay it all out on my dad’s big board, and try to see what he’s up to.”' },
       { q: 'What’s she like?', a: '“Tall. Gone thin underneath, on the one side. My dad was a slider. He never picked a piece up in his life.”' },
       { q: 'Who’s winning?', a: '“I was,” he says. “He was a queen down. There was a sugar lump. I felt terrible.”' }],
-    right: 'He rubs the thin place with his thumb, the way his dad must have. “I’ve got him in nineteen moves,” he tells me. “Or he’s got me. I don’t even know the man’s name.” I do, but it doesn’t seem my place.',
+    right: 'He rubs the thin place with his thumb, the way his dad must have. “I’ve got him in seventeen moves,” he tells me. “Or he’s got me. I don’t even know the man’s name.” I do, but it doesn’t seem my place.',
     wrong: { queenPeg: '“That’s his!” he says, delighted. “That’s his, she’s off the train. No, no. You give her to him. It has to be fair.”' },
     no: '“He’d wonder what I was up to, with one of those,” he says.',
     none: '“Then I’m on the sugar as well,” he says. I write it in the book.',
-    reply: 'A card: “She’s on the board. Eighteen moves. Bray.”',
+    reply: 'A card: “She’s on the board. Sixteen moves. Bray.”',
     clues: [{ q: 'White queen', t: f => f.kind === 'chess queen' && f.white }, { q: 'Gone thin underneath, on the one side', t: f => f.worn && f.kind === 'chess queen' }] },
 
   { id: 'vance', night: 6, name: 'A woman holding the counter', want: 'umbGreen', kindNo: true,
@@ -499,6 +525,7 @@ const VISITORS = [
     clues: [{ q: 'a green umbrella', t: f => f.kind === 'umbrella' && f.green }, { q: 'with a gold band', t: f => f.goldBand }] },
 
   { id: 'driver', night: 6, name: 'A man in railway uniform', want: 'notebook',
+    note: 'Notebook, small. Herons.',
     coat: { style: 'uniform', c: '#27303f', skin: '#d29b78', extra: ['soot'] },
     open: '“Notebook,” he says. “Small. It’s not work.”',
     asks: [
@@ -509,10 +536,11 @@ const VISITORS = [
     wrong: { bookTides: '“I just drive past it,” he says. “I don’t need to know how it works.”' },
     no: '“Can’t write on that,” he says.',
     none: '“She’ll have to go uncounted, then,” he says. He doesn’t say who. I write it in the book.',
-    reply: 'A page torn from a notebook: “22.31, signal, owl. Gave her your regards.”',
+    reply: 'A page torn from a notebook: “22.31, Quarry Road signal, owl. Counted.”',
     clues: [{ q: '“Notebook,” he says', t: f => f.kind === 'book' && !f.library }, { q: 'Herons, mainly', t: f => f.birds }] },
 
   { id: 'scarf', night: 6, name: 'A woman in a green headscarf', want: 'lens', drawing: true,
+    note: 'Something round, with a handle. Makes ants bigger.',
     coat: { notie: true, style: 'overcoat', c: '#94603c', skin: '#cf9a76', headscarf: '#2f7d5b' },
     open: 'She says something, warmly, in a language I haven’t got. I say something back in one she hasn’t. We nod. Then she takes a form off the counter, turns it over, and draws.',
     asks: [
@@ -524,13 +552,15 @@ const VISITORS = [
     no: 'She laughs, and shakes her head, and adds a second, larger ant to the drawing in case I missed it.',
     none: 'I shake my head. She looks at me, and at the drawing, and pats my hand as though I’m the one who’s lost something. She writes an address in the book, in letters like small gates.',
     reply: 'A drawing of an ant, extremely large, wearing a crown.',
+    notMine: 'The ant has been drawn on the paper again, larger.',
     clues: [{ q: 'a round thing with a handle', t: f => f.roundHandled }, { q: 'the same ant, enormous', t: f => f.enlarges }] },
 
   { id: 'agnes', night: 6, name: 'A woman with ink on her hand', real: 'Agnes Orme', want: 'flask', face: true,
+    note: 'Flask, dented.',
     coat: { style: 'cardigan', c: '#7c8c99', skin: '#e5b898', face: true },
     open: 'The hands come first: small, with ink on the right one. Then she does what nobody does, and bends down, and looks in. “So you’re who they got,” she says.',
     asks: [
-      { q: 'Are you Agnes Orme?', a: '“I was, for thirty-one years. I’ve finished now.” But she’s looking past me at the shelves, and her lips are moving. She’s counting. “You’ve got them down nicely,” she says.' },
+      { q: 'Are you Agnes Orme?', a: '“I was, for thirty-one years. I’ve finished now.” But she’s looking past me at the shelves, and her lips are moving. She’s counting. “They look well,” she says.' },
       { q: 'Have you lost something?', a: '“I don’t lose things. I left it. It fell off that heater in 1962 and it’s got a dent in it to prove it, and it’s kept tea hot for sixteen hours ever since. Before that it couldn’t do ten.”' },
       { q: 'Ask about the tin on the top shelf', a: '“Is it still there?” she says. “Good.” She doesn’t look at it. “I had the lid off that every spring, to let the air in. I always thought they’d come. Nineteen years.” Now she’s looking at me. “They’d be about your age.”' }],
     tell: { q: 'Say: I had a front tooth out', a: 'I say it to the counter, more or less. “I had a front tooth out.” She doesn’t say anything. After a moment she puts her hand through the hatch, flat, with the palm up. I don’t know what it’s for, so I put mine on it. “You took your time,” says Agnes Orme.' },
@@ -542,9 +572,10 @@ const VISITORS = [
     clues: [{ q: 'it’s got a dent in it', t: f => f.dent }, { q: 'kept tea hot', t: f => f.kind === 'flask' }] },
 
   /* ---------------- night 7 ---------------- */
-  { id: 'penhale', night: 7, name: 'Mr Penhale', want: 'toyRabbit',
+  { id: 'penhale', night: 7, name: 'Mr Tranter', want: 'toyRabbit',
+    note: 'Rabbit, brand new.',
     coat: { style: 'overcoat', c: '#66532f', skin: '#dba280', scarf: '#e7c65a' },
-    open: '“I had a rabbit,” he says. “I had it when I went into the Infirmary, and when I came out I was a grandfather, and I hadn’t got it.”',
+    open: '“I had a rabbit,” he says. “I took it to the Infirmary, and I came home a grandfather, and I hadn’t got it.”',
     asks: [
       { q: 'What’s it like?', a: '“It isn’t like anything yet. It’s brand new. That’s the whole point of it. It’s not been anybody’s.”' },
       { q: 'Where did you have it last?', a: '“I sat down on the platform on Sunday, and I told some people. I told quite a lot of people. I think I showed them the rabbit.”' },
@@ -553,12 +584,13 @@ const VISITORS = [
     wrong: { toyWorn: 'He holds it with great respect. “This one’s done its work,” he says.' },
     no: '“That’s a bit old for her,” he says.',
     none: '“I’ll get her another,” he says, “and I’ll not put it down.” I write it in the book.',
-    reply: 'A card with a stork on it: “Rabbit in post. Baby still called Baby. Penhale.”',
+    reply: 'A card with a stork on it: “Rabbit arrived. Baby still called Baby. Tranter.”',
     clues: [{ q: 'I had a rabbit', t: f => f.kind === 'toy' && f.rabbit }, { q: 'It’s brand new', t: f => f.unused }] },
 
   { id: 'dolly', night: 7, name: 'Desmond Vane', want: 'mirror',
+    note: 'Hand mirror, silver, cracked.',
     coat: { style: 'panto', c: '#b0476e', fur: '#e9d9c8', skin: '#e0ab8a', extra: ['rings'] },
-    open: '“I have eleven minutes,” says a very deep voice, “and I am wearing a bustle.” The nails are half painted. “Hand mirror. Silver back. I am an Ugly Sister, and I cannot do it by feel.”',
+    open: '“I have nine minutes,” says a very deep voice, “and I am wearing a bustle.” The nails are half painted. “Hand mirror. Silver back. I am an Ugly Sister, and I cannot do it by feel.”',
     asks: [
       { q: 'Is it damaged at all?', a: '“It is cracked, and I’ll thank you not to suck your teeth. I’ve served six years and nine months for that mirror. I’m out in March.”' },
       { q: 'Wouldn’t a new one be easier?', a: '“And risk starting again?” he says. “At my age?”' },
@@ -571,6 +603,7 @@ const VISITORS = [
     clues: [{ q: 'Hand mirror. Silver back', t: f => f.kind === 'mirror' }, { q: 'It is cracked', t: f => f.cracked }] },
 
   { id: 'ruth', night: 7, name: 'Ruth', want: 'gloFur',
+    note: 'A man’s glove. Bus ticket inside.',
     coat: { notie: true, style: 'duffel', c: '#a8a35a', skin: '#8a5a3f', scarf: '#7a3f56' },
     open: '“I’m looking for a man’s glove,” she says. “I should say straight away that it isn’t mine, and I don’t know whose it is.”',
     asks: [
@@ -579,7 +612,7 @@ const VISITORS = [
       { q: 'Why do you want it back?', a: '“Because he wrote his number on my bus ticket, and I put it where I’d be certain not to lose it.”' }],
     right: 'She finds the ticket and reads it, and then she reads the clock. “Is this too late to ring somebody?” Not tonight, I say. There’s a telephone box across the hall. I can’t hear a word, but I can see the glove through the glass, going up and down and round. She talks with her hands.',
     wrong: { gloRing: 'She feels in the palm, and then in the fingers, and stops. “Oh,” she says. “Oh, no. Somebody’s in trouble.”' },
-    no: '“It was definitely a glove,” she says. “I had it on.”',
+    no: '“It had fingers,” she says.',
     none: '“No,” she says. “Well. It was a very nice forty minutes.” I write it in the book.',
     reply: 'A card: “I rang. He said, is that you? R.”',
     clues: [{ q: 'a man’s glove', t: f => f.kind === 'glove' }, { q: 'wrote his number on my bus ticket', t: f => f.ticket }] },
@@ -601,13 +634,13 @@ const VISITORS = [
     coat: { style: 'dinner', c: '#17181c', skin: '#5d3a28' },
     open: '“I’m on at midnight,” he says. “In the square. Just me. They’ve put up a little stage. And I’ve got the trumpet, and I haven’t got the bit that makes it a trumpet.”',
     asks: [
-      { q: 'What does it look like?', a: '“Like an egg cup,” he says, “for a wren.”' },
+      { q: 'What does it look like?', a: '“Like an egg cup,” he says, “for a sparrow.”' },
       { q: 'Couldn’t you borrow one?', a: '“Could you borrow someone’s teeth?” he says, and I think of Mr Amory.' },
       { q: 'What happens without it?', a: '“Then it’s plumbing.”' }],
     right: 'He puts it straight to his lips, no trumpet, only that, and blows. It makes a rude little buzz, like a wasp in a tin. “That’s the note,” he says, and runs.',
     wrong: {},
     no: '“I can’t get a tune out of that,” he says. “I’ll be honest, I did think about it.”',
-    none: '“Then I’ll have to sing it,” he says, and stands there for a moment, considering what he has just said. I write it in the book.',
+    none: '“Then I’ll have to sing it,” he says, and stands there for a moment, considering what he has just said.',
     clues: [{ q: 'the bit that makes it a trumpet', t: f => f.trumpet }, { q: 'Like an egg cup', t: f => f.eggcup }] }
 ];
 
@@ -620,14 +653,14 @@ const NIGHTS = [
     'The short tags are his. The others, the good ones, are in the hand of Agnes Orme, who did nights here for thirty-one years and finished on Christmas Eve. I’ve started reading them like post.'] },
   { day: 'Saturday 27 December', text: [
     'It has been trying to snow since four o’clock. Mr Pike has left a hat on the counter.',
-    'Somebody in the book wanted a hat. If a thing turns up after its owner has gone, I can pick it up and send it on to anyone whose name is in the book. There’s string for it, and brown paper. She thought of everything.'] },
+    'Somebody in the book wanted a hat. If a thing turns up after its owner has gone, I can pick it up and send it on to anyone whose name is in the book. There’s string for it, and brown paper, and the guards drop them off on the way. She thought of everything.'] },
   { day: 'Sunday 28 December', text: [
     'No late train from the coast on a Sunday. The heater has two settings, off and smell. A suitcase has come in that looks exactly like the other suitcase, and Mr Pike has put them side by side, I think as a joke. I hadn’t known he made them.'] },
   { day: 'Monday 29 December', text: [
     'A man came to measure the hatch for boarding up. He asked did I want it painted white or cream. I said, what do people usually have? He said people don’t usually.',
     'After he’d gone I stood at it for a while, on the inside, with my hands on the wood. There’s a dip worn in the counter on the other side. You can feel it if you reach through.'] },
   { day: 'Tuesday 30 December', text: [
-    'More shelf than things, now. You notice the wall. Somebody painted it that green a long time ago, and there’s a paler square where a picture used to be, a ship I think. I don’t know why I think that.'] },
+    'There’s a bit of wall behind the shelves I hadn’t looked at. Somebody painted it that green a long time ago, and there’s a paler square where a picture used to be, a ship I think. I don’t know why I think that.'] },
   { day: 'Wednesday 31 December', text: [
     'The van is booked for eight in the morning. Mr Pike has shaken my hand and gone home. He has left me a mince pie with a tag on it. The tag says: Wed. Pie. Yours.'] }
 ];
@@ -643,10 +676,11 @@ const TIN_NIGHTS = {
   6: 'If she comes, I could ask her about it.',
   7: 'As long as it takes, it says.'
 };
+const TIN_AFTER = 'She’s been, and it’s still here.';
 
 const FINALE = {
   empty: 'Twenty to twelve. There’s nobody at the hatch. There is one thing left on the shelves.',
-  some: 'Twenty to twelve. There’s nobody at the hatch. There are a few things left for the van. And there’s the tin.',
+  some: 'Twenty to twelve. There’s nobody at the hatch. There’s what’s left for the van. And there’s the tin.',
   go: { label: 'Take the tin round to the other side',
     text: [
       'I put the tin on the counter. Then I do what I’ve watched people do all week. I go out through the side door, and across the hall, and I stand at the hatch.',
@@ -655,19 +689,19 @@ const FINALE = {
       'The knot takes me a while. I’d tied it twice, to be sure.',
       'A shaving brush. A pair of cufflinks shaped like trout. A betting slip for a horse called Patience, which lost. They were clearing the house on the Saturday, and I was seven, and this was what I could reach.',
       'And on the top, because it was put in last, a piece of card, in a hand I’d know anywhere by now.'],
-    card: 'Aired every spring. Moth had the lining. Otherwise as left. A.O.',
+    card: 'Aired every spring. Moth had the lining. Knots put back as found. A.O.',
     after: 'I go back round and fill in the book, because that’s the rule. Item: one tin. Held: nineteen years. Claimed by. And I write my name.' },
   leave: { label: 'Leave it for the van',
     text: [
-      'I put it with the rest. I get as far as the light switch.',
+      'I put it by the door, for the van. I get as far as the light switch.',
       'As long as it takes, she’d told me. It turns out that isn’t tonight.',
-      'So I go back, and turn the tag over, and write on the other side: STILL NOT LOST. HOLD. And my initials, which nobody asked me for, nineteen years ago.',
+      'So I go back, and turn the tag over, and write on the other side: STILL NOT LOST. HOLD. And my initials, which I wouldn’t give her nineteen years ago.',
       'At eight I’ll sit it up in the front of the van, next to the driver, and I’ll tell him what she told me.'],
     card: null,
     after: 'There’s a line for it in the book. I fill in the date and leave the rest.' },
   trumpetYes: 'At midnight I turn off the heater. It’s quiet enough to hear the square. One trumpet, on its own, a little flat with the cold. He holds the last note longer than he needs to. I think he’s just glad to have it.',
   trumpetNo: 'At midnight I turn off the heater. It’s quiet enough to hear the square. One man, on his own, singing it. He isn’t very good. Then you can hear the rest of them start to join in.',
-  end: 'Then I put the light out. I don’t have to feel for the switch.'
+  end: 'Then I put the light out, and find the door in the dark, first go.'
 };
 
 const GIFTS = {
@@ -675,7 +709,7 @@ const GIFTS = {
   stone: 'Number 14, or possibly 15', wool: 'A twist of wool', flake: 'A paper snowflake'
 };
 
-const api = { TIMETABLE, ITEMS, VISITORS, NIGHTS, RETURNED_WATCH, TIN_NIGHTS, FINALE, GIFTS };
+const api = { TIMETABLE, ITEMS, VISITORS, NIGHTS, RETURNED_WATCH, TIN_NIGHTS, TIN_AFTER, FINALE, GIFTS };
 root.LostStory = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
