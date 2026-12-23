@@ -1,0 +1,17 @@
+# Claude fun
+
+A holiday workshop. Each folder in `builds` is one finished thing that runs in a web browser.
+
+To open one, go into its folder and double-click `index.html`. Nothing needs installing.
+
+| Build | What it is |
+| --- | --- |
+| [Lost property](builds/lost-property) | A short story game. You run a railway lost property office for its last seven nights and give people their things back. |
+
+More are on the way. The working notes are in [WORKSHOP.md](WORKSHOP.md).
+
+To check that everything still works, run this from the main folder (it needs Node.js):
+
+```bash
+./run-tests.sh
+```

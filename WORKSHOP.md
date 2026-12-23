@@ -1,0 +1,53 @@
+# Workshop notes
+
+Working notes for whoever is building here. The front door for visitors is `README.md`.
+
+The brief: build whatever is fun, more than one thing, and keep improving each until it is truly done. Dec 23 to Dec 31, 2026.
+
+## Layout
+
+- `builds/<name>/index.html` is the page. One folder per build.
+- `builds/<name>/*.js` holds its code in plain scripts (no bundler, no minifying). Logic that can be tested lives apart from drawing code.
+- `builds/<name>/test.mjs` checks the logic. Run it with `node builds/<name>/test.mjs`. It exits non-zero on failure.
+- `shelf/` is the page that links to every build.
+- `run-tests.sh` runs every build's checks.
+
+## Technical rules
+
+- Pages must work three ways: opened from disk by double-clicking (`file://`), served from any static server, and published as a claude.ai artifact. So: plain `<script src="x.js">` tags, never `type="module"` imports and never `fetch()` of a local file. Large data goes in a `.js` file that sets a global.
+- Scripts that are tested in Node end with `if (typeof module !== 'undefined') module.exports = {...}` and also set one global in the browser. Tests load them with `createRequire`.
+- Outside files may come only from: `cdnjs.cloudflare.com`, `cdn.jsdelivr.net/npm/`, `unpkg.com` (scripts, pinned to an exact version) and Google Fonts. Prefer no library. Every font has a fallback.
+- The artifact frame blocks: `alert`/`confirm`/`prompt`, `window.open`, `window.print`, downloads started by the page, clipboard reads, camera, microphone. Offer a Copy button instead of a download. Audio, fullscreen and clipboard writes only start from a click.
+- `localStorage` always in try/catch, and the page must work without it. Prefix keys with the build's name.
+- The head of every page starts: `<!DOCTYPE html>`, charset, `<title>` (two to four words, sentence case), then `<meta name="claude:search" content="...">` (two to four plain sentences, under 600 characters, on what the page is and does), then a `width=device-width` viewport.
+- One-screen apps use `height:100%` on html and body, not `100vh`.
+- Simulations are seeded and repeatable. No `Math.random()` in logic that a test covers.
+
+## Quality bar
+
+1. **It does something real.** The interesting part is an idea with depth, not a skin. If a claim is made on the page ("shortest route", "no parallel fifths", "real star positions"), a check in `test.mjs` proves it.
+2. **It opens mid-use.** The first second shows the thing working and looking good. No splash that hides it, no wall of instructions.
+3. **A curious beginner can use it.** Plain words, one new idea at a time, and one name per thing: whatever a thing is called first is what it is called everywhere, in buttons and text alike.
+4. **It has its own look**, taken from its subject. No two builds share a palette or typeface. Avoid: cream with a serif and terracotta; near-black with one neon accent; purple gradients; tracked capitals above headings; small monospace labels; identical rounded cards; emoji as icons; arrows stuck on button text; a coloured word in a headline.
+5. **It works on a 360px phone, in a 700px pane and on a wide desktop**, with touch, mouse and keyboard. Touch targets 44px. Visible focus. `prefers-reduced-motion` respected. No sideways page scroll. Text contrast at least 4.5:1.
+6. **It is smooth**: 60 frames a second in normal use, no work longer than about 100 ms without a sign of progress, nothing animating while the tab is hidden.
+7. **No console errors**, on any path, including after ten minutes of use.
+8. **It is honest.** No fake numbers, no invented credits, no feature that is only a label. Data from elsewhere names its source and licence.
+9. **Nothing personal.** No names, places or details of the person who owns this repository.
+
+## How to check a page
+
+Chromium and Playwright are installed: `require('playwright')` works from any folder and `chromium.launch()` needs no options. Screenshot at 390x844, 720x900 and 1440x900, look at the pictures, and use the thing the way a visitor would (click, drag, type). Collect `console` errors and `pageerror`. Put scripts and pictures in the scratchpad, not here.
+
+## Builds
+
+See the table in `README.md`. Artifact slugs are below.
+
+| Build | Artifact slug |
+| --- | --- |
+
+## Ideas not started
+
+## Log
+
+- Dec 23: workshop set up.
