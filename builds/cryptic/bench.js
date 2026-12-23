@@ -95,7 +95,11 @@ function ways(word, W) {
   }
   for (const [s] of Object.entries(SHORT)) if (word.includes(s) && n - s.length > 3) for (const [end, core] of [[0, word.startsWith(s) ? word.slice(s.length) : ''], [1, word.endsWith(s) ? word.slice(0, -s.length) : '']]) if (core) for (const w of stir.get(key(core)) || []) if (w !== core && w !== rev(core)) add('stir-beside', end ? [w + '*', s] : [s, w + '*'], 1.6 + rank.get(w) * .4);
   if (n > 4) for (let i = 2; i < n - 1; i++) for (let j = i + 1; j < n; j++) { const p = [word.slice(0, i), word.slice(i, j), word.slice(j)]; if (p.every(piece) && p.filter(x => x.length === 1).length < 2) add('beside', p, p.reduce((x, y) => x + cost(y), .5)); }
-  const seen = new Set(), per = {}, max = { stir: 4, turn: 1, walk: 1, behead: 2, dock: 1, beside: 4, 'beside-turned': 2, inside: 4, 'stir-beside': 3 };
+  /* hiding across the join of two common words */
+  if (n > 3) for (let i = 1; i < n; i++) { const a = word.slice(0, i), b = word.slice(i); let L = null, R = null;
+    for (const w of rank.keys()) { if (rank.get(w) > 1 || w.length > 7) continue; if (w.length > i && w.length > 2 && w.endsWith(a) && (!L || w.length < L.length)) L = w; if (w.length > n - i && w.length > 2 && w.startsWith(b) && (!R || w.length < R.length)) R = w; }
+    if (L && R) add('hide', [L, R], 1.3 + (L.length + R.length) * .06 + Math.abs(i - n / 2) * .1); }
+  const seen = new Set(), per = {}, max = { hide: 2, stir: 4, turn: 1, walk: 1, behead: 2, dock: 1, beside: 4, 'beside-turned': 2, inside: 4, 'stir-beside': 3 };
   return out.sort((a, b) => a.cost - b.cost).filter(w => { const k = w.kind + w.parts; if (seen.has(k)) return false; seen.add(k); per[w.kind] = (per[w.kind] || 0) + 1; return per[w.kind] <= max[w.kind]; }).slice(0, 12);
 }
 /* does this construction really make the word? (used by the tests, and before anything is shown) */
@@ -105,6 +109,7 @@ function makes(way, word) {
     case 'stir': return p[0] !== word && key(p[0]) === key(word);
     case 'turn': return rev(p[0]) === word;
     case 'walk': return p[0].slice(1) + p[0][0] === word;
+    case 'hide': return p.join('').includes(word) && !p[0].includes(word) && !p[1].includes(word);
     case 'behead': return p[0].slice(1) === word;
     case 'dock': return p[0].slice(0, -1) === word;
     case 'beside': return p.join('') === word;

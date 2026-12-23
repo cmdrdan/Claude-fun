@@ -46,6 +46,7 @@ See the table in `README.md`. Artifact slugs are below.
 | Build | Artifact slug |
 | --- | --- |
 | lost-property | f3643d77-e044-40d2-a941-7b7d9be0ceef |
+| cryptic | 4a8ee554-7df4-4552-b6ab-f12608bf58bf |
 
 ## Ideas not started
 
@@ -60,3 +61,4 @@ See the table in `README.md`. Artifact slugs are below.
 ## Log
 
 - Dec 23: workshop set up. Lost property finished and published. Started by sub agents: atlas, three-shadows, fugue, switch-to-game, night-sky, first-plough, loom. Started by hand: cryptic (a crossword that teaches cryptic clues).
+- Dec 23, later: cryptic finished. Its test walks through every step of every clue, and it caught a clue that did not work.

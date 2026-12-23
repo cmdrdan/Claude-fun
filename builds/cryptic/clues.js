@@ -8,6 +8,7 @@
      half n X     the second half of part n     dd         two definitions               cd        one joking definition        */
 (function (root) {
 'use strict';
+const HERO = { a: 'SANTA', c: '{1:Satan} {s:reformed}: {d:he brings presents}', s: ['ana 1 SANTA'], after: 'That is all a cryptic clue is: a definition at one end, and instructions for building the word at the other.' };
 const LESSONS = [
   { id: 'two-meanings', name: 'Two meanings',
     say: ['A cryptic clue is two hints stuck together, with the join painted over. Each hint leads to the same answer.',
@@ -17,16 +18,19 @@ const LESSONS = [
   { id: 'stirred-letters', name: 'Stirred letters',
     say: ['From here on, only one of the two hints is a definition. It is always at the very start or the very end of the clue. The rest is wordplay: instructions for building the answer.',
       'Here the instruction is: take these letters and stir them. A signal word tells you to do it. Anything that sounds like mess, cooking, damage or change can be the signal. Setters call this an anagram.'],
+    signals: 'mixed, broken, cooked, wild, repaired, strange, dancing, off, out, new',
     show: { a: 'SPARE', c: '{s:Stewed} {1:pears} {d:left over}', s: ['ana 1 SPARE'], after: 'Something spare is something left over. PARSE and SPEAR use the same letters, but the definition rules them out.' },
     turn: { a: 'STEAK', c: '{s:Battered} {1:skate}? No, {d:meat}', s: ['ana 1 STEAK'], after: 'In a chip shop, battered means one thing. In a crossword, it means the other.' } },
   { id: 'hidden-in-plain-sight', name: 'Hidden in plain sight',
     say: ['Sometimes the answer is sitting in the clue, already spelled out, running across the gap between two words.',
       'The signal is something like “in”, “some of” or “part of”. When a clue has oddly chosen words in it, look for this first.'],
+    signals: 'in, some, part of, a bit of, held by, seen in',
     show: { a: 'MARTIN', c: '{d:Bird} {s:in} {1:smart inn}', s: ['hid 1 MARTIN'], after: 'A martin is a small bird, a cousin of the swallow. Why would an inn be smart? Because the setter needed the letters.' },
     turn: { a: 'STEW', c: '{d:Meal} made from {s:some of} {1:the best ewes}', s: ['hid 1 STEW'], after: 'Poor ewes.' } },
   { id: 'first-letters', name: 'First letters',
     say: ['The signal here is a phrase about beginnings, such as “at first” or “for starters”. It means: take only the first letter of each word.',
       'Count the words near the signal. If there are as many words as letters in the answer, you may have found one.'],
+    signals: 'at first, for starters, leaders of, heads of, openers',
     show: { a: 'TIDE', c: '{1:Taking its driftwood elsewhere}, {s:at first}, {d:it goes in and out}', s: ['init 1 TIDE'], after: 'Here the wordplay is about the sea as well. When both halves talk about the same thing, the setter goes home happy.' },
     turn: { a: 'CAKE', c: '{1:Children always keep eating}, {s:for starters}, {d:something sweet}', s: ['init 1 CAKE'], after: 'They do.' } },
   { id: 'side-by-side', name: 'Side by side',
@@ -43,21 +47,25 @@ const LESSONS = [
   { id: 'one-inside-another', name: 'One inside another',
     say: ['Now one part goes inside the other, instead of beside it. The signal tells you which is the outside: words like “holding”, “eating”, “round” and “keeping”.',
       'Or it tells you which is the inside: “in”, “within”, “entering”.'],
+    signals: 'in, holding, eating, keeping, round, about, outside, pocketing',
     show: { a: 'CHAT', c: '{1:Cat} {s:holding} {2:hot} {d:conversation}', s: ['lit 1 CAT', 'abbr 2 H', 'in H CAT CHAT'], after: 'Sometimes a word in the clue is used exactly as it stands. Cat really does mean CAT.' },
     turn: { a: 'COAST', c: '{1:Actors} {s:round} {2:old} {d:seaside}', s: ['syn 1 CAST', 'abbr 2 O', 'in O CAST COAST'], after: 'The cast of a play, with old in the middle. Read as a sentence, it is a sad little tour in the off season.' } },
   { id: 'back-to-front', name: 'Back to front',
     say: ['Some words make another word when you read them backwards. The signal is anything that suggests going back, turning round or returning.',
       'In a clue that runs down the grid, “up” does the same job.'],
+    signals: 'back, returned, turned, sent over, about, up',
     show: { a: 'STOP', c: '{s:Send back} {1:pots}? {d:Don’t!}', s: ['lit 1 POTS', 'rev POTS STOP'], after: 'Punctuation in a cryptic clue is there to mislead you. You can ignore nearly all of it.' },
     turn: { a: 'REGAL', c: '{1:Drink} {s:returned}, {d:fit for a king}', s: ['syn 1 LAGER', 'rev LAGER REGAL'], after: 'Every setter finds this pair sooner or later.' } },
   { id: 'say-it-aloud', name: 'Say it aloud',
     say: ['When a clue says “we hear”, “say” or “on the radio”, one part sounds the same as the answer but is spelled differently.',
       'Notice which end the signal is touching. The word next to it is the one you hear, and the other end is the one you write down.'],
+    signals: 'we hear, say, aloud, on the radio, reportedly, in speech',
     show: { a: 'BEAR', c: '{d:Large animal} is {1:naked}, {s:we hear}', s: ['syn 1 BARE', 'snd BARE BEAR'], after: 'The signal touches “naked”, so BARE is what we hear and BEAR is what we write.' },
     turn: { a: 'TALE', c: '{d:Story} of {1:an animal’s back end}, {s:say}', s: ['syn 1 TAIL', 'snd TAIL TALE'], after: '“Say” is one of the slyest signals, because we hardly see it when we read.' } },
   { id: 'lose-a-letter', name: 'Lose a letter',
     say: ['Take a word and knock a letter off it. “Headless” or “losing the first” takes off the front. “Endless” or “nearly all” takes off the back.',
       'If a clue is about something without a head, it is probably not a horror story.'],
+    signals: 'headless, endless, nearly, almost, short, heartless, not right',
     show: { a: 'HOST', c: '{s:Headless} {1:ghost} is {d:one giving the party}', s: ['lit 1 GHOST', 'cut GHOST HOST'], after: 'All right, it is a bit of a horror story.' },
     turn: { a: 'PART', c: '{s:Endless} {1:party} is {d:only a bit}', s: ['lit 1 PARTY', 'cut PARTY PART'], after: 'Endless parties usually are.' } },
   { id: 'only-joking', name: 'Only joking',
@@ -169,28 +177,36 @@ const letters = t => t.normalize('NFD').toUpperCase().replace(/[^A-Z]/g, '');
 const part = (c, n) => parse(c).find(p => p.k === String(n)).t;
 const signal = c => { const p = parse(c).find(x => x.k === 's'); return p ? p.t : ''; };
 function step(str) { const [op, ...r] = str.split(' '); return { op, r, out: r[r.length - 1] }; }
-const span = (s, w) => letters(s).indexOf(w);
 
-/* what a step says, in plain words */
-const NAMES = { ana: 'Stir the letters', hid: 'Look inside the words', init: 'Take the first letters', rev: 'Turn it round', in: 'Put one inside the other', join: 'Put them side by side', cut: 'Lose a letter', move: 'Move the first letter to the end', snd: 'Say it aloud', half: 'Keep the second half' };
+/* what a signal means, and what a step does, in plain words */
+const MEANS = { ana: 'stir some letters', hid: 'the answer is hiding inside some words', init: 'take only first letters', half: 'keep only half', rev: 'turn something round', in: 'one thing goes inside another', cut: 'something loses a letter', move: 'a letter changes places', snd: 'say something aloud', join: 'this is the order to put things in' };
+const signalOp = clue => { const ops = clue.s.map(x => step(x).op); return ops.find(o => MEANS[o] && o !== 'join') || 'join'; };
+const tellSignal = clue => signal(clue.c) ? `“${signal(clue.c)}” is the signal. It means: ${MEANS[signalOp(clue)]}.` : '';
+function tellCut(clue, brief) {
+  const k = clue.s[0];
+  if (k === 'dd') return 'Both pieces are definitions. There is no wordplay in this one.';
+  if (k === 'cd') return 'There is nothing to cut. The whole clue is the definition.';
+  return `The definition is “${parse(clue.c).find(p => p.k === 'd').t}”.` + (brief ? '' : ' The other piece tells you how to build the answer.');
+}
+const listed = xs => xs.length < 3 ? xs.join(' and ') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
 function tell(clue, str) {
-  const { op, r, out } = step(str), c = clue.c, q = n => '“' + part(c, n) + '”', sg = signal(c), sig = sg ? `“${sg}”` : '';
+  const { op, r, out } = step(str), q = n => '“' + part(clue.c, n) + '”';
   switch (op) {
-    case 'dd': return `${q(1)} is one definition and ${q(2)} is the other. Both mean ${clue.a}.`;
-    case 'cd': return `The whole clue is one joking definition of ${clue.a}.`;
+    case 'dd': return `${q(1)} and ${q(2)} can both mean ${clue.a}.`;
+    case 'cd': return `Read it as a joke, and it describes a ${clue.a}.`;
     case 'syn': return `${q(r[0])} means ${out}.`;
     case 'abbr': return `${q(r[0])} shortens to ${out}.`;
     case 'lit': return `${q(r[0])} is used just as it stands: ${out}.`;
-    case 'ana': return `${sig} is the signal to stir. Stir ${q(r[0])} and you get ${out}.`;
-    case 'hid': return `${sig} is the signal to look inside. ${q(r[0])} is hiding ${out}.`;
-    case 'init': return `${sig} is the signal for first letters. ${q(r[0])} gives ${out}.`;
-    case 'half': return `${sig} means what it says. Keep the second half of ${q(r[0])}: ${out}.`;
-    case 'rev': return `${sig} is the signal to turn round. ${r[0]} backwards is ${out}.`;
-    case 'in': return `${sig} is the signal to put one inside the other. ${r[0]} goes inside ${r[1]}, making ${out}.`;
-    case 'join': return `${sig ? sig + ' tells you the order. ' : ''}Side by side, ${r[0].split('+').join(' and ').replace(/ and (?=.* and )/g, ', ')} make ${out}.`;
-    case 'cut': return `${sig} is the signal to lose something. ${r[0]} becomes ${out}.`;
-    case 'move': return `${sig}: the first letter of ${r[0]} goes to the end, making ${out}.`;
-    case 'snd': return `${sig} is the signal to say it aloud. ${r[0]} sounds like ${out}.`;
+    case 'ana': return `Stir the letters of ${q(r[0])} and you get ${out}.`;
+    case 'hid': return `${q(r[0])} is hiding ${out}.`;
+    case 'init': return `The first letters of ${q(r[0])} give ${out}.`;
+    case 'half': return `The second half of ${q(r[0])} is ${out}.`;
+    case 'rev': return `${r[0]} backwards is ${out}.`;
+    case 'in': return `Put ${r[0]} inside ${r[1]} and you get ${out}.`;
+    case 'join': return `Side by side, ${listed(r[0].split('+'))} make ${out}.`;
+    case 'cut': return `${r[0]} loses a letter and becomes ${out}.`;
+    case 'move': return `The first letter of ${r[0]} walks to the end, and you get ${out}.`;
+    case 'snd': return `${r[0]} sounds like ${out}.`;
   }
   return '';
 }
@@ -209,7 +225,7 @@ function layout(p) {
   const tie = (list, clues) => list.map(e => ({ ...e, clue: clues.find(x => x.a === e.word) }));
   return { W, H, num, across: tie(across, p.across), down: tie(down, p.down), on };
 }
-const api = { LESSONS, PUZZLES, NAMES, parse, plain, letters, part, signal, step, tell, layout, span };
+const api = { HERO, LESSONS, PUZZLES, MEANS, parse, plain, letters, part, signal, signalOp, step, tell, tellCut, tellSignal, layout };
 root.Cryptic = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
