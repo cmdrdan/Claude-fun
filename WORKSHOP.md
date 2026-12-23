@@ -50,8 +50,6 @@ See the table in `README.md`. Artifact slugs are below.
 
 ## Ideas not started
 
-- Wind tunnel: draw any shape and see real air flow round it, with lift and drag measured.
-- Knot table: draw a knot with a finger, and it is untangled, named and proved by a real invariant.
 - Optical bench: lenses, mirrors and prisms with true light rays and colours, then puzzles.
 - Folding paper: crease patterns that really fold, with a check for whether they can fold flat.
 - Bell tower: change ringing, where the tune is a list of every order of the bells.
@@ -62,3 +60,4 @@ See the table in `README.md`. Artifact slugs are below.
 
 - Dec 23: workshop set up. Lost property finished and published. Started by sub agents: atlas, three-shadows, fugue, switch-to-game, night-sky, first-plough, loom. Started by hand: cryptic (a crossword that teaches cryptic clues).
 - Dec 23, later: cryptic finished. Its test walks through every step of every clue, and it caught a clue that did not work.
+- Dec 23, later: Lost property reviewed by a sub agent and mended (30 points). Started by sub agents: wind-tunnel, knots. The scheduled task now runs every hour, so work starts again soon after a usage limit resets.
