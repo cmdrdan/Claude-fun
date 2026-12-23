@@ -4,7 +4,7 @@
   const $ = App.$, S = Solid, N = Glyphs.size, SIDES = ['front', 'side', 'above'], Q = () => Stage.Q;
   const SIZE = [N, N, N], ROOM = { low: [-13, -13, -13], high: [7, 7, 7] };
   const LETTERS = Object.keys(Glyphs.medium).filter(k => /[A-Z]/.test(k)), NUMBERS = Object.keys(Glyphs.medium).filter(k => /[0-9]/.test(k)), PICTURES = Object.keys(Glyphs.pictures);
-  const WORDS = 'ABC ACE ADO AGO ARC BAG BED BEE BIG BOB BOO BUD BUG COB COD COG CUB CUE CUP DAB DOE DOG DUB DUE DUO EGG EGO FAB FOB FOG GAB GEM GOB GUM HOB HUG HUB ICE JOB JUG LAB LOB LOG LUG MOB MUD MUG NUB OAR OLD ORB OWL PEA PUB ROB RUB RUG SEA SEE SOB SUB SUE TAB TUB TUG USE VOW WEB WOK WOO ZOO OAK BOX SUN ELM ASH CAR EAR FOX GOB HEN INK OWE BOA'.split(' ');
+  const WORDS = 'ABC ACE ADO AGO ARC BAG BED BEE BIG BOB BOO BUD BUG COB COD COG CUB CUE CUP DAB DOE DOG DUB DUE DUO EGG EGO FAB FOB FOG GAB GEM GOB GUM HOB HUG HUB ICE JOB JUG LAB LOB LOG LUG MOB MUD MUG NUB OAR OLD ORB OWL PEA PUB ROB RUB RUG SEA SEE SOB SUB SUE TAB TUB TUG USE VOW WEB WOK WOO ZOO OAK BOX SUN ELM ASH CAR EAR FOX HEN INK OWE BOA'.split(' ');
   const SPEED = { full: 1, quick: 1.9 };
 
   let slots, chosen = 0, tray = 'letters', want = [], result = null, whole = null, joined = null, slim = null, lightOn = false, size = 50, before = null;
@@ -198,8 +198,8 @@
       return;
     }
     p.className = 'bad'; b.textContent = 'No block can do this';
-    const where = SIDES.filter(n => result.counts[n]).map(n => plural(result.counts[n], 'spot', 'spots') + ' in the ' + shadowName(n));
-    p.appendChild(document.createTextNode(where.join(' and ') + (result.total === 1 ? ' stays' : ' stay') + ' lit however you carve. They are marked red.'));
+    const where = join(SIDES.filter(n => result.counts[n]).map((n, i) => (i ? result.counts[n] : plural(result.counts[n], 'spot', 'spots')) + ' in the ' + shadowName(n)));
+    p.appendChild(document.createTextNode(where + (result.total === 1 ? ' stays' : ' stay') + ' lit however you carve. ' + (result.total === 1 ? 'It is' : 'They are') + ' striped red.'));
     const h = document.createElement('p'); h.textContent = 'These changes make it work:'; v.appendChild(h);
     const g = document.createElement('div'); g.className = 'fixes'; v.appendChild(g);
     for (const x of S.fixes(slots.map(s => Object.assign(sources(s), { weight: s.drawn || Glyphs.pictures[s.key] ? 'medium' : s.weight, quarters: s.quarters, mirror: s.mirror })), 3)) g.appendChild(button(fixText(x), () => { const old = slots; apply(x); before = old; changed('quick'); }));
@@ -313,7 +313,8 @@
   function explain() {
     $('why-text').innerHTML = '<p>Think of the block as 1,000 small cells. A cell survives only if all three letters are dark where its three shadows fall. Cutting along each light in turn leaves exactly those cells, so what remains is the biggest solid that never spoils a shadow. Any other solid that works is a part of it.</p>'
       + '<p>That settles when three letters are impossible. A dark spot on the back wall can be reached by ten cells, one behind the other. If the side letter and the letter above cut away all ten between them, light gets through, and no other carving can help, because it would only have less wood. The same goes for the other two walls.</p>'
-      + `<p>Of all ${Glyphs.facts.triples.toLocaleString("en")} ways to pick three medium letters in order, ${Glyphs.facts.medium.toLocaleString("en")} work as they stand. With thick letters it is ${Glyphs.facts.thick.toLocaleString("en")}. Wide, closed letters such as B and O get along with almost anything. Thin ones such as T, Y and V leave little wood for the others.</p>`;
+      + `<p>Of all ${Glyphs.facts.triples.toLocaleString("en")} ways to pick three medium letters in order, ${Glyphs.facts.medium.toLocaleString("en")} work as they stand. With thick letters it is ${Glyphs.facts.thick.toLocaleString("en")}. Wide, closed letters such as B and O get along with almost anything. Thin ones such as T, Y and V leave little wood for the others.</p>`
+      + '<p>In the print text, cells that touch only along an edge or at a corner are parted by 0.15 mm. Without that the surface would pinch, and printer programs reject a pinched surface.</p>';
   }
 
   let surprise = null;

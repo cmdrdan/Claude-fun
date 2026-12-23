@@ -8,6 +8,7 @@ To open one, go into its folder and double-click `index.html`. Nothing needs ins
 | --- | --- |
 | [Lost property](builds/lost-property) | A short story game. You run a railway lost property office for its last seven nights and give people their things back. |
 | [How to read a cryptic](builds/cryptic) | Learn to solve cryptic crossword clues from nothing. You cut each clue in two, watch the letters move, then solve four crosswords and write a clue of your own. |
+| [Three shadows](builds/three-shadows) | Pick any three letters and carve one wooden block that throws all three as shadows. Then forty puzzles with small cubes. |
 
 More are on the way. The working notes are in [WORKSHOP.md](WORKSHOP.md).
 

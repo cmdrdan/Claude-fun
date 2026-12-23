@@ -47,6 +47,7 @@ See the table in `README.md`. Artifact slugs are below.
 | --- | --- |
 | lost-property | f3643d77-e044-40d2-a941-7b7d9be0ceef |
 | cryptic | 4a8ee554-7df4-4552-b6ab-f12608bf58bf |
+| three-shadows | 3526c82e-7a68-45fa-8554-2044ab51fbd0 |
 
 ## Ideas not started
 
@@ -61,3 +62,4 @@ See the table in `README.md`. Artifact slugs are below.
 - Dec 23: workshop set up. Lost property finished and published. Started by sub agents: atlas, three-shadows, fugue, switch-to-game, night-sky, first-plough, loom. Started by hand: cryptic (a crossword that teaches cryptic clues).
 - Dec 23, later: cryptic finished. Its test walks through every step of every clue, and it caught a clue that did not work.
 - Dec 23, later: Lost property reviewed by a sub agent and mended (30 points). Started by sub agents: wind-tunnel, knots. The scheduled task now runs every hour, so work starts again soon after a usage limit resets.
+- Dec 23: three-shadows finished. All 40 levels were won with real clicks; the fewest-cubes numbers are proven by the test.

@@ -3,7 +3,7 @@
   'use strict';
   const $ = id => document.getElementById(id);
   const calm = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : { matches: false };
-  const LOOKS = { corner: [40, 28, 0.44], front: [0, 0, 0.10], side: [90, 0, 0.10], above: [0, 90, 0.10] };
+  const LOOKS = { corner: [40, 28, 0.44], front: [0, 0, 0.03], side: [90, 0, 0.03], above: [0, 90, 0.03] };
   const rad = Math.PI / 180;
 
   const store = {
@@ -35,10 +35,10 @@
     return { from: [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)], up: [-Math.sin(a) * Math.sin(e), Math.cos(e), -Math.cos(a) * Math.sin(e)], lens: open, far: 50, at: [0, 0, 0] };
   }
   function shoot() {
-    const room = stage.state.room, k = stage.state.thick, aspect = width / height, flat = Math.min(1, Math.max(0, (0.44 - cam.lens) / 0.34));
+    const room = stage.state.room, k = stage.state.thick, aspect = width / height, flat = Math.min(1, Math.max(0, (0.44 - cam.lens) / 0.41));
     // Straight on, only the letter matters; from the corner, the whole stage does.
     const s = stage.state.size, all = corners(room, k), pts = all.map((p, i) => p.map((v, j) => { const near = Math.sign(v - (room.low[j] + room.high[j]) / 2) * (s[j] / 2 + s[j] * 0.13 + 0.8); return v + (near - v) * flat; }));
-    const small = width < 560, top = small ? 26 : 40, foot = small ? 62 : 34, pad = [28 / width, 28 / width, top * 2 / height, foot * 2 / height];
+    const small = width < 560, beside = getComputedStyle($('looks')).flexDirection === 'column', top = small ? 32 : 40, foot = beside ? 14 : small ? 62 : 34, pad = [28 / width, (beside ? 90 : 28) / width, top * 2 / height, foot * 2 / height];
     const mid = [0, 1, 2].map(i => (room.low[i] + room.high[i]) / 2);
     let c = lens(cam.az, cam.el, cam.lens); c.at = mid;
     const tight = Stage.frame(c, pts, aspect, pad);
@@ -61,7 +61,7 @@
     for (const k of ['az', 'el', 'lens', 'zoom']) { const d = goal[k] - cam[k]; if (Math.abs(d) > (k === 'lens' || k === 'zoom' ? 0.0008 : 0.03)) { cam[k] += d * ease; moving = true; } else cam[k] = goal[k]; }
     const busy = mode.update(dt, t) || moving || turning;
     if (busy && gap < 200) { if (++seenFrames > 6) { slow = slow * 0.9 + gap * 0.1; if (slow > 26 && crisp > 0.5) { crisp = Math.max(0.5, crisp - 0.12); slow = 16; seenFrames = 0; } } }
-    sharp(busy);
+    sharp(busy); stage.state.taps = busy && crisp < 0.8 && !api.steady ? 11 : 20;
     stage.draw(mode.scene(), shoot());
     if (busy) request(); else { last = 0; seenFrames = 0; }
   }
