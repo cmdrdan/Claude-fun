@@ -117,3 +117,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 24: three-shadows mended after a stranger's review. A word now reads left, right, floor; "Walk round" shows it letter by letter; puzzles can be played on a phone held sideways (38 checks).
 - Dec 24: the lamp boat landed. Ten evenings and free ones after that, real wind on the sail, a sea printed like a woodblock (1,679 checks).
 - Dec 24: Only stone finished: ten bridges of loose stone, 704 checks, tested with mouse, touch and keys. Next: a stranger's review.
+- Dec 24: Sunlight mended after a stranger's review: hints come in steps, puzzles 4, 8 and 15 laid out anew, keys explained, truer words; 408 checks.

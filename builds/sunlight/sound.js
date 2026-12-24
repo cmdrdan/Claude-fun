@@ -1,4 +1,4 @@
-/* Small sounds. Each flower has its own note, in the order of its light: red is the slowest wave we can see and violet the fastest. */
+/* Small sounds. Each flower has its own note, in the order of its light: red light swings slowest and violet fastest, so red has the lowest note. */
 (function (root) {
 'use strict';
 let ac, out, on = true;
