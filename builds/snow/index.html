@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A letter from the sky</title>
+<meta name="claude:search" content="Read a snowflake like a letter. A flake keeps the weather it fell through, from the middle outwards, so you can work out its journey through the clouds, layer by layer. Twenty-eight letters, a new one every day, a sky to steer your own flake through, and the flake that belongs to your name. Grown with the published rules of real snow crystals.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kaisei+Decol:wght@400;700&family=Zen+Maru+Gothic:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="read">
+<header><h1>A letter from the sky</h1>
+  <nav aria-label="Parts of this page"><button type="button" data-go="read">Read</button><button type="button" data-go="grow">Grow</button><button type="button" data-go="name">Your name</button><button type="button" data-go="why">Why</button></nav>
+</header>
+
+<main id="read">
+  <div class="top"><p id="which"></p><button type="button" class="quiet" id="allOf">All letters</button></div>
+  <figure class="scope letter" id="fl"><canvas id="cl" role="img" aria-label="The flake to read"></canvas><figcaption>The letter</figcaption></figure>
+  <figure class="scope mine" id="fm"><canvas id="cm" role="img" aria-label="Your flake"></canvas><figcaption>Yours</figcaption></figure>
+  <section id="cloud" aria-label="The cloud"><p class="end">Top of the cloud</p><ol id="slots"></ol><p class="end">Your sleeve</p></section>
+  <section id="airs" aria-label="Kinds of weather"></section>
+  <section id="say"><p id="note" role="status"></p><button type="button" class="main" id="fall">Let it fall</button></section>
+  <article id="paper" hidden aria-label="What the flake says"></article>
+</main>
+
+<main id="all" hidden></main>
+
+<main id="grow" hidden>
+  <figure class="scope"><canvas id="cg" role="img" aria-label="The flake you are growing"></canvas></figure>
+  <section class="side"><h2>Steer it down</h2><p>Move the dot. The flake grows in whatever weather the dot is in, from the middle outwards, and it cannot go back.</p>
+    <div id="field"><canvas id="cp" aria-hidden="true"></canvas><button type="button" id="dot" aria-label="Weather. Use the arrow keys to move."></button></div>
+    <p id="mix" role="status"></p>
+    <div class="row"><button type="button" class="main" id="go">Let it fall</button><button type="button" class="plain" id="again">Start again</button><button type="button" class="plain" id="keepG" disabled>Keep it</button></div></section>
+  <section class="box" id="boxG"></section>
+</main>
+
+<main id="name" hidden>
+  <figure class="scope"><canvas id="cn" role="img" aria-label="The flake of your word"></canvas></figure>
+  <section class="side"><h2>Your name in snow</h2><p>Every letter is a kind of weather. Type a name or a word, and see what falls. The same word always makes the same flake, for everybody.</p>
+    <label for="word">A name or a word</label><input id="word" type="text" maxlength="24" autocomplete="off" autocapitalize="words" spellcheck="false" value="Snow">
+    <div id="spell"></div><p id="nameNote" role="status"></p>
+    <div class="row"><button type="button" class="plain" id="keepN" disabled>Keep it</button></div><p class="small">What you type stays on this page.</p></section>
+</main>
+
+<main id="why" hidden></main>
+
+<script src="flake.js"></script>
+<script src="weather.js"></script>
+<script src="letters.js"></script>
+<script src="look.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
