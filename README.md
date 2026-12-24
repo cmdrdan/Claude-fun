@@ -17,6 +17,7 @@ To open one, go into its folder and double-click `index.html`. Nothing needs ins
 | [Atlas of nowhere](builds/atlas) | Type any word and it grows into an island world: carved by rain, named in invented languages, and a thousand years of history you can slide through on the map. |
 | [One snip](builds/one-snip) | Fold a sheet of paper so that one straight snip cuts out a whole star, heart or letter H. Thirty-eight shapes, a blank sheet, and paper snowflakes that fall behind your work. |
 | [Fugue machine](builds/fugue) | Give it a short tune, or just a word, and it writes a whole fugue on it for three or four voices, plays it on a pipe organ, and explains what each voice is doing. |
+| [You are the bird](builds/moths) | Twenty moths sleep on a tree and you eat the ones you can see. The rest have young. Within days the moths turn into the bark. Six places, your own photo, factory smoke, and a drawer that keeps every day. |
 
 More are on the way. The working notes are in [WORKSHOP.md](WORKSHOP.md).
 

@@ -56,6 +56,7 @@ See the table in `README.md`. Artifact slugs are below.
 | atlas | 5e6fb324-b5ca-4204-b636-b26e73ee4a21 |
 | one-snip | 0f14a77a-094d-47c6-b083-cec6de43d17b |
 | fugue | d8899b67-c04f-4725-a022-b6a73d1488cd |
+| moths | 4c657454-fb35-44a8-8964-7636681ef834 |
 
 ## Ideas not started
 
@@ -78,3 +79,4 @@ See the table in `README.md`. Artifact slugs are below.
 - Dec 24: one-snip finished. All 38 shapes were solved with real mouse drags. The snip counts a folded edge as cut, as real paper would, and that showed the first crown and fish did not work.
 - Dec 24: bell-tower reviewed by a sub agent and mended (about 40 points): opens on the simplest pattern, says when it is your turn, a Stop button everywhere, works on a phone held sideways, and the map walks along while the bells ring.
 - Dec 24: fugue finished. 124 test fugues, 55,161 notes, and a separate checker found no broken rule. Its test takes about two minutes (FUGUE_QUICK=1 for a quarter). Still to do: listen to it on a real device.
+- Dec 24: You are the bird finished. 28 inherited numbers per moth, six barks painted from scratch, a simulated bird that hunts a hundred days. The test shows hunted moths hide (stand out 74, then 20 on birch) and moths left to luck do not (66). Phone, keys, reload, resize, smoke and photo all tried. Unproven: a real phone, the sound by ear.

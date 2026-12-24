@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>You are the bird</title>
+<meta name="claude:search" content="A game about natural selection. Twenty moths sleep on a tree trunk and you are the bird that eats the ones you can see. The moths you miss have young, and day by day they turn into the bark. Birch, oak, pine, lichen, wallpaper or your own photo; peppered moths and factory smoke.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bellota+Text:wght@400;700&family=Bellota:wght@700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="game">
+  <canvas id="bark" tabindex="0" role="application" aria-label="A tree trunk with moths asleep on it. Click a moth to eat it. With keys: the arrows move your beak, Enter pecks."></canvas>
+  <section id="bird" aria-label="You">
+    <div id="card" role="status"><h1 id="head"></h1><p id="text"></p><div id="pair" hidden></div><div id="acts"></div></div>
+    <div id="stripe" role="img" aria-label="Daylight"><i id="sun"></i></div>
+    <div id="cheek"><b id="day"></b><span id="pips" role="img"></span><span class="rest"></span><button type="button" id="b-drawer">Drawer</button><button type="button" id="b-trees">Trees</button><button type="button" id="b-sound" aria-pressed="false">Sound</button></div>
+  </section>
+</main>
+<div id="sheet" role="dialog" aria-modal="true" aria-labelledby="s-head" hidden>
+  <header><h2 id="s-head" tabindex="-1"></h2><button type="button" id="s-shut">Back to the tree</button></header>
+  <div id="s-body"></div>
+</div>
+<noscript>This game needs JavaScript.</noscript>
+<script src="noise.js"></script><script src="trees.js"></script><script src="moth.js"></script><script src="bird.js"></script><script src="wood.js"></script><script src="scene.js"></script><script src="app.js"></script>
+</body>
+</html>
