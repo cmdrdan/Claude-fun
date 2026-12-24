@@ -17,7 +17,7 @@ function plan(piece) {
 
 class Ring {
   constructor(sound) { this.sound = sound; this.rowTime = 1.5; this.playing = false; this.mine = 0; this.wait = false; this.onStrike = null; this.onEnd = null; this.anchor = { beat: 0, t: 0 }; this.piece = null; }
-  load(piece) { this.stop(); this.piece = plan(piece); this.anchor = { beat: -1, t: 0 }; this.at = { r: 0, p: 0 }; this.done = new Map(); this.held = false; if (this.sound.on) this.sound.ready(this.piece.N); }
+  load(piece) { this.stop(); this.piece = plan(piece); this.anchor = { beat: -.8 * this.piece.N, t: 0 }; this.at = { r: 0, p: 0 }; this.done = new Map(); this.held = false; this.myRow = 0; if (this.sound.on) this.sound.ready(this.piece.N); }
   get beatTime() { return this.rowTime / (this.piece.N + .5); }
   clock() { return this.sound.on && this.sound.ctx ? this.sound.ctx.currentTime : performance.now() / 1000; }
   /* how long after the clock the ear hears it */
@@ -46,6 +46,8 @@ class Ring {
       const bell = pc.order(r)[p]; if (bell !== this.mine) { this.sound.strike(bell, pc.N, t); if (this.onStrike) this.onStrike(bell, r, p, t); }
       this.at = p + 1 === pc.N ? { r: r + 1, p: 0 } : { r, p: p + 1 };
     }
+    /* a pull that never came */
+    if (this.mine && !this.wait) { const b = this.raw(now), late = Math.min(2.4, pc.N * .45) + this.lag() / this.beatTime + .1; let r = this.myRow || 0; for (; r < pc.rows; r++) { if (this.done.has(r)) continue; if (b - pc.strikeAt(r, this.mine) > late) this.done.set(r, null); else break; } this.myRow = r; }
     if (this.raw(now) > pc.end + 2.5) { this.stop(); this.anchor.beat = pc.end + 2.5; if (this.onEnd) this.onEnd(); }
   }
   /* I pull my rope now. Gives { r, off } where off is in seconds, minus for early; or null if there was nothing to ring. */

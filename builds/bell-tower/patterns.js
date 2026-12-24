@@ -22,11 +22,20 @@ const LIST = [
   { id: 'grand7', n: 7, name: 'Grandsire', pn: '3.1.7.1.7.1.7.1.7.1.7.1.7.1', head: '1253746', about: 'Seven bells have 5,040 orders. Ringing all of them takes about three hours without a stop, and it is called a peal.' },
   { id: 'hunt8', n: 8, name: 'Plain hunt', pn: 'x18', about: 'Eight bells make a whole octave. All eight have 40,320 orders. In 1963, at Loughborough, eight people rang every one of them. It took nearly eighteen hours.' },
   { id: 'bob8', n: 8, name: 'Plain Bob', pn: '&x18x18x18x18,12', head: '13527486', about: 'The same idea as on four bells, with more room to walk about in.' },
-  { id: 'camb8', n: 8, name: 'Cambridge Surprise', pn: '&x38x14x1258x36x14x58x16x78,12', head: '15738264', about: 'The standard test of an eight-bell band. Watch the lines weave: every bell is always doing something different, and they still never clash.' },
-  { id: 'bris8', n: 8, name: 'Bristol Surprise', pn: '&x58x14.58x58.36.14x14.58x14x18,18', head: '14263857', about: 'Many ringers call this the most beautiful pattern of all. Turn the lines upside down and they are the same.' }
+  { id: 'camb8', n: 8, name: 'Cambridge Surprise', pn: '&x38x14x1258x36x14x58x16x78,12', head: '15738264', about: 'One of the eight patterns that ringers call the Standard Eight. Watch the lines weave: the bells are always doing different things, and they still never clash.' },
+  { id: 'bris8', n: 8, name: 'Bristol Surprise', pn: '&x58x14.58x58.36.14x14.58x14x18,18', head: '14263857', about: 'Another of the Standard Eight. Whatever happens at the front also happens at the back: turn the whole pattern over and it is the same pattern.' }
 ];
 for (const m of LIST) { m.steps = O.read(m.pn); m.course = null; }
-const api = { LIST, get: id => LIST.find(m => m.id === id), on: n => LIST.filter(m => m.n === n), course: m => m.course || (m.course = O.course(m.n, m.steps)) };
+/* Every true pattern of eight steps on four bells, with the name ringers gave it (Central Council of Church Bell Ringers, Plain Minimus table).
+   The test tries all 65,536 blocks and finds these eleven and no others. */
+const ELEVEN = [['Plain Bob', '&x14x14,12'], ['Reverse Bob', '&x14x34,14'], ['Double Bob', '&x14x34,12'], ['Canterbury', '&x14.12.34,14'], ['Reverse Canterbury', '&34.14x14,12'], ['Double Canterbury', '&34.14.12.34,12'], ['Single Court', '&34.14x14,14'], ['Reverse Court', '&x14.12.14,14'], ['Double Court', '&34.14.12.14,14'], ['St Nicholas', '&34.14x34,12'], ['Reverse St Nicholas', '&x14.12.34,12']];
+/* A pattern is the same pattern wherever in its block you start. */
+const turn = steps => { let best = null; for (let i = 0; i < steps.length; i++) { const t = steps.slice(i).concat(steps.slice(0, i)).join(' '); if (best === null || t < best) best = t; } return best; };
+const byTurn = new Map(ELEVEN.map(([n, pn]) => [turn(O.read(pn)), n])), named = steps => byTurn.get(turn(steps)) || null;
+/* Some well known five and six bell patterns, so the page can recognise one if you write it. Same source: Plain Doubles and Plain Minor tables. */
+const FAMOUS = { 5: [['Plain Bob', '&5.1.5.1.5,125'], ['Grandsire', '3.1.5.1.5.1.5.1.5.1']], 6: [['Plain Bob', '&x16x16x16,12'], ['Single Oxford Bob', '&x14x16x16,12'], ['Single Court Bob', '&x14x16x16,16'], ['Hereward Bob', '&x14x36x16,12'], ['Double Court Bob', '&x14x36x16,16'], ['St Clement’s College Bob', '&x16x36x36,12'], ['Thelwall Bob', '&x14x36.12.56,12'], ['Lytham Bob', '&x14x36.12.56,16'], ['Wenlock Bob', '&x14x16x56,16'], ['Selkirk Bob', '&x14x16.34.56,16'], ['Ledbury Bob', '&x14x16x36,14']] };
+const known = (n, steps) => { const t = turn(steps), f = (FAMOUS[n] || []).find(([, pn]) => turn(O.read(pn)) === t); return f ? f[0] : null; };
+const api = { ELEVEN, FAMOUS, named, known, LIST, get: id => LIST.find(m => m.id === id), on: n => LIST.filter(m => m.n === n), course: m => m.course || (m.course = O.course(m.n, m.steps)) };
 root.Patterns = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

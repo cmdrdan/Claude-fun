@@ -14,7 +14,7 @@ class OrderMap {
     for (const o of all) for (const sw of O.allSwaps(n)) { const q = O.apply(o, sw), a = O.key(o), b = O.key(q); if (a < b) this.roads.push({ a, b, both: sw.length > 1 }); }
   }
   project(p) {
-    if (this.n === 3) { const s = Math.min(this.w, this.h) * .3; return { x: this.w / 2 + p[0] * s, y: this.h / 2 + p[1] * s, z: 0 }; }
+    if (this.n === 3) { const s = Math.min(this.w * .27, this.h * .31); return { x: this.w / 2 + p[0] * s, y: this.h / 2 + p[1] * s, z: 0 }; }
     const s = Math.min(this.w * .92, this.h * 1.02) * .2, [a, b] = [Math.cos(this.yaw), Math.sin(this.yaw)], [c, e] = [Math.cos(this.pitch), Math.sin(this.pitch)], x = p[0] * a + p[2] * b, z = -p[0] * b + p[2] * a, y = p[1] * c - z * e, zz = p[1] * e + z * c, k = 7 / (7 - zz); return { x: this.w / 2 + x * s * k, y: this.h / 2 + y * s * k, z: zz };
   }
   /* path: list of orders; open: Set of keys that can be reached next */

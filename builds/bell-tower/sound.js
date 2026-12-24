@@ -34,7 +34,7 @@ function make() {
     if (!ctx) {
       const C = root.AudioContext || root.webkitAudioContext; if (!C) return false; ctx = new C({ latencyHint: 'interactive' });
       const squash = ctx.createDynamicsCompressor(); squash.threshold.value = -14; squash.ratio.value = 3.5; squash.attack.value = .004; squash.release.value = .22;
-      out = ctx.createGain(); out.gain.value = .5; const echo = ctx.createConvolver(), r = room(ctx.sampleRate), b = ctx.createBuffer(2, r[0].length, ctx.sampleRate); b.getChannelData(0).set(r[0]); b.getChannelData(1).set(r[1]); echo.buffer = b;
+      out = ctx.createGain(); out.gain.value = .95; const echo = ctx.createConvolver(), r = room(ctx.sampleRate), b = ctx.createBuffer(2, r[0].length, ctx.sampleRate); b.getChannelData(0).set(r[0]); b.getChannelData(1).set(r[1]); echo.buffer = b;
       const wet = ctx.createGain(); wet.gain.value = .32; out.connect(squash); out.connect(echo); echo.connect(wet); wet.connect(squash); squash.connect(ctx.destination);
     }
     on = true; ctx.resume(); return true;
@@ -43,7 +43,8 @@ function make() {
   return {
     start, get on() { return on; }, get ctx() { return ctx; },
     off() { on = false; this.hush(); if (ctx) ctx.suspend(); },
-    ready(total) { if (ctx) for (let b = 1; b <= total; b++) buffer(b, total); },
+    /* make the sounds one at a time, so nothing stalls */
+    ready(total) { const go = b => { if (ctx && b <= total) { buffer(b, total); setTimeout(go, 0, b + 1); } }; go(1); },
     strike(bell, total, at, loud = 1) {
       if (!on || !ctx) return; const s = ctx.createBufferSource(), g = ctx.createGain(), p = ctx.createStereoPanner ? ctx.createStereoPanner() : null;
       s.buffer = buffer(bell, total); g.gain.value = loud * (bell === total ? .62 : .52); s.connect(g); if (p) { p.pan.value = total > 1 ? ((bell - 1) / (total - 1) - .5) * .9 : 0; g.connect(p); p.connect(out); } else g.connect(out);

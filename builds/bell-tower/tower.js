@@ -44,7 +44,7 @@ class Tower {
     const g = this.g, { w, h, d } = this, N = st.N, G = this.geometry(N); if (!w) return; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h);
     g.fillStyle = C.loft; g.fillRect(0, 0, w, G.loft); /* louvres in the loft wall */ g.fillStyle = 'rgba(255,226,214,.22)'; const lw = Math.min(150, w * .2); for (const cx of w > 700 ? [w * .5 - w * .36, w * .5, w * .5 + w * .36] : [w * .5]) for (let i = 0; i < 5; i++) g.fillRect(cx - lw / 2, G.loft * .12 + i * G.loft * .15, lw, G.loft * .07);
     g.fillStyle = C.wood; g.fillRect(0, G.axle - 2, w, 4);
-    const chamber = h - G.loft, sh = clamp(chamber * .32, 34, 78), sw = clamp(sh * .24, 9, 19), low = h - sh - Math.max(10, chamber * .13), high = G.loft + G.beam + chamber * .06, S = this.sprite(Math.round(sw), Math.round(sh)), P = st.piece, len = N + .5;
+    const chamber = h - G.loft, sh = clamp(chamber * .42, 34, 96), sw = clamp(sh * .23, 9, 21), low = h - sh - Math.max(9, chamber * .1), high = G.loft + G.beam + chamber * .06, S = this.sprite(Math.round(sw), Math.round(sh)), P = st.piece, len = N + .5;
     for (let b = 1; b <= N; b++) {
       const x = G.x(b), size = G.size * (.8 + .2 * (b - 1) / Math.max(1, N - 1)); let deg = -TOP, glow = 0;
       if (P) {
@@ -60,7 +60,8 @@ class Tower {
       const lift = clamp((TOP - deg) / (TOP * 2), 0, 1), dip = Math.sin(clamp(lift * 3.2, 0, 1) * Math.PI) * sh * .16, y = low + (high - low) * lift + dip, picked = b === st.follow || b === st.mine;
       if (picked) { g.fillStyle = 'rgba(253,243,236,.42)'; g.fillRect(x - G.cell * .46, G.loft + G.beam, G.cell * .92, chamber); }
       g.strokeStyle = C.rope; g.lineWidth = Math.max(2, sw * .22); g.lineCap = 'round'; g.beginPath(); g.moveTo(x, G.axle + size * .8); g.lineTo(x, y + 2); g.moveTo(x, y + sh - 2);
-      const tail = y + sh + chamber * .42, floor = h - 5; if (tail > floor) { const over = Math.min(tail - floor, chamber * .4); g.lineTo(x, floor - 4); g.quadraticCurveTo(x + 1, floor, x + 5, floor); g.lineTo(x + 5 + Math.min(over * .5, G.cell * .3), floor - 1); } else { g.lineTo(x, tail - 14); g.quadraticCurveTo(x + 7, tail, x + 5, tail - 16); } g.stroke();
+      /* the end of the rope is doubled back and tucked, so it hangs in a loop */
+      const tail = Math.min(h - 4, y + sh + chamber * .34), bend = Math.min(9, (tail - y - sh) * .5); g.lineTo(x, tail - bend); g.arc(x + bend * .45, tail - bend, bend * .45, Math.PI, 0, true); g.lineTo(x + bend * .9, Math.max(y + sh, tail - bend * 2.4)); g.stroke();
       g.drawImage(S.c, x - S.w / 2, y - S.pad, S.w, S.h);
     }
     /* the floor of the loft, with a number under each bell */

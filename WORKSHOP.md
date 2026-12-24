@@ -48,12 +48,12 @@ See the table in `README.md`. Artifact slugs are below.
 | lost-property | f3643d77-e044-40d2-a941-7b7d9be0ceef |
 | cryptic | 4a8ee554-7df4-4552-b6ab-f12608bf58bf |
 | three-shadows | 3526c82e-7a68-45fa-8554-2044ab51fbd0 |
+| bell-tower | be2c7ba3-3c01-40bb-81f0-5249453e4349 |
 
 ## Ideas not started
 
 - Optical bench: lenses, mirrors and prisms with true light rays and colours, then puzzles.
 - Folding paper: crease patterns that really fold, with a check for whether they can fold flat.
-- Bell tower: change ringing, where the tune is a list of every order of the bells.
 - Marble machine: build a run from parts, with honest physics.
 - Deep time: one long walk through the age of the Earth, to scale.
 
@@ -63,3 +63,4 @@ See the table in `README.md`. Artifact slugs are below.
 - Dec 23, later: cryptic finished. Its test walks through every step of every clue, and it caught a clue that did not work.
 - Dec 23, later: Lost property reviewed by a sub agent and mended (30 points). Started by sub agents: wind-tunnel, knots. The scheduled task now runs every hour, so work starts again soon after a usage limit resets.
 - Dec 23: three-shadows finished. All 40 levels were won with real clicks; the fewest-cubes numbers are proven by the test.
+- Dec 24: bell-tower finished. Every pattern checked against published tables; the test finds exactly the eleven named four-bell patterns and the published 10,792 ways round. Still to do: listen to the sound on a real device.

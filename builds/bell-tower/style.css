@@ -59,13 +59,13 @@ label.tick input { width: 22px; height: 22px; accent-color: var(--red); flex: no
 .step:hover:not(:disabled) { background: #fff; } .step:disabled { background: var(--lift); color: var(--soft); cursor: default; }
 .step b { font-size: 18px; letter-spacing: .13em; margin-right: -.13em; line-height: 1.2; font-weight: 700; }
 .step svg { display: block; } .step em { font-style: normal; font-size: 14px; line-height: 1.2; text-align: center; }
-.block { display: flex; flex-wrap: wrap; gap: 5px; }
-.slot { width: 44px; min-height: 58px; border-radius: 7px; background: var(--wool); color: var(--ink); display: grid; place-items: center; padding: 4px 2px 0; font-size: 14px; font-weight: 600; line-height: 1; }
+.block { display: grid; grid-template-columns: repeat(var(--k), minmax(0, 1fr)); gap: 5px; }
+.slot { min-height: 58px; border-radius: 7px; background: var(--wool); color: var(--ink); display: grid; place-items: center; padding: 4px 0 0; font-size: 14px; font-weight: 600; line-height: 1; }
 .slot[aria-pressed=true] { outline: 4px solid var(--red); } .slot.echo { background: #b9c0e2; }
 .found { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 14px; padding: 0; list-style: none; } .found li { padding: 5px 0 2px; border-bottom: 1px solid var(--lift); color: var(--soft); } .found li.got { color: #fff; font-weight: 600; } .found button { width: 100%; text-align: left; padding: 3px 0 0; min-height: 30px; font-weight: 600; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 3px; }
 .stars { letter-spacing: 1px; color: var(--blush); font-size: 18px; }
 .calls { display: flex; flex-wrap: wrap; gap: 4px; } .calls span { min-width: 30px; text-align: center; padding: 5px 7px 1px; border-radius: 5px; background: var(--lift); font-weight: 600; font-size: 15px; } .calls .b { background: var(--red); } .calls .s { background: var(--wool); color: var(--ink); }
-.homes { display: flex; flex-wrap: wrap; gap: 6px; } .homes button { min-width: 52px; min-height: 44px; border-radius: 8px; border: 2px solid var(--edge); padding: 4px 9px 0; font-weight: 700; } .homes button.got { background: var(--wool); color: var(--ink); border-color: var(--wool); } .homes button[aria-pressed=true] { outline: 3px solid var(--blush); outline-offset: 2px; }
+.homes { display: flex; flex-wrap: wrap; gap: 6px; } .homes button { min-width: 44px; min-height: 44px; border-radius: 8px; border: 2px solid var(--edge); padding: 4px 5px 0; font-weight: 700; } .homes button.got { background: var(--wool); color: var(--ink); border-color: var(--wool); } .homes button[aria-pressed=true] { outline: 3px solid var(--blush); outline-offset: 2px; }
 .bad { color: var(--blush); font-weight: 600; } .good { color: #fff; font-weight: 600; }
 details summary { cursor: pointer; min-height: 40px; padding-top: 9px; font-weight: 600; } details p { margin: 4px 0 10px !important; }
 @media (max-width: 899px) {
