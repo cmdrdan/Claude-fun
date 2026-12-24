@@ -1,15 +1,15 @@
 /* The letters to read, and what each flake has to say for itself. */
 (function (root) {
 'use strict';
-const W = root.Weather || require('./weather.js'), P = 'plate', B = 'ribs', S = 'star', O = 'paddle', T = 'twig', F = 'fern';
+const W = root.Weather || require('./weather.js'), POOL = root.SnowPool || require('./pool.js'), P = 'plate', B = 'ribs', S = 'star', O = 'paddle', T = 'twig', F = 'fern';
 /* six bundles, each with one new difficulty */
 const BUNDLES = [
   { name: 'First snow', about: 'Two layers of cloud, three kinds of weather.', pick: [P, F, S], letters: [[P, F], [F, P], [S, P], [S, F]] },
-  { name: 'A deeper cloud', about: 'Three layers now, and one more kind of weather: ribs.', pick: [P, F, S, B], letters: [[P, S, F], [B, P, F], [F, B, P], [S, B, F], [P, F, B]] },
-  { name: 'All the weather there is', about: 'Three layers and all six kinds of weather. Twig is thin and sparse, paddle is broad and slow.', pick: W.KEYS, letters: [[T, P, F], [S, O, F], [P, T, B], [O, S, P], [F, T, O]] },
-  { name: 'A tall cloud', about: 'Four layers. The rings are thinner, so look closely.', pick: W.KEYS, letters: [[P, F, P, F], [S, B, T, P], [B, F, S, O], [T, S, P, F], [O, P, F, B]] },
-  { name: 'Only the shadow', about: 'These flakes came down in front of a lamp. You see the outline, and nothing of what is inside it.', shade: true, pick: W.KEYS, letters: [[P, F, S], [T, P, T], [S, O, F], [F, P, T, O]] },
-  { name: 'A long way down', about: 'Five layers, and six in the last one.', pick: W.KEYS, letters: [[P, F, P, T, S], [S, T, O, F, P], [B, S, P, F, T], [F, P, S, B, F], [T, P, F, O, S, F]] },
+  { name: 'A deeper cloud', about: 'Three layers now, and one more kind of weather: ribs.', pick: [P, F, S, B], letters: [[P, S, F], [B, F, S], [F, S, B], [P, F, B], [S, F, P]] },
+  { name: 'All the weather there is', about: 'Three layers and all six kinds of weather. Twig is thin and sparse, paddle is broad and slow.', pick: W.KEYS, letters: [[S, T, B], [O, T, S], [P, F, T], [T, F, B], [B, F, O]] },
+  { name: 'A tall cloud', about: 'Four layers. The rings are thinner, so look closely.', pick: W.KEYS, letters: [[O, S, F, T], [F, S, T, B], [B, P, F, B], [T, B, S, B], [S, B, O, S]] },
+  { name: 'Only the shadow', about: 'These flakes came down in front of a lamp. You see the outline, and nothing of what is inside it.', shade: true, pick: W.KEYS, letters: [[S, F, T], [P, S, T], [T, S, F], [O, S, T, F]] },
+  { name: 'A long way down', about: 'Five layers. Work from the middle of the flake outwards.', pick: W.KEYS, letters: [[S, T, F, T, B], [P, S, O, F, B], [B, S, O, T, S], [S, P, F, B, S], [F, P, F, S, B]] },
 ];
 const ALL = []; BUNDLES.forEach((b, i) => b.letters.forEach((l, j) => ALL.push({ bundle: i, at: j, n: ALL.length, layers: l, shade: !!b.shade, pick: b.pick })));
 /* what the flake tells, by weather and by place in the journey */
@@ -21,9 +21,12 @@ const TELL = {
   twig: { first: ['I began as almost nothing: six threads and a few knots.', 'At the top I had little to grow on, so I grew long and thin.'], mid: ['Then I grew thin, one careful twig at a time.', 'Halfway I turned into a small winter tree, six times over.'], last: ['I ended thin, and I am sorry about the tips. They are the first to melt.', 'The last air was lean, and gave me six bare twigs.'] },
   fern: { first: ['I began in very damp air and could not stop. Ferns, all of it.', 'High up it was nearly raining upwards. I started as six feathers.'], mid: ['Then I fell into damp air and put out feathers as fast as I could.', 'Then came the thick of the cloud, and I grew ferns.'], last: ['The last air was so damp that I arrived covered in feathers.', 'I ended in ferns. They took no time at all, and they are what everyone looks at.'] },
 };
-const tell = (layers, seed = 0) => { const out = []; layers.forEach((k, i) => { const l = TELL[k][i === 0 ? 'first' : i === layers.length - 1 ? 'last' : 'mid'], again = i && layers[i - 1] === k; out.push(again ? 'And it went on like that for a good while longer.' : l[(seed + i) % l.length]); }); return out; };
-/* a letter that nobody has read before: no weather twice in a row */
+const tell = (layers, seed = 0) => { const out = [], used = {}; layers.forEach((k, i) => { const l = TELL[k][i === 0 ? 'first' : i === layers.length - 1 ? 'last' : 'mid'], again = i && layers[i - 1] === k; out.push(again ? 'And it went on like that for a good while longer.' : l[(seed + (used[k] = (used[k] || 0) + 1)) % l.length]); }); return out; };
+/* new letters come from pool.js: journeys that were measured beforehand, so that every wrong guess gives a flake that looks different */
 const chance = seed => { let a = (seed * 2654435761) >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const fresh = (seed, n) => { const r = chance(seed), l = []; while (l.length < n) { const k = W.KEYS[Math.floor(r() * 6)]; if (k !== l[l.length - 1]) l.push(k); } return l; };
-const api = { BUNDLES, ALL, tell, fresh, chance }; root.Letters = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
+const SIGN = { p: P, r: B, s: S, o: O, t: T, f: F }, read = w => [...w].map(c => SIGN[c]);
+const fresh = (seed, n, last) => { const l = POOL[n], i = Math.floor(chance(seed)() * l.length), w = read(l[i]); return last && last.join() === w.join() ? read(l[(i + 1) % l.length]) : w; };
+/* the letter of a day: walks through the whole pool before any comes back */
+const ofDay = (day, n) => { const l = POOL[n], step = [37, 31, 29, 23, 1].find(v => l.length % v); return read(l[(day * step) % l.length]); };
+const api = { BUNDLES, ALL, tell, fresh, ofDay, chance, POOL }; root.Letters = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

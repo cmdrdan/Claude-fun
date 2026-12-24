@@ -61,6 +61,7 @@ See the table in `README.md`. Artifact slugs are below.
 | hut | 3664d0cb-8f99-4a9e-ad8f-dd81ddbdfca4 |
 | clock | cc62d4e7-1d52-4ee2-aee8-7f05a947273d |
 | knots | 3114fd0d-f37f-4c2f-88e6-b9bd351d0ab5 |
+| snow | 02d55c3b-9ef3-4586-9e02-287c752155ba |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -71,7 +72,7 @@ See the table in `README.md`. Artifact slugs are below.
 4. Run `node shelf/make.mjs`, look at the page, and update the front page's artifact (`shelf/artifact.html` goes up as `index.html`, with `style.css` and `pics/`).
 5. Add the slug to the table above and a line to the log, then commit and push.
 
-The owner asked for this list on Dec 24: every finished build goes on it, with a description. `index.html` is ready for GitHub Pages, which only the owner can switch on.
+The owner asked for this list on Dec 24: every finished build goes on it, with a description. The owner has switched on GitHub Pages: every push to the branch updates https://cmdrdan.github.io/Claude-fun/ by itself, and everything in this repository is public. The page made for claude.ai links to the claude.ai pages; README.md and the website link to the copies here.
 
 ## Ideas not started
 
@@ -103,3 +104,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 24: The listening hut finished. Twelve nights, nine kinds of message, 76,310 checks; every hint is checked true at the moment it is shown, and a hostile pasted message does nothing. Weak spots: on a phone the letter keys are narrow and the tools can cover the message; night 9 is long. Unproven: a real phone, the Morse sound by ear.
 - Dec 24: A clock from nothing finished. Pendulum, teeth, claws, friction and weights are worked out 1000 times a second; the finished clock keeps time to within a second a day (230 checks). You are the bird: buttons now 44 px high. Unproven: a real phone, the sound by ear.
 - Is it knotted?: a rope table; built by a sub agent, checked by hand, 58 s of tests.
+- A letter from the sky: every letter chosen by growing all its wrong guesses first; the closest wrong guess still differs by 11 in a hundred.

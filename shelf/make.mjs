@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, existsSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { GROUPS, BENCH } from './list.mjs';
-const root = fileURLToPath(new URL('..', import.meta.url)), check = process.argv.includes('--check'), all = GROUPS.flatMap(g => g.builds), wrong = [];
+const SITE = 'https://cmdrdan.github.io/Claude-fun/', root = fileURLToPath(new URL('..', import.meta.url)), check = process.argv.includes('--check'), all = GROUPS.flatMap(g => g.builds), wrong = [];
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty'], n = WORDS[all.length] || String(all.length), Nth = n[0].toUpperCase() + n.slice(1);
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 for (const b of all) { if (!existsSync(`${root}builds/${b.dir}/index.html`)) wrong.push(`${b.dir}: no page`); if (!existsSync(`${root}shelf/pics/${b.dir}.jpg`)) wrong.push(`${b.dir}: no picture`); if (!/^https:\/\/claude\.ai\/artifact\/\w+$/.test(b.open)) wrong.push(`${b.dir}: odd link`); }
@@ -37,7 +37,7 @@ ${BENCH.length ? `  <section class="bench">
 </html>
 `; };
 const old = readFileSync(root + 'README.md', 'utf8'), A = '<!-- builds: written by shelf/make.mjs -->', Z = '<!-- end of builds -->', from = old.indexOf(A), to = old.indexOf(Z); if (from < 0 || to < 0) { console.error('README.md has lost its marks'); process.exit(1); }
-const table = GROUPS.map(g => `### ${g.name}\n\n| | |\n| --- | --- |\n${g.builds.map(b => `| [<img src="shelf/pics/${b.dir}.jpg" width="300" alt="${esc(b.title)}">](${b.open}) | **[${b.title}](${b.open})**<br>${b.text}<br><br>[The code](builds/${b.dir}) |`).join('\n')}\n`).join('\n') + (BENCH.length ? `\n### On the bench\n\nNot finished yet. Each one gets its place above when it is.\n\n${BENCH.map(b => `- ${b}`).join('\n')}\n` : '');
+const table = GROUPS.map(g => `### ${g.name}\n\n| | |\n| --- | --- |\n${g.builds.map(b => `| [<img src="shelf/pics/${b.dir}.jpg" width="300" alt="${esc(b.title)}">](${SITE}builds/${b.dir}/) | **[${b.title}](${SITE}builds/${b.dir}/)**<br>${b.text}<br><br>[The code](builds/${b.dir}) |`).join('\n')}\n`).join('\n') + (BENCH.length ? `\n### On the bench\n\nNot finished yet. Each one gets its place above when it is.\n\n${BENCH.map(b => `- ${b}`).join('\n')}\n` : '');
 const out = { 'index.html': page(false), 'shelf/artifact.html': page(true), 'README.md': old.slice(0, from + A.length) + '\n\n' + table + '\n' + old.slice(to) };
 for (const [f, text] of Object.entries(out)) { if (!check) writeFileSync(root + f, text); else if (!existsSync(root + f) || readFileSync(root + f, 'utf8') !== text) wrong.push(`${f} is out of date: run node shelf/make.mjs`); }
 if (wrong.length) { console.error(wrong.join('\n')); process.exit(1); } console.log(`All good: ${all.length} builds, each with a page, a picture and a link.${check ? '' : ' Pages written.'}`); const loose = readdirSync(root + 'builds').filter(d => !all.some(b => b.dir === d)); if (loose.length) console.log('Not on the page yet: ' + loose.join(', '));
