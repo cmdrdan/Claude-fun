@@ -9,7 +9,7 @@ The brief: build whatever is fun, more than one thing, and keep improving each u
 - `builds/<name>/index.html` is the page. One folder per build.
 - `builds/<name>/*.js` holds its code in plain scripts (no bundler, no minifying). Logic that can be tested lives apart from drawing code.
 - `builds/<name>/test.mjs` checks the logic. Run it with `node builds/<name>/test.mjs`. It exits non-zero on failure.
-- `shelf/` is the page that links to every build.
+- `shelf/list.mjs` is the one list of finished builds, with a description and a link for each. `node shelf/make.mjs` turns it into `index.html` (the web page in the main folder), `shelf/artifact.html` (the same page for the artifact) and the pictures and descriptions in `README.md`.
 - `run-tests.sh` runs every build's checks.
 
 ## Technical rules
@@ -59,6 +59,16 @@ See the table in `README.md`. Artifact slugs are below.
 | moths | 4c657454-fb35-44a8-8964-7636681ef834 |
 | street | 04cb1fc4-97b9-46d0-8499-85343c8348ba |
 
+## When a build is finished
+
+1. Create or update its artifact.
+2. Add a picture of it in use, 800 by 533, as `shelf/pics/<name>.jpg`. Pick a moment that shows what it does.
+3. Add it to `GROUPS` in `shelf/list.mjs`, and take it off `BENCH`.
+4. Run `node shelf/make.mjs`, look at the page, and update the front page's artifact (`shelf/artifact.html` goes up as `index.html`, with `style.css` and `pics/`).
+5. Add the slug to the table above and a line to the log, then commit and push.
+
+The owner asked for this list on Dec 24: every finished build goes on it, with a description. `index.html` is ready for GitHub Pages, which only the owner can switch on.
+
 ## Ideas not started
 
 - Optical bench: lenses, mirrors and prisms with true light rays and colours, then puzzles.
@@ -84,3 +94,4 @@ See the table in `README.md`. Artifact slugs are below.
 - Dec 24: first-plough reviewed by a sub agent and mended (13 points): a tap near a far corner no longer drives twice, the goal is told in the first sentence, a Numbers button shows the fuel of every street, a night left half done is still there after a reload, Undo brings back a drive cleared by Start again, and at the end you see what the village looks like from high up.
 - Dec 24: switch-to-game reviewed by a sub agent and mended (about 40 points): quick presses can no longer upset the counter, Look inside works on a phone held sideways, terminals carry their names, wrong wirings that light the lamp are explained, a wheel shows why taking away works, and a blinker can drive the counter.
 - Dec 24: Across the street built (cut paper rooms, 25 kinds of clue, 43,427 checks that read every clue again from the raw evening and count the answers). The check found clues that were true by only five minutes for somebody else; the maker now uses the widest fair reading.
+- Dec 24: the front page made: `index.html`, a table with pictures in `README.md`, and an artifact, all written from `shelf/list.mjs`.
