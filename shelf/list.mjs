@@ -10,6 +10,7 @@ export const GROUPS = [
     { dir: 'moths', title: 'You are the bird', open: link('ASA7C6V4tcRbch7a2GKeV9'), text: 'Twenty moths sleep on a tree and you eat the ones you can see. The rest have young. Within days the moths look like bark, and you have made them that way.' },
   ] },
   { name: 'Things to find out', about: 'You start with no knowledge, and one new idea comes at a time.', builds: [
+    { dir: 'wind-tunnel', title: 'Ink wind tunnel', open: link('GRkg9CMGaS1c6Q4VSnWPHA'), text: 'Draw any shape, and simulated air flows round it at once in fine lines of red and blue ink. The page measures the drag and the lift. Seven ready shapes each hide one surprise, and eight challenges ask you to slip through the wind, catch it, or shelter a pinwheel from it.' },
     { dir: 'snow', title: 'A letter from the sky', open: link('1MJ1n6uycJifZnrk9TNRdB'), text: 'A snowflake keeps the weather it fell through, from the middle outwards, so you can read one like a letter. Name the weather of each layer, let your own flake fall, and compare the two. There are 28 letters, a new one every day, a sky to steer your own flake through, and the flake of your name.' },
     { dir: 'knots', title: 'Is it knotted?', open: link('74Xi8njRBC72qqkP4vRDEc'), text: 'Draw a closed loop with one finger and it becomes a real rope. Pull it about: either it falls open into a plain ring, or the page paints it in colours and shows why it never can. There are ten puzzles, and a drawer to fill with all 35 knots of up to eight crossings.' },
     { dir: 'clock', title: 'A clock from nothing', open: link('SEqBqEo9m2RcgvrGJXmwJk'), text: 'Build a pendulum clock in twelve short steps, starting with a weight on a string. Each new part answers a problem you can see, and a wrong part really makes the clock stop. At the end it shows the true time and strikes the hours.' },
@@ -27,4 +28,4 @@ export const GROUPS = [
   ] },
 ];
 /* being built now: no link until it is finished */
-export const BENCH = ['A wind tunnel with ink'];
+export const BENCH = [];

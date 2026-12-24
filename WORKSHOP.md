@@ -62,6 +62,7 @@ See the table in `README.md`. Artifact slugs are below.
 | clock | cc62d4e7-1d52-4ee2-aee8-7f05a947273d |
 | knots | 3114fd0d-f37f-4c2f-88e6-b9bd351d0ab5 |
 | snow | 02d55c3b-9ef3-4586-9e02-287c752155ba |
+| wind-tunnel | 7cedd891-0007-4940-9f3b-1174f96f8739 |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -105,3 +106,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 24: A clock from nothing finished. Pendulum, teeth, claws, friction and weights are worked out 1000 times a second; the finished clock keeps time to within a second a day (230 checks). You are the bird: buttons now 44 px high. Unproven: a real phone, the sound by ear.
 - Is it knotted?: a rope table; built by a sub agent, checked by hand, 58 s of tests.
 - A letter from the sky: every letter chosen by growing all its wrong guesses first; the closest wrong guess still differs by 11 in a hundred.
+- Ink wind tunnel: built by a sub agent; the air is checked against published numbers for a round post.

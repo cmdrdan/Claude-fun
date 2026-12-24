@@ -22,6 +22,7 @@ Below is the same list. Press a picture or a name to open that build.
 
 | | |
 | --- | --- |
+| [<img src="shelf/pics/wind-tunnel.jpg" width="300" alt="Ink wind tunnel">](https://cmdrdan.github.io/Claude-fun/builds/wind-tunnel/) | **[Ink wind tunnel](https://cmdrdan.github.io/Claude-fun/builds/wind-tunnel/)**<br>Draw any shape, and simulated air flows round it at once in fine lines of red and blue ink. The page measures the drag and the lift. Seven ready shapes each hide one surprise, and eight challenges ask you to slip through the wind, catch it, or shelter a pinwheel from it.<br><br>[The code](builds/wind-tunnel) |
 | [<img src="shelf/pics/snow.jpg" width="300" alt="A letter from the sky">](https://cmdrdan.github.io/Claude-fun/builds/snow/) | **[A letter from the sky](https://cmdrdan.github.io/Claude-fun/builds/snow/)**<br>A snowflake keeps the weather it fell through, from the middle outwards, so you can read one like a letter. Name the weather of each layer, let your own flake fall, and compare the two. There are 28 letters, a new one every day, a sky to steer your own flake through, and the flake of your name.<br><br>[The code](builds/snow) |
 | [<img src="shelf/pics/knots.jpg" width="300" alt="Is it knotted?">](https://cmdrdan.github.io/Claude-fun/builds/knots/) | **[Is it knotted?](https://cmdrdan.github.io/Claude-fun/builds/knots/)**<br>Draw a closed loop with one finger and it becomes a real rope. Pull it about: either it falls open into a plain ring, or the page paints it in colours and shows why it never can. There are ten puzzles, and a drawer to fill with all 35 knots of up to eight crossings.<br><br>[The code](builds/knots) |
 | [<img src="shelf/pics/clock.jpg" width="300" alt="A clock from nothing">](https://cmdrdan.github.io/Claude-fun/builds/clock/) | **[A clock from nothing](https://cmdrdan.github.io/Claude-fun/builds/clock/)**<br>Build a pendulum clock in twelve short steps, starting with a weight on a string. Each new part answers a problem you can see, and a wrong part really makes the clock stop. At the end it shows the true time and strikes the hours.<br><br>[The code](builds/clock) |
@@ -39,12 +40,6 @@ Below is the same list. Press a picture or a name to open that build.
 | [<img src="shelf/pics/fugue.jpg" width="300" alt="Fugue machine">](https://cmdrdan.github.io/Claude-fun/builds/fugue/) | **[Fugue machine](https://cmdrdan.github.io/Claude-fun/builds/fugue/)**<br>Give it a short tune, or just a word. It writes a fugue on it, a piece in which three or four voices chase the same tune, plays it on a pipe organ, and explains what each voice is doing.<br><br>[The code](builds/fugue) |
 | [<img src="shelf/pics/three-shadows.jpg" width="300" alt="Three shadows">](https://cmdrdan.github.io/Claude-fun/builds/three-shadows/) | **[Three shadows](https://cmdrdan.github.io/Claude-fun/builds/three-shadows/)**<br>Pick any three letters and carve one wooden block that throws all three as shadows. Then forty puzzles with small cubes.<br><br>[The code](builds/three-shadows) |
 | [<img src="shelf/pics/one-snip.jpg" width="300" alt="One snip">](https://cmdrdan.github.io/Claude-fun/builds/one-snip/) | **[One snip](https://cmdrdan.github.io/Claude-fun/builds/one-snip/)**<br>Fold a sheet of paper so that one straight snip cuts out a whole star, a heart or a letter H. Thirty-eight shapes, a blank sheet, and paper snowflakes.<br><br>[The code](builds/one-snip) |
-
-### On the bench
-
-Not finished yet. Each one gets its place above when it is.
-
-- A wind tunnel with ink
 
 <!-- end of builds -->
 
