@@ -108,20 +108,24 @@ function queen(x, y, k, peg) {
 }
 const handled = head => `<g transform="rotate(-24 50 60)">` + solid('M40 62H48L49.500 92Q50 98 44 98Q38 98 38.500 92Z', '#7a4a2a', { dx: -2, dy: 0, w: 5 }) + R(38, 60, 12, 6, 1.500, '#a87f2b') + head + `</g>`;
 
+/* an open umbrella, seen from underneath */
+function canopy(c, rib, stars) {
+  const cx = 50, cy = 47, n = 8, pt = (i, q) => { const a = Math.PI * 2 * i / n - Math.PI / 2 + Math.PI / n; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q]; };
+  let d = ''; for (let i = 0; i < n; i++) { const [x, y] = pt(i, 45), [u, v] = pt(i + 1, 45), m = pt(i + .5, 37); d += (i ? '' : `M${x.toFixed(1)} ${y.toFixed(1)}`) + `Q${m[0].toFixed(1)} ${m[1].toFixed(1)} ${u.toFixed(1)} ${v.toFixed(1)}`; }
+  let s = P(d + 'Z', c), k = 11; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; stars && i < 90; i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * 38; s += C((cx + Math.cos(a) * q).toFixed(1), (cy + Math.sin(a) * q).toFixed(1), (.35 + rnd() * .55).toFixed(2), '#f3f0e2'); }
+  for (let i = 0; i < n; i++) { const [x, y] = pt(i, 45); s += L(`M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}`, rib, .9); }
+  if (!stars) return s;
+  const o = [[56, 20], [69, 23], [60, 33.500], [63, 32.500], [66, 31.500], [69.500, 30.300], [59, 45], [72, 43]];
+  s += L('M56 20L60 33.500L59 45M69 23L66 31.500L72 43M60 33.500L69.500 30.300', '#8f9ac0', .5) + o.map(([x, y]) => C(x, y, 1.500, '#fffdf0')).join('');
+  return s;
+}
+
 /* how a thing looks once you have looked closer */
 const OPENED = {
   mouthpiece: () => ground(50, 27) + solid('M24 62H76V86Q76 92 70 92H30Q24 92 24 86Z', '#4c2f22', { shade: .4 }) + P('M24 62L29 40H71L76 62Z', '#351f16') + P('M31 60L34 44H66L69 60Z', '#8c2f45') + R(24, 60, 52, 5, 1, '#694433') + C(50, 76, 4, '#d3a63f') + C(49, 75, 1.300, '#f7e3a5') +
     `<g transform="rotate(-62 50 50)">` + solid('M41 34H59C59 45 55 48 53 52L52.500 74H47.500L47 52C45 48 41 45 41 34Z', '#cfd3d6', { dx: -2.500, dy: 0, w: 5 }) + E(50, 34, 9.500, 3.200, '#eef1f2') + E(50, 34, 6.500, 2, '#6d757b') + L('M54 36.500Q59 35.500 59.300 33.500', '#c98f3e', 2) + `</g>`,
-  umbStars: () => {
-    const cx = 50, cy = 47, n = 8, pt = (i, q) => { const a = Math.PI * 2 * i / n - Math.PI / 2 + Math.PI / n; return [cx + Math.cos(a) * q, cy + Math.sin(a) * q]; };
-    let d = ''; for (let i = 0; i < n; i++) { const [x, y] = pt(i, 45), [u, v] = pt(i + 1, 45), m = pt(i + .5, 37); d += (i ? '' : `M${x.toFixed(1)} ${y.toFixed(1)}`) + `Q${m[0].toFixed(1)} ${m[1].toFixed(1)} ${u.toFixed(1)} ${v.toFixed(1)}`; }
-    let s = P(d + 'Z', '#1d2338') , k = 11; const rnd = () => (k = (k * 16807) % 2147483647) / 2147483647;
-    for (let i = 0; i < 90; i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * 38; s += C((cx + Math.cos(a) * q).toFixed(1), (cy + Math.sin(a) * q).toFixed(1), (.35 + rnd() * .55).toFixed(2), '#f3f0e2'); }
-    for (let i = 0; i < n; i++) { const [x, y] = pt(i, 45); s += L(`M${cx} ${cy}L${x.toFixed(1)} ${y.toFixed(1)}`, '#6d7590', .9); }
-    const o = [[56, 20], [69, 23], [60, 33.500], [63, 32.500], [66, 31.500], [69.500, 30.300], [59, 45], [72, 43]];
-    s += L('M56 20L60 33.500L59 45M69 23L66 31.500L72 43M60 33.500L69.500 30.300', '#8f9ac0', .5) + o.map(([x, y]) => C(x, y, 1.500, '#fffdf0')).join('');
-    return s + L('M50 47V92Q50 99 56 98', '#47689a', 3) + C(50, 47, 2.200, '#b9b4a6');
-  },
+  umbStars: () => canopy('#1d2338', '#6d7590', true) + L('M50 47V92Q50 99 56 98', '#47689a', 3) + C(50, 47, 2.200, '#b9b4a6'),
   tinTeeth: () => openTin2('#f3ead2', `<g>` + P('M31 52C31 42 40 38 50 38C60 38 69 42 69 52L64 53C62 47 57 45 50 45C43 45 38 47 36 53Z', '#d98a86') + [34, 39, 44.500, 50, 55.500, 61].map((x, i) => R(x - .5, 46 - Math.abs(i - 2.500) * -1.200, 5.200, 7, 1.800, '#fffdf4', 'stroke="#cfc4a6" stroke-width=".6"')).join('') + P('M33 66C35 74 42 77 50 77C58 77 65 74 67 66L62 64C60 68 56 70 50 70C44 70 40 68 38 64Z', '#d98a86') + [36, 41, 46.500, 52, 57.500].map((x, i) => R(x - .8, 63 + (2 - Math.abs(i - 2)) * .9, 5, 6, 1.600, '#fffdf4', 'stroke="#cfc4a6" stroke-width=".6"')).join('') + '</g>'),
   tinFlies: () => openTin2('#7d8a63', [[28, 48, '#b5382f'], [40, 46, '#d3a63f'], [52, 48, '#3f6f8a'], [64, 46, '#6f4a2d'], [30, 59, '#e8e0cc'], [43, 60, '#2c7050'], [55, 59, '#8a3d5b'], [67, 60, '#d9803a'], [34, 71, '#26272d'], [48, 72, '#cfa64a'], [62, 71, '#b9b4a6']].map(([x, y, c], i) => `<g transform="translate(${x} ${y}) rotate(${(i * 47) % 40 - 20})">` + L('M-4 0H4Q8 0 8 3Q8 6 5 5.500', '#33312d', .9) + E(-1, 0, 4, 1.700, c) + P('M0 -.500L-6 -6L-1 -5.500L3 -6.500Z', c, 'opacity=".7"') + L('M-5 0L-10 -1.500M-5 0L-10 1.500', c, .7) + '</g>').join('')),
   watch: () => ground(50, 24) + solid('M43 14H57L59 34H41Z', '#5c3524', { w: 6 }) + solid('M41 66H59L57 90Q50 94 43 90Z', '#5c3524', { w: 6 }) + solid('M50 24A26 26 0 1 1 49.900 24', '#dba93a', { w: 9 }) + C(50, 50, 21, 'none', 'stroke="#a87a22" stroke-width="1"') + `<g fill="#6b4a10" font-family="'La Belle Aurore',cursive" text-anchor="middle"><text x="50" y="47" font-size="13">E.</text><text x="50" y="56" font-size="7">from the</text><text x="50" y="64" font-size="7">night shift</text></g>`,
@@ -147,23 +151,32 @@ const GIFTS = {
   pencil: () => ground(50, 36) + `<g transform="rotate(-9 50 88)">` + R(18, 84, 56, 7, 1, '#7b2f3b') + R(18, 84, 56, 2.500, 1, '#b05a63') + P('M74 84H75L87 87.500L74 91Z', '#ecd6ab') + P('M83 86.300L87 87.500L83 88.700Z', '#222') + R(13, 84, 6, 7, 1, '#cfa64a') + '</g>',
   stone: () => ground(50, 24) + solid('M26 86C22 74 30 62 44 60C58 57 74 64 76 78C77 88 70 93 50 93C36 93 28 92 26 86Z', '#868b86', {}) + L('M34 78Q48 68 68 74', '#b9beb6', 2) + R(43, 76, 16, 11, 1, '#f4efdf') + `<text x="51" y="85" font-size="9" text-anchor="middle" fill="#2b221d" font-family="'Hammersmith One',sans-serif">14</text>`,
   wool: () => ground(50, 22) + P('M28 86C22 78 30 70 36 74C36 64 48 62 52 70C58 62 70 66 68 75C78 74 80 88 70 90C62 96 36 95 28 86Z', '#ece4d0') + L('M34 82C40 74 46 84 40 86M50 76C58 74 60 84 52 86M64 80C70 80 70 88 62 88', '#b8ab8c', 2),
-  flake: () => `<g transform="translate(50 60)">` + [0, 60, 120, 180, 240, 300].map(a => `<path d="M-6 -4L-9 -20L-4 -17L0 -32L4 -17L9 -20L6 -4Z" fill="#fbfaf4" transform="rotate(${a})"/>`).join('') + C(0, 0, 10, '#fbfaf4') + [30, 90, 150, 210, 270, 330].map(a => `<path d="M0 -4L-3 -9H3Z" fill="#a9c4b4" transform="rotate(${a})"/>`).join('') + '</g>'
+  flake: () => `<g transform="translate(50 60)">` + [0, 60, 120, 180, 240, 300].map(a => `<path d="M-6 -4L-9 -20L-4 -17L0 -32L4 -17L9 -20L6 -4Z" fill="#fbfaf4" transform="rotate(${a})"/>`).join('') + C(0, 0, 10, '#fbfaf4') + [30, 90, 150, 210, 270, 330].map(a => `<path d="M0 -4L-3 -9H3Z" fill="#a9c4b4" transform="rotate(${a})"/>`).join('') + '</g>',
+  buns: () => ground(52, 30) + solid('M22 50L27 46L32 50L37 46L42 50L47 46L52 50L55 92H20Z', '#c9a877', { shade: .3, w: 7 }) + L('M28 56L30 88M46 56L45 86', '#a98654', 1.500) + solid('M50 90C46 74 56 66 68 66C80 66 88 74 85 88C84 93 52 94 50 90Z', '#c98744', { shade: .3, w: 9 }) + L('M59 74Q67 69 76 73', '#e9bb7c', 3) + C(62, 80, 1.200, '#4a2a18') + C(72, 78, 1.200, '#4a2a18') + C(77, 84, 1.200, '#4a2a18') + C(67, 86, 1.200, '#4a2a18'),
+  pie: () => ground(48, 32) + solid('M20 74H76L70 91Q69 93 66 93H30Q27 93 26 91Z', '#c9ced2', { shade: .3, w: 7 }) + L('M30 77L33 91M39 77L41 91M48 77V91M57 77L55 91M66 77L63 91', '#8f979d', 1.500) + solid('M17 75C17 64 31 58 48 58C65 58 79 64 79 75Z', '#d9a45c', { shade: .28, w: 8 }) + P('M48 61L50 66L55.500 66L51 69.500L53 74L48 71L43 74L45 69.500L40.500 66L46 66Z', '#a8692e') + [22, 30, 38, 58, 66, 74].map(x => C(x, 74, 1.800, '#b87a38')).join('') + L('M66 62Q76 48 82 44', '#8a7550', 1.500) + `<g transform="rotate(14 86 40)">` + P('M76 33H98V48H76L72 40.500Z', '#e2c78e') + C(77, 40.500, 1.500, '#b5382f') + L('M81 38H94M81 43H91', '#3a2a20', 1.300) + '</g>'
 };
 const thing = (k, label, opened) => svg('0 0 100 100', (opened && OPENED[k] ? OPENED[k] : THINGS[k])(), label);
 const gift = (k, label) => svg('0 0 100 100', GIFTS[k](), label);
 
 /* ---------- the hatch ---------- */
 const W = 640, H = 340, SILL = 276;
-function hall(clock) {
+const FLAKES = [[48, 70, 2], [66, 104, 2.500], [84, 58, 2], [104, 88, 2.500], [122, 66, 2], [134, 112, 2.500], [58, 132, 2], [96, 128, 2], [118, 142, 2.500], [76, 160, 2.500], [44, 176, 2], [106, 182, 2], [138, 172, 2], [88, 36, 2], [70, 194, 2.500], [126, 200, 2]];
+/* the same fall twice, one above the other, so that it can go round without a seam; the page moves it */
+function weather(kind) {
+  const c = id('w'), drop = (x, y, r, i) => kind === 'snow' || (kind === 'sleet' && i % 3 === 0) ? C(x, y, r, '#e9f0ec', 'opacity=".85"') : L(`M${x} ${y}l${kind === 'rain' ? '-3 17' : '-3 9'}`, '#dceaf0', 1.800, 'opacity=".7"');
+  const more = kind === 'rain' ? FLAKES.concat(FLAKES.map(([x, y, r]) => [184 - x, (y + 71) % 190 + 24, r])) : FLAKES;
+  return `<clipPath id="${c}"><path d="M34 214V92C34 48 62 24 92 24C122 24 150 48 150 92V214Z"/></clipPath><g clip-path="url(#${c})"><g class="fall ${kind}">` + [0, -190].map(up => more.map(([x, y, r], i) => drop(x, y + up, r, i)).join('')).join('') + '</g></g>';
+}
+function hall(clock, sky) {
   /* what lies behind the visitor: a big dark station hall, one window, snow, a clock that keeps time */
   const g = id('g'), [h, m] = clock || [20, 10];
   let s = `<defs><linearGradient id="${g}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2b3d3c"/><stop offset="1" stop-color="#1c2726"/></linearGradient></defs><rect width="${W}" height="${H}" fill="url(#${g})"/>`;
   s += P('M34 214V92C34 48 62 24 92 24C122 24 150 48 150 92V214Z', '#47646b') + P('M34 214V150C70 138 116 160 150 146V214Z', '#5d7c80');
-  for (const [x, y, r] of [[48, 70, 2], [66, 104, 2.500], [84, 58, 2], [104, 88, 2.500], [122, 66, 2], [134, 112, 2.500], [58, 132, 2], [96, 128, 2], [118, 142, 2.500], [76, 160, 2.500], [44, 176, 2], [106, 182, 2], [138, 172, 2], [88, 36, 2], [70, 194, 2.500], [126, 200, 2]]) s += C(x, y, r, '#e9f0ec', 'opacity=".85"');
+  s += weather(sky || 'snow');
   s += L('M92 24V214M34 92H150M34 150H150', '#1f2c2b', 5) + L('M34 214V92C34 48 62 24 92 24C122 24 150 48 150 92V214', '#1f2c2b', 7) + R(26, 212, 132, 9, 1, '#1f2c2b');
-  s += L('M540 0V32', '#141b1a', 5) + C(540, 74, 42, '#141b1a') + C(540, 74, 36, '#efe9d6');
+  s += '<g transform="translate(0 17)">' + L('M540 -17V32', '#141b1a', 5) + C(540, 74, 42, '#141b1a') + C(540, 74, 36, '#efe9d6');
   for (let i = 0; i < 12; i++) s += `<path d="M540 ${i % 3 ? 43 : 42}V${i % 3 ? 47 : 51}" stroke="#231d1b" stroke-width="${i % 3 ? 2 : 4}" transform="rotate(${i * 30} 540 74)"/>`;
-  s += `<path d="M540 78V54" stroke="#231d1b" stroke-width="5" stroke-linecap="round" transform="rotate(${(h % 12) * 30 + m / 2} 540 74)"/><path d="M540 80V45" stroke="#231d1b" stroke-width="3" stroke-linecap="round" transform="rotate(${m * 6} 540 74)"/>` + C(540, 74, 3.500, '#6a2229');
+  s += `<path d="M540 78V54" stroke="#231d1b" stroke-width="5" stroke-linecap="round" transform="rotate(${(h % 12) * 30 + m / 2} 540 74)"/><path d="M540 80V45" stroke="#231d1b" stroke-width="3" stroke-linecap="round" transform="rotate(${m * 6} 540 74)"/>` + C(540, 74, 3.500, '#6a2229') + '</g>';
   s += R(0, 250, W, 90, 0, '#182120');
   return s;
 }
@@ -276,23 +289,43 @@ function oldFace(c) {
     C(-24, 8, 18, '#fff', 'opacity=".28"') + C(24, 8, 18, '#fff', 'opacity=".28"') + L('M-42 8A18 18 0 1 1 -42 8.100M6 8A18 18 0 1 1 6 8.100M-6 6Q0 1 6 6M-42 5L-58 0M42 5L58 0', '#5d3a2c', 3) + C(-23, 9, 5.500, '#231d1b') + C(25, 9, 5.500, '#231d1b') + C(-25, 7, 1.800, '#fff') + C(23, 7, 1.800, '#fff') + L('M-38 -16Q-24 -23 -12 -16M12 -16Q24 -23 38 -16', '#b9b7ae', 4) +
     L('M-1 14C-6 26 -8 32 0 34', darken(c.skin, .7), 2.500) + L('M-18 52Q0 62 20 50', '#8d4a3c', 3.500) + L('M-40 30C-36 40 -30 46 -26 48M40 30C36 40 32 44 28 46M-44 14L-50 10M44 14L50 10M-30 -34Q0 -40 30 -34', darken(c.skin, .8), 1.800) + '</g>';
 }
-/* v: a visitor (or null for an empty hatch) */
-function hatch(v, clock, label, oneMitten) {
-  let s = hall(clock);
-  if (v) {
-    const c = v.coat;
+/* The moment a thing changes hands. Most people stand it on the counter between their hands.
+   A few do something with it that they tell us about, and the picture has to agree with the words. */
+const SIZE = { umbDuck: 1.9, umbGreen: 1.9, queenPeg: 1.7, keyCork: 1.6, keyWhistle: 1.6, toyWorn: 1.6, toyRabbit: 1.6, cage: 1.7, bookTides: 1.3 };
+const stand = (k, x = 320, z = SIZE[k] || 1.4, opened) => `<g class="given"><g transform="translate(${x} ${SILL + 5}) scale(${z}) translate(-50 -93)">${(opened && OPENED[k] ? OPENED : THINGS)[k]()}</g></g>`;
+const overhead = art => `<g class="given up"><g transform="translate(320 58) scale(5) translate(-50 -47)">${art}</g></g>`;
+const lensUp = skin => `<g class="given"><g transform="translate(320 96)">` + P('M-9 62H9L12 176H-12Z', '#7a4a2a') + R(-12, 56, 24, 14, 3, '#a87f2b') + C(0, 0, 66, '#8a631c') + C(0, 0, 62, '#c79a3c') + C(0, 0, 54, skin) + E(0, 4, 47, 33, darken(skin, .8)) + E(0, 4, 44, 29, '#fbf8ee') + C(2, 4, 26, '#6b3f22') + C(2, 4, 25, 'none', 'stroke="#3f2414" stroke-width="3"') + C(2, 4, 13, '#1a100c') + C(-7, -6, 7, '#fff') + L('M-47 4C-34 -36 34 -36 47 4', darken(skin, .5), 5) + L('M-34 -24L-42 -34M-18 -33L-22 -45M2 -36V-48M22 -32L27 -44M37 -22L46 -31', darken(skin, .4), 4) + P('M-46 -28C-34 -46 -16 -52 2 -52C-18 -44 -32 -34 -40 -18Z', '#fff', 'opacity=".35"') + '</g></g>';
+/* v: a visitor (or null for an empty hatch). o: { oneMitten, sky, thing, gone }, where thing is what has just been handed over */
+function hatch(v, clock, label, o = {}) {
+  let s = hall(clock, o.sky);
+  if (v && !o.gone) {
+    const c = v.coat, k = o.thing, came = k || o.still ? '' : c.style === 'child' ? 'came pops' : c.face ? 'came bends' : 'came';
     if (c.style === 'child') {
-      if (c.small) s += child(c, 236, 188, .92) + child(c, 420, 268, .82, c.small);
-      else s += child(c, 320, 190, 1);
+      s += `<g class="${came}">` + (c.small ? child(c, 236, 188, .92) + child(c, 420, 268, .82, c.small) : child(c, 320, 190, 1)) + '</g>';
       s += sill();
       const m = (x, f, col, th) => `<g transform="translate(${x} ${SILL + 2}) scale(${f} 1)">` + P('M-20 10C-24 -14 -14 -26 2 -26C18 -26 24 -12 22 10Z', col) + P('M16 -8C28 -14 36 -4 30 6C26 10 20 8 16 4Z', th) + L('M-12 -14l3 4l3 -4M0 -14l3 4l3 -4M-14 -4l3 4l3 -4M-2 -4l3 4l3 -4', darken(col, .7), 1.500) + '</g>';
-      if (c.small) s += m(150, 1, c.mitten, c.thumb) + (oneMitten ? hand(322, SILL - 2, true, c.skin, false).replace('scale(-1 1)', 'scale(-.72 .72)') : m(318, -1, c.mitten, c.thumb));
-      else s += m(220, 1, c.mitten, c.thumb) + hand(424, SILL - 2, true, c.skin, false).replace('scale(-1 1)', 'scale(-.72 .72)');
-    } else if (c.face) { s += `<g transform="translate(0 74)">${coatBody({ ...c, scarf: null })}</g>` + oldFace(c) + sill() + sleeves(c) + C(206, SILL - 10, 5, '#26304a', 'opacity=".75"') + C(222, SILL - 4, 4, '#26304a', 'opacity=".75"'); }
-    else { const k = c.big ? 1.1 : c.slim ? .86 : c.notie ? .92 : 1, g = k === 1 ? '<g>' : `<g transform="translate(${320 * (1 - k)} 0) scale(${k} 1)">`; s += g + `<g transform="translate(0 -34)">${coatBody(c)}${extras(c)}</g></g>` + sill() + g + sleeves(c) + counterTop(c) + '</g>'; }
+      if (c.small) s += m(150, 1, c.mitten, c.thumb) + (o.oneMitten ? hand(322, SILL - 2, true, c.skin, false).replace('scale(-1 1)', 'scale(-.72 .72)') : m(318, -1, c.mitten, c.thumb)) + (k ? stand(k, 420, 1) + m(376, .8, '#7b2f3b', '#7b2f3b') + m(464, -.8, '#7b2f3b', '#7b2f3b') : '');
+      else s += m(220, 1, c.mitten, c.thumb) + (k ? `<g class="given">${m(420, -1, c.mitten, c.thumb)}</g>` : hand(424, SILL - 2, true, c.skin, false).replace('scale(-1 1)', 'scale(-.72 .72)'));
+    } else if (c.face && !k) {
+      if (came) s += `<g class="upright" opacity="0"><g transform="translate(0 -34)">${coatBody({ ...c, face: false })}</g></g>`; /* only a cardigan, until she bends down */
+      s += `<g class="${came}"><g transform="translate(0 74)">${coatBody({ ...c, scarf: null })}</g>` + oldFace(c) + '</g>' + sill() + sleeves(c) + INK; }
+    else {
+      const w = c.big ? 1.1 : c.slim ? .86 : c.notie ? .92 : 1, g = w === 1 ? '<g>' : `<g transform="translate(${320 * (1 - w)} 0) scale(${w} 1)">`, bare = { ...c, face: false };
+      if (k === 'gloRing') bare.left = null; /* the other hand comes out of its pocket */
+      if (k) bare.extra = (c.extra || []).filter(x => !['bag', 'paper', 'books'].includes(x));
+      if (k === 'umbStars') s += overhead(canopy('#1d2338', '#6d7590', true));
+      if (k === 'umbGreen' && c.style === 'cape') s += overhead(canopy('#2c7050', '#174532', false));
+      s += `<g class="${came}">` + g + `<g transform="translate(0 -34)">${coatBody(bare)}${extras(bare)}</g></g></g>` + sill() + `<g class="${came}">` + g + sleeves(bare) + counterTop(bare) + '</g></g>';
+      if (c.face) s += INK;
+      if (k === 'gloRing') s += L(`M${428 - 8} ${SILL + 1}v7`, '#f0c34e', 4.500);
+      if (k === 'mitSnow') s += stand(k, 212, 1.5);
+      else if (k === 'lens') s += lensUp(c.skin);
+      else if (k && !(k === 'umbStars' || (k === 'umbGreen' && c.style === 'cape'))) s += stand(k, 320, undefined, k === 'mouthpiece' || k === 'mirror');
+    }
   } else s += sill();
   return svg(`0 0 ${W} ${H}`, s, label);
 }
+const INK = C(206, SILL - 10, 5, '#26304a', 'opacity=".75"') + C(222, SILL - 4, 4, '#26304a', 'opacity=".75"');
 /* the last picture: the hatch from the other side, with the tin on the counter */
 function otherSide(opened, label) {
   let s = R(0, 0, W, H, 0, '#a9c4b4');

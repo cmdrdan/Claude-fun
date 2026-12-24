@@ -93,15 +93,23 @@ function nextNight(s0) {
   if (s.phase !== 'closing') return s0;
   s.night++; s.phase = 'intro'; s.turn = 0; s.said = null;
   for (const id in s.where) if (s.where[id] === 'post') delete s.where[id];
-  for (const m of s.mail) { const g = m.right && m.night === s.night - 1 && visitor(m.to).postGift; if (g && !s.gifts.includes(g)) s.gifts.push(g); }
+  for (const v of [...s.mail.filter(m => m.right && m.night === s.night - 1).map(m => visitor(m.to)), ...thankful(s)]) if (v.postGift && !s.gifts.includes(v.postGift)) s.gifts.push(v.postGift);
   if (s.night === NIGHT_COUNT && s.where.watch === 'taken') { delete s.where.watch; delete s.who.watch; s.watchBack = true; }
   return s;
 }
+/* What stands on the windowsill. Mr Pike's pie is there on the last night whatever kind of week it was. */
+const sill = s => s.night === NIGHT_COUNT ? s.gifts.concat('pie') : s.gifts;
+/* Sending things on is explained on the third night. Before that it is offered only where it would do some good. */
+const waitingFor = s => s.book.filter(b => { const v = visitor(b); return onShelf(s, v.want || v.later); });
+const canSend = s => s.book.length > 0 && (s.night > 2 || waitingFor(s).length > 0);
+/* People who were handed the right thing last night and have written since. */
+const thankful = s => queue(s.night - 1).filter(v => v.card && s.where[v.want] === 'home' && s.who[v.want] === v.id && !s.mail.some(m => m.item === v.want && m.right));
 /* Letters that arrived since last night. */
 const called = v => (v.real || v.name).replace(/^A /, 'a ');
 const listed = a => a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0];
 function letters(s) {
   const came = s.mail.filter(m => m.night === s.night - 1), out = came.filter(m => m.right).map(m => ({ to: [m.to], right: true, text: visitor(m.to).reply }));
+  for (const v of thankful(s)) out.push({ to: [v.id], right: true, text: v.card === true ? v.reply : v.card });
   const back = came.filter(m => !m.right), who = [...new Set(back.map(m => m.to))].map(visitor), own = who.filter(v => v.notMine), rest = who.filter(v => !v.notMine);
   if (back.length) out.push({ to: who.map(v => v.id), right: false, text: (back.length > 1 ? 'The parcels for ' : 'The parcel for ') + listed(who.map(called)) + (back.length > 1 ? ' have come back.' : ' has come back.') +
     (rest.length > 1 ? ` “Not mine,” say the notes. ${called(rest[0]).replace(/^a /, 'A ')} has added: “Beautifully wrapped, though.”` : rest.length ? (own.length ? ` The note from ${called(rest[0])} says: ` : ' A note says: ') + '“Not mine. Beautifully wrapped, though.”' : '') + own.map(v => ' ' + v.notMine).join('') });
@@ -115,7 +123,7 @@ function tally(s) {
   const left = all.filter(i => s.where[i.id] !== 'home');
   return { all, home, left };
 }
-const api = { fresh, item, visitor, facts, queue, now, shelf, onShelf, arrivals, truth, openNight, ask, canAsk, give, nothing, next, send, nextNight, letters, finish, tally, NIGHT_COUNT, PATIENCE };
+const api = { fresh, item, visitor, facts, queue, now, shelf, onShelf, arrivals, truth, openNight, ask, canAsk, give, nothing, next, send, nextNight, letters, finish, tally, sill, waitingFor, canSend, NIGHT_COUNT, PATIENCE };
 root.LostLogic = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

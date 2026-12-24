@@ -6,6 +6,7 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const btn = (cls, act, text, arg) => `<button type="button" class="${cls}" data-act="${act}"${arg !== undefined ? ` data-arg="${esc(arg)}"` : ''}>${esc(text)}</button>`;
 const para = t => `<p>${esc(t)}</p>`;
 let s = G.fresh(), open = null, lastHatch = '';
+const still = () => matchMedia('(prefers-reduced-motion:reduce)').matches, glide = () => still() ? 'auto' : 'smooth';
 
 function load(d) {
   let saved = d && d.v ? d : null;
@@ -30,8 +31,12 @@ function clock() {
   const m = 20 * 60 + 10 + (v ? s.turn * 45 : -15);
   return [Math.floor(m / 60), m % 60];
 }
+/* what has just changed hands, and whether they have gone off with it */
+const handed = v => v && s.phase === 'served' && s.said && s.said.how === 'right' ? v.want : null;
+const gone = v => !!v && s.phase === 'served' && !!s.said && (s.said.how === 'taken' || (v.kindNo && s.said.how === 'none'));
 function hatchLabel(v) {
-  if (!v) return 'The hatch, with nobody at it';
+  if (!v || gone(v)) return 'The hatch, with nobody at it';
+  if (handed(v)) return `${who(v)}, with the thing I have just handed over: ${G.item(v.want).name.toLowerCase()}`;
   return v.child ? 'A child looking over the counter in a bobble hat' : v.coat.face ? 'An old woman in glasses and a grey cardigan, bending down to look in through the hatch' : `${who(v)}: a coat, and hands on the counter`;
 }
 
@@ -45,18 +50,20 @@ function talk() {
     return `<h2>${esc(night.day)}</h2>` + night.text.map(para).join('') +
       (s.watchBack ? para(S.RETURNED_WATCH) : '') +
       l.map(m => `<div class="card">${para(m.text).replace('<p>', '<p style="margin:0">')}</div>`).join('') +
-      (s.night === 1 ? `<div class="said"><p><b style="font:400 18px var(--sign)">Notes for the night clerk</b></p><p>People will come to the hatch. Ask them things.</p><p>Everything lost is on the shelves. Pick a thing up, look at it properly, and read its tag.</p><p>When you’re sure, hand it over. If what they want isn’t here, say so.</p></div>` : '') +
       (n.length ? `<p class="note">New on the shelves: ${esc(n.map(i => i.name.toLowerCase()).join('; '))}.</p>` : '') +
       `<div class="acts">${btn('go', 'open', 'Open the hatch')}</div>`;
   }
   if (v) {
     const all = G.canAsk(s, v), asked = all.filter(q => s.asked[q.n]).sort((a, b) => s.asked[a.n] - s.asked[b.n]), left = all.filter(q => !s.asked[q.n]);
-    let h = `<h2>${esc(who(v))}</h2>` + para(v.open) + asked.map(q => `<div class="qa"><b>${esc(q.q)}</b>${q.drawing ? `<div class="sketch">${A.ants()}</div>` : ''}${para(q.a)}</div>`).join('');
+    /* once it is settled the questions clear away, so the picture and what was said are on the screen together */
+    let h = `<h2>${esc(who(v))}</h2>` + (s.phase === 'visit' ? para(v.open) + asked.map(q => `<div class="qa"><b>${esc(q.q)}</b>${q.drawing ? `<div class="sketch">${A.ants()}</div>` : ''}${para(q.a)}</div>`).join('') : '');
     if (s.said) h += `<div class="said" id="said">${s.said.before ? para(s.said.before) + para(s.turn + 1 < G.queue(s.night).length ? 'That was the third thing. It’s late, and there are other people waiting.' : 'That was the third thing, and it’s late.') : ''}${para(s.said.text)}</div>`;
     if (s.phase === 'visit') {
       const more = G.PATIENCE - s.wrongs;
       if (s.wrongs) h += `<p class="note">${esc(`There’s time to try ${num(more)} more ${count(more, 'thing', 'things')}.`)}</p>`;
-      h += `<div class="acts">${left.map(q => btn('ask', 'ask', q.q, q.n)).join('')}</div><div class="acts">${btn('no', 'none', v.noneLabel || 'Say it isn’t here')}</div>`;
+      if (left.length) h += `<div class="acts">${left.map(q => btn('ask', 'ask', q.q, q.n)).join('')}</div>`;
+      if (s.night === 1 && s.turn === 0) h += `<div class="said notes"><h3>Notes for the night clerk</h3>${S.NOTES.map(para).join('')}</div>`;
+      h += `<div class="acts">${btn('ask to-shelves', 'shelves', 'Look on the shelves')}${btn('no', 'none', v.noneLabel || 'Say it isn’t here')}</div>`;
     } else h += `<div class="acts">${btn('go', 'next', s.turn + 1 < G.queue(s.night).length ? 'Next, please' : 'Shut the hatch')}</div>`;
     return h;
   }
@@ -84,18 +91,19 @@ function ending() {
     return `<li>${A.thing(i.id, '')}<div><b>${esc(i.name)}</b><span>${w === 'home' ? esc((post ? 'Sent on to ' : 'Handed to ') + whom(v)) + '.' : w === 'post' ? 'Posted to the wrong person.' : 'On the van to Central.'}${post && post.night === G.NIGHT_COUNT && G.visitor(post.to).reply ? ' ' + esc(G.visitor(post.to).reply) : ''}</span></div></li>`;
   };
   const line = !t.left.length ? (s.ending === 'go' ? 'Every single thing went home. The van went to Central empty.' : 'Every single thing went home but one, and that one rode in the front.') : `${t.home.length ? num(t.home.length)[0].toUpperCase() + num(t.home.length).slice(1) : 'None'} of the ${t.all.length} things went home.`;
-  return `<section class="wide"><div class="frame">${s.ending === 'go' ? A.otherSide(true, 'The hatch seen from the other side: my own hands on the counter, and the open tin') : A.hatch(null, [23, 58], 'The hatch, with nobody at it')}</div><div class="talk"><h2>Wednesday 31 December, late</h2>` +
+  return `<section class="wide"><div class="frame">${s.ending === 'go' ? A.otherSide(true, 'The hatch seen from the other side: my own hands on the counter, and the open tin') : A.hatch(null, [23, 58], 'The hatch, with nobody at it', { sky: 'snow' /* it has turned by midnight, which is why it is quiet enough to hear the square */ })}</div><div class="talk"><h2 tabindex="-1">Wednesday 31 December, late</h2>` +
     f.text.map(para).join('') + (f.card ? `<div class="card A">${esc(f.card)}</div>` : '') + para(f.after) + para(hasBit ? S.FINALE.trumpetYes : S.FINALE.trumpetNo) +
     `<div class="acts" style="margin:0 0 16px">${btn('ask', 'listen', 'Listen to the square')}</div>` + para(S.FINALE.end) +
-    `<h2 style="margin-top:34px">What the book says</h2>${para(line)}<ul class="led">${t.home.map(row).join('')}${t.left.map(row).join('')}</ul><button type="button" class="start" data-act="again">Start the week again</button></div></section>`;
+    `<h2 style="margin-top:34px">What the book says</h2>${para(line)}<ul class="led">${t.home.map(row).join('')}${t.left.map(row).join('')}<li>${A.thing('tin', '')}<div><b>Biscuit tin</b><span>${esc(f.book)}</span></div></li></ul><button type="button" class="start" data-act="again">Start the week again</button></div></section>`;
 }
 
 function shelves() {
   const list = G.shelf(s).slice().sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
   $('shelves').innerHTML = list.map(i => `<button type="button" data-act="look" data-arg="${i.id}" class="${i.arrives === s.night && s.night > 1 && !s.seen[i.id] ? 'new' : ''}" aria-label="${esc(i.name)}">${A.thing(i.id, '')}</button>`).join('');
   fill();
-  $('sill').hidden = !s.gifts.length;
-  $('gifts').innerHTML = s.gifts.map(g => `<figure title="${esc(S.GIFTS[g])}">${A.gift(g, S.GIFTS[g])}</figure>`).join('');
+  const left = G.sill(s);
+  $('sill').hidden = !left.length;
+  $('gifts').innerHTML = left.map(g => `<button type="button" data-act="gift" data-arg="${g}" aria-label="${esc(S.GIFTS[g].name)}">${A.gift(g, '')}</button>`).join('');
 }
 /* carry the wood to the end of the last shelf */
 function fill() {
@@ -111,8 +119,8 @@ function draw() {
   $('desk').hidden = $('store').hidden = end;
   if (end) $('main').insertAdjacentHTML('afterbegin', ending());
   else {
-    const v = G.now(s), c = clock(), k = (v ? v.id : '') + c + (s.where.mitDarn === 'home');
-    if (k !== lastHatch) { $('hatch').innerHTML = A.hatch(v, c, hatchLabel(v), s.where.mitDarn !== 'home').replace('<svg ', '<svg preserveAspectRatio="xMidYMax slice" '); lastHatch = k; }
+    const v = G.now(s), c = clock(), o = { oneMitten: s.where.mitDarn !== 'home', sky: S.NIGHTS[s.night - 1].sky, thing: handed(v), gone: gone(v) }, k = [v ? v.id : '', c, ...Object.values(o)].join();
+    if (k !== lastHatch) { $('hatch').innerHTML = A.hatch(v, c, hatchLabel(v), o).replace('<svg ', `<svg preserveAspectRatio="xMid${v ? 'YMax' : 'YMid'} slice" `); $('desk').classList.toggle('quiet', !v); lastHatch = k; }
     $('talk').innerHTML = talk(); shelves();
   }
   jump();
@@ -129,17 +137,22 @@ function lookAt(id) {
     `<div class="ticket ${i.tag.by}">${esc(i.tag.text)}</div>`;
   if (i.mine && !(v && v.id === 'agnes')) h += `<p class="note" style="margin-top:16px">${esc(s.night === 6 && s.phase === 'closing' ? S.TIN_AFTER : S.TIN_NIGHTS[s.night])}</p>`;
   else {
-    h += '<div class="acts">';
-    if (v && s.phase === 'visit') h += btn('go', 'give', `Hand it to ${who(v).replace(/^A /, 'the ')}`, id);
-    if (!i.mine && s.book.length) h += btn('no', 'post', 'Send it to somebody in the book', id);
-    h += '</div><div id="names"></div>';
+    const does = (v && s.phase === 'visit' ? btn('go', 'give', `Hand it to ${who(v).replace(/^A /, 'the ')}`, id) : '') + (!i.mine && G.canSend(s) ? btn('no', 'post', 'Send it to somebody in the book', id) : '');
+    if (does) h += `<div class="acts hand">${does}</div><div id="names"></div>`;
   }
   $('look-b').innerHTML = h;
   if (!$('look').open) $('look').showModal();
 }
+/* something a visitor left behind */
+function giftAt(g) {
+  const x = S.GIFTS[g]; open = g;
+  $('look-t').textContent = x.name;
+  $('look-b').innerHTML = `<div class="close"><div class="pic">${A.gift(g, x.name)}</div><div>${para(x.look)}</div></div>` + (x.tag ? `<div class="ticket ${x.tag.by}">${esc(x.tag.text)}</div>` : '');
+  $('look').showModal();
+}
 function bookPage() {
   const home = S.ITEMS.filter(i => s.where[i.id] === 'home' && !i.mine);
-  $('book-b').innerHTML = (s.book.length ? `<p>Waiting for something:</p><ul class="led">${s.book.map(b => { const v = G.visitor(b); return `<li>${A.hatch(v, [20, 10], '')}<div><b>${esc(who(v))}</b><span>${esc(v.note)}</span></div></li>`; }).join('')}</ul>` : '<p>Nobody is waiting for anything.</p>') +
+  $('book-b').innerHTML = (s.book.length ? `<p>Waiting for something:</p><ul class="led">${s.book.map(b => { const v = G.visitor(b); return `<li>${A.hatch(v, [20, 10], '', { still: true })}<div><b>${esc(who(v))}</b><span>${esc(v.note)}</span></div></li>`; }).join('')}</ul>` : '<p>Nobody is waiting for anything.</p>') +
     (home.length ? `<p style="margin-top:22px">Gone home:</p><ul class="led">${home.map(i => `<li>${A.thing(i.id, '')}<div><b>${esc(i.name)}</b><span>${esc(who(G.visitor(s.who[i.id])))}</span></div></li>`).join('')}</ul>` : '') +
     `<button type="button" class="start" data-act="ask-again">Start the week again</button>`;
 }
@@ -150,37 +163,57 @@ function settle(focusSaid) {
   const go = $('talk').querySelector('.go');
   $('live').textContent = s.said ? s.said.text : '';
   /* what was said and the button after it both have to be on the screen */
-  const r = el.getBoundingClientRect(), end = (go || el).getBoundingClientRect().bottom + 16, behavior = matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth';
+  const r = el.getBoundingClientRect(), end = (go || el).getBoundingClientRect().bottom + 16, behavior = glide();
   if (r.top < 0) scrollBy({ top: r.top - 16, behavior }); else if (end > innerHeight) scrollBy({ top: Math.min(end - innerHeight, r.top - 8), behavior });
   if (go) go.focus({ preventScroll: true });
 }
-const top = () => { const r = $('desk').getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .5) $('desk').scrollIntoView({ block: 'start' }); $('talk').querySelector('button')?.focus({ preventScroll: true }); };
+const hear = () => { const v = G.now(s); $('live').textContent = v ? `${who(v)}. ${v.open}` : ''; };
+const top = () => { const r = $('desk').getBoundingClientRect(); if (r.top < 0 || r.top > innerHeight * .5 || (r.top > 20 && r.bottom > innerHeight)) $('desk').scrollIntoView({ block: 'start' });
+  /* the button if it can be seen, or else the heading, so the keyboard is never somewhere out of sight */
+  const b = $('talk').querySelector('button'), h = $('talk').querySelector('h2'), on = b && b.getBoundingClientRect().bottom <= innerHeight ? b : h || b;
+  if (on === h) h.tabIndex = -1; on?.focus({ preventScroll: true }); };
 
 const acts = {
-  open() { s = G.openNight(s); draw(); top(); },
+  open() { s = G.openNight(s); draw(); top(); hear(); },
+  shelves() { $('store').scrollIntoView({ block: 'start', behavior: glide() }); $('shelves').querySelector('button')?.focus({ preventScroll: true }); },
+  gift(g) { giftAt(g); },
   ask(n) {
     s = G.ask(s, n); draw();
     /* move to the answer, never on to the button that sends people away */
     const q = [...$('talk').querySelectorAll('.qa')].pop(), no = $('talk').querySelector('.no'); if (!q) return;
     q.tabIndex = -1; q.focus({ preventScroll: true });
     const r = q.getBoundingClientRect(); if (r.bottom > innerHeight || r.top < 0) q.scrollIntoView({ block: 'nearest' });
-    if (no && no.getBoundingClientRect().bottom > innerHeight - 12 && q.getBoundingClientRect().height + 160 < innerHeight) no.scrollIntoView({ block: 'nearest' });
+    /* what comes next is brought up as well, as long as the answer stays on the screen */
+    if (no && no.getBoundingClientRect().bottom > innerHeight - 12 && no.getBoundingClientRect().bottom - q.getBoundingClientRect().top < innerHeight - 24) no.scrollIntoView({ block: 'nearest' });
   },
-  none() { s = G.nothing(s); draw(); settle(true); },
-  next() { s = G.next(s); draw(); top(); },
-  night() { s = G.nextNight(s); draw(); top(); },
+  none() { s = G.nothing(s); draw(); told(); },
+  next() { s = G.next(s); draw(); top(); hear(); },
+  night() { s = G.nextNight(s); lightOut(); draw(); top(); },
   look(id) { lookAt(id); },
-  closer(n) { s.seen[open] = (s.seen[open] || 0) | (1 << +n); save(); lookAt(open); $('look-b').querySelector('button')?.focus(); },
-  give(id) { $('look').close(); s = G.give(s, id); draw(); settle(true); },
-  post(id) { $('names').innerHTML = `<p style="margin:16px 0 0">Send it to:</p><ul class="names">${s.book.map(b => `<li>${btn('ask', 'send', who(G.visitor(b)), b)}</li>`).join('')}</ul>`; $('names').querySelector('button').focus(); $('names').scrollIntoView({ block: 'nearest' }); },
-  send(b) { const id = open; s = G.send(s, id, b); $('look').close(); draw(); $('live').textContent = 'Wrapped, tied and posted.'; toast(`Wrapped, tied and posted to ${whom(G.visitor(b))}.`); },
-  end(how) { s = G.finish(s, how); draw(); scrollTo(0, 0); },
+  closer(n) { s.seen[open] = (s.seen[open] || 0) | (1 << +n); save(); lookAt(open); const p = [...$('look-b').querySelectorAll('.close p')].pop(); p.tabIndex = -1; p.focus({ preventScroll: true }); p.scrollIntoView({ block: 'nearest' }); },
+  give(id) { $('look').close(); s = G.give(s, id); draw(); s.phase === 'served' ? told() : settle(true); },
+  post(id) {
+    $('look-b').querySelector('.hand').remove();
+    $('names').innerHTML = `<p style="margin:16px 0 0">Send it to:</p><ul class="names">${s.book.map(b => { const v = G.visitor(b); return `<li><button type="button" class="ask" data-act="send" data-arg="${b}"><b>${esc(who(v))}</b> <span>${esc(v.note)}</span></button></li>`; }).join('')}</ul>`;
+    $('names').querySelector('button').focus({ preventScroll: true }); $('names').scrollIntoView({ block: 'start', behavior: glide() });
+  },
+  send(b) { const id = open; s = G.send(s, id, b); $('look').close(); draw(); toast(`Wrapped, tied and posted to ${whom(G.visitor(b))}.`); },
+  end(how) { s = G.finish(s, how); draw(); scrollTo(0, 0); document.querySelector('.wide h2').focus({ preventScroll: true }); },
   'ask-again'() { $('book-b').insertAdjacentHTML('beforeend', `<div class="acts">${btn('go', 'again', 'Yes, back to the first night')}${btn('no', 'shut', 'No, carry on')}</div>`); $('book-b').querySelector('.start').remove(); $('book-b').querySelector('.no').focus(); },
-  again() { if (playing) playing(); s = G.fresh(); lastHatch = ''; $('book').close(); draw(); scrollTo(0, 0); },
+  again() { if (playing) playing(); s = G.fresh(); lastHatch = ''; $('book').close(); draw(); scrollTo(0, 0); $('talk').querySelector('button').focus({ preventScroll: true }); },
   shut() { $('book').close(); },
   listen() { square(s.where.mouthpiece === 'home'); }
 };
-function toast(t) { const p = document.createElement('p'); p.className = 'note'; p.textContent = t; $('talk').append(p); const r = p.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) p.scrollIntoView({ block: 'center' }); }
+/* it is settled: back up to the hatch, to see it */
+function told() { top(); $('live').textContent = s.said ? s.said.text : ''; }
+/* the switch goes, and it is the next evening */
+let dark;
+function lightOut() {
+  if (still()) return;
+  const d = $('dark'); d.textContent = S.NIGHTS[s.night - 1].day; d.className = ''; void d.offsetWidth; d.className = 'out';
+  clearTimeout(dark); dark = setTimeout(() => { d.className = ''; }, 1700);
+}
+function toast(t) { const p = document.createElement('p'); p.className = 'note toast'; p.tabIndex = -1; p.textContent = t; $('talk').append(p); const r = p.getBoundingClientRect(); if (r.top < 0 || r.bottom > innerHeight) p.scrollIntoView({ block: 'center' }); }
 /* a key held down counts once */
 document.addEventListener('keydown', e => { if (e.repeat && (e.key === 'Enter' || e.key === ' ') && e.target.closest('button')) e.preventDefault(); });
 document.addEventListener('click', e => {
@@ -189,16 +222,16 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-close]')) return e.target.closest('dialog').close();
   if (e.target.tagName === 'DIALOG') { const r = e.target.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) e.target.close(); }
 });
-$('look').addEventListener('close', () => { const id = open; if (s.phase !== 'end') { shelves(); $('shelves').querySelector(`[data-arg="${id}"]`)?.focus({ preventScroll: true }); } });
+$('look').addEventListener('close', () => { const id = open; if (s.phase !== 'end') { shelves(); ($('store').querySelector(`[data-arg="${id}"]`) || document.querySelector('.toast') || $('talk').querySelector('button'))?.focus({ preventScroll: true }); } });
 $('b-times').addEventListener('click', () => $('times').showModal());
 $('b-book').addEventListener('click', () => { bookPage(); $('book').showModal(); });
 
-/* on a narrow screen: one button that goes to the shelves and back */
+/* on a narrow screen: once the shelves fill it, one button that goes back up to the hatch */
 let atShelves = false;
-function jump() { const j = $('jump'); j.hidden = s.phase === 'end' || s.phase === 'intro'; j.textContent = atShelves ? 'Back to the hatch' : 'Shelves'; }
-$('jump').addEventListener('click', () => (atShelves ? $('talk') : $('store')).scrollIntoView({ block: 'start', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' }));
-const seenShelves = new IntersectionObserver(es => { atShelves = es[0].isIntersecting; jump(); }, { rootMargin: '-45% 0px -45% 0px' });
-seenShelves.observe($('store'));
+function jump() { $('jump').hidden = !atShelves || s.phase === 'end'; }
+$('jump').addEventListener('click', () => { $(s.phase === 'visit' ? 'talk' : 'desk').scrollIntoView({ block: 'start', behavior: glide() }); $('talk').querySelector('button')?.focus({ preventScroll: true }); });
+const seenDesk = new IntersectionObserver(es => { atShelves = !es[es.length - 1].isIntersecting; jump(); }, { rootMargin: '-45% 0px 0px 0px' });
+seenDesk.observe($('desk'));
 const wide = new ResizeObserver(() => { if (s.phase !== 'end') fill(); });
 wide.observe($('main'));
 
