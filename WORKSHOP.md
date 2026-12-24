@@ -66,6 +66,7 @@ See the table in `README.md`. Artifact slugs are below.
 | grain | e429ed8a-0efb-48fb-9156-eefb058f75fd |
 | sunlight | 877a682d-7c30-4fd1-ba85-1dc7a9cb7b70 |
 | lamp-boat | d0c5ca4a-5ff4-492e-b60a-9fa6d98cab1a |
+| only-stone | ee8aa87a-1ba8-4724-b8e0-a5f795527637 |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -115,3 +116,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 24: Sunlight finished. Light is traced one colour at a time through real glass, water and diamond (measured constants); the rainbow in a drop, white light put together again and the bright curve in a bowl mirror all come out by themselves. 18 puzzles, each with an answer the test proves, a free table with six things to see, and an ending in daylight (284 checks). Works without a graphics card. Unproven: real phones, real graphics cards, the sound by ear.
 - Dec 24: three-shadows mended after a stranger's review. A word now reads left, right, floor; "Walk round" shows it letter by letter; puzzles can be played on a phone held sideways (38 checks).
 - Dec 24: the lamp boat landed. Ten evenings and free ones after that, real wind on the sail, a sea printed like a woodblock (1,679 checks).
+- Dec 24: Only stone finished: ten bridges of loose stone, 704 checks, tested with mouse, touch and keys. Next: a stranger's review.
