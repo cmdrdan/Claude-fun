@@ -64,6 +64,7 @@ See the table in `README.md`. Artifact slugs are below.
 | snow | 02d55c3b-9ef3-4586-9e02-287c752155ba |
 | wind-tunnel | 7cedd891-0007-4940-9f3b-1174f96f8739 |
 | grain | e429ed8a-0efb-48fb-9156-eefb058f75fd |
+| sunlight | 877a682d-7c30-4fd1-ba85-1dc7a9cb7b70 |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -78,7 +79,6 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 
 ## Ideas not started
 
-- Optical bench: lenses, mirrors and prisms with true light rays and colours, then puzzles.
 - Marble machine: build a run from parts, with honest physics.
 - Deep time: one long walk through the age of the Earth, to scale.
 
@@ -111,3 +111,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 24: The Grain finished: a yard, a sealed workshop, four ways in, three endings, five practices with rules of their own. Reviewed twice by sub agents and mended (39 points). All four ways were played through by script with only what a player earns. Unproven: real phones, real graphics cards, the sound by ear, a real person playing it through.
 - Dec 24: lost-property reviewed by a second sub agent and mended (10 points): the hatch now shows each person with the thing you have handed over, people who got their things back write the next day, the windowsill can be looked at, a phone held sideways has picture and words side by side, and snow, sleet or rain agree with the words (141 more checks).
 - Dec 24: hut reviewed by a second sub agent and mended: night 5 can no longer trap you, the keys are wide enough for a finger on a phone and stay in sight on a phone held sideways, the stitches between columns can really be counted, and night 9 is a quarter shorter.
+- Dec 24: Sunlight finished. Light is traced one colour at a time through real glass, water and diamond (measured constants); the rainbow in a drop, white light put together again and the bright curve in a bowl mirror all come out by themselves. 18 puzzles, each with an answer the test proves, a free table with six things to see, and an ending in daylight (284 checks). Works without a graphics card. Unproven: real phones, real graphics cards, the sound by ear.

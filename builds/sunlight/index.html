@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sunlight through glass</title>
+<meta name="claude:search" content="A dark room, one crack of sunlight, and a drawer of mirrors, lenses and prisms. In eighteen puzzles you bend the light to flowers that open only for their own colour, from a first mirror to a rainbow made in one drop of water. The light is worked out from the measured constants of real glass, water and diamond. A free table has every piece and six things worth seeing.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Averia+Sans+Libre:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="room">
+  <section id="shutter" aria-label="Shutters">
+    <div id="head"><h1>Sunlight</h1><p id="where"></p></div>
+    <div id="words"><h2 id="name"></h2><p id="say"></p></div>
+    <div id="acts"></div>
+    <div id="ways"><button id="b-list">Puzzles</button><button id="b-free">Free table</button><button id="b-sound" aria-pressed="true">Sound</button></div>
+  </section>
+  <section id="table" aria-label="Table">
+    <canvas id="light" aria-hidden="true"></canvas>
+    <canvas id="top" aria-hidden="true"></canvas>
+    <div id="spots"></div>
+    <div id="tags"></div>
+  </section>
+  <section id="drawer" aria-label="Drawer"><div id="things"></div><button id="back" hidden>Put it back</button></section>
+</main>
+<dialog id="list" aria-labelledby="list-t"><div class="bar"><h2 id="list-t">All puzzles</h2><button data-close>Close</button></div><ol id="beds"></ol></dialog>
+<p id="live" class="unseen" aria-live="polite"></p>
+<script src="light.js"></script>
+<script src="puzzles.js"></script>
+<script src="sights.js"></script>
+<script src="paint.js"></script>
+<script src="table.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
