@@ -2,14 +2,16 @@
 (function (root) {
   'use strict';
   const $ = App.$, S = Solid, N = Glyphs.size, SIDES = ['front', 'side', 'above'], Q = () => Stage.Q;
+  // The walls are read left, right, floor, so a word goes to the side, the front and then above.
+  const READ = S.READ, FIRST = READ[0], after = i => READ[(READ.indexOf(i) + 1) % 3], back = i => READ[(READ.indexOf(i) + 2) % 3], spread = list => SIDES.map((n, i) => list[READ.indexOf(i)]);
   const SIZE = [N, N, N], ROOM = { low: [-13, -13, -13], high: [7, 7, 7] };
   const LETTERS = Object.keys(Glyphs.medium).filter(k => /[A-Z]/.test(k)), NUMBERS = Object.keys(Glyphs.medium).filter(k => /[0-9]/.test(k)), PICTURES = Object.keys(Glyphs.pictures);
   const WORDS = 'ABC ACE ADO AGO ARC BAG BED BEE BIG BOB BOO BUD BUG COB COD COG CUB CUE CUP DAB DOE DOG DUB DUE DUO EGG EGO FAB FOB FOG GAB GEM GOB GUM HOB HUG HUB ICE JOB JUG LAB LOB LOG LUG MOB MUD MUG NUB OAR OLD ORB OWL PEA PUB ROB RUB RUG SEA SEE SOB SUB SUE TAB TUB TUG USE VOW WEB WOK WOO ZOO OAK BOX SUN ELM ASH CAR EAR FOX HEN INK OWE BOA'.split(' ');
   const SPEED = { full: 1, quick: 1.9 };
 
-  let slots, chosen = 0, tray = 'letters', want = [], result = null, whole = null, joined = null, slim = null, lightOn = false, size = 50, before = null;
+  let slots, chosen = FIRST, tray = 'letters', want = [], result = null, whole = null, joined = null, slim = null, lightOn = false, size = 50, before = null;
   let shown = null, shownSolid = null, chunks = [], show = null, whittler = null, crumbs = [], pencil = 0, heat = 0, beam = 0, beamGoal = 0, beamSpot = null;
-  let pose = [0, 0, 0, 1], spin = [0, 0], settle = null, home = true, entered = false, lastBlock = null;
+  let pose = [0, 0, 0, 1], spin = [0, 0], settle = null, home = true, entered = false, walk = null, news = '';
 
   // --- the letters --------------------------------------------------------
   const plain = key => ({ key, weight: 'medium', quarters: 0, mirror: false, drawn: null });
@@ -28,16 +30,18 @@
   function load() {
     const s = App.store.get('slots', null);
     if (Array.isArray(s) && s.length === 3 && s.every(o => o && (typeof o.drawn === 'string' && /^([#.]{10}\/){9}[#.]{10}$/.test(o.drawn) || Glyphs.medium[o.key] || Glyphs.pictures[o.key]))) return s.map(o => ({ key: String(o.key), weight: o.weight === 'thick' ? 'thick' : 'medium', quarters: o.quarters & 3, mirror: !!o.mirror, drawn: o.drawn || null }));
-    return ['A', 'B', 'C'].map(plain);
+    return spread(['A', 'B', 'C']).map(plain);
   }
 
   // --- working it out ------------------------------------------------------
   function changed(how) {
     want = slots.map(shapeOf); result = S.check(want[0], want[1], want[2]); whole = S.carve(want[0], want[1], want[2]);
     joined = S.onePiece(whole); slim = null; whittler = null; crumbs = []; lightOn = false; beamGoal = 0; beamSpot = null;
-    save(); marks(); drawTiles(); drawTools(); verdict(); weight(); lineUp(true);
+    const held = $('verdict').contains(document.activeElement);
+    walk = null; save(); marks(); drawTiles(); drawTools(); verdict(); weight(); lineUp(true);
+    if (held) ($('verdict').querySelector('button') || $('stage')).focus({ preventScroll: true });
     if (how === 'still') { show = null; clearChunks(); put(whole); pencil = 0; heat = 1; caption(''); }
-    else carveAgain(how === 'full' ? 'full' : 'quick');
+    else { App.lookFrom('corner'); carveAgain(how === 'full' ? 'full' : 'quick'); }
     App.request();
   }
   function marks() {
@@ -48,21 +52,21 @@
 
   // --- the carving, as a little film ---------------------------------------
   function carveAgain(pace) {
-    clearChunks(); crumbs = []; whittler = null; setLight(false);
-    const c = S.cuts(want[0], want[1], want[2]);
-    if (App.calm) { show = null; put(whole); pencil = 0; heat = 1; caption(''); return; }
+    clearChunks(); crumbs = []; whittler = null; walk = null; setLight(false);
+    const c = S.cuts(want[0], want[1], want[2], READ);
+    if (App.calm) { show = null; put(whole); pencil = 0; heat = 1; greet(pace === 'full'); return; }
     const full = new Uint8Array(N * N * N).fill(1); put(full); pencil = 1; heat = 0;
     show = { t: 0, rate: SPEED[pace], cuts: c, next: 0, said: pace === 'full' }; lineUp(true);
-    if (show.said) caption('One block, and a letter pencilled on three sides.');
+    caption(show.said ? 'One block, and a letter pencilled on three sides.' : ' ');
     App.request();
   }
   const LEAD = 0.95, EACH = 1.45, WAY = [[0, 0, 1], [1, 0, 0], [0, -1, 0]];
-  const LIGHTS = ['Light from the front', 'Light from the side', 'Light from above'];
+  const FROM = ['from the front', 'from the side', 'from above'];
   function film(dt) {
     show.t += dt * show.rate;
     while (show.next < 3 && show.t >= LEAD + show.next * EACH) {
-      const k = show.next++, cut = show.cuts[k]; put(cut.after); if (cut.chunks.length) Sound.cut(k);
-      if (show.said) caption(LIGHTS[k] + ': everything outside the ' + called(k) + ' falls away.');
+      const n = show.next++, cut = show.cuts[n], k = SIDES.indexOf(cut.name); put(cut.after); if (cut.chunks.length) Sound.cut(n);
+      if (show.said) caption('Light ' + FROM[k] + ': everything outside the ' + called(k) + ' falls away.');
       cut.chunks.sort((a, b) => S.count(b) - S.count(a)).forEach((cells, j) => {
         let m = [0, 0, 0], n = 0; for (let i = 0; i < cells.length; i++) if (cells[i]) { m[0] += i % N; m[1] += Math.floor(i / N) % N; m[2] += Math.floor(i / N / N); n++; }
         m = m.map(v => v / n + 0.5 - N / 2);
@@ -72,9 +76,10 @@
     }
     if (show.t > LEAD + 3 * EACH - 0.35) {
       pencil = Math.max(0, pencil - dt * 2.5); heat = Math.min(1, heat + dt * 2.5);
-      if (pencil === 0 && heat === 1 && !chunks.length) { const said = show.said; show = null; if (said) caption(result.possible ? 'What is left throws all three. Drag the block to turn it.' : 'This is the most any block can do.', 5000); else caption(''); }
+      if (pencil === 0 && heat === 1 && !chunks.length) { const said = show.said; show = null; greet(said); }
     }
   }
+  function greet(first) { caption(first && result.possible ? 'What is left throws all three. Drag it to turn it, or ' + (typing.matches ? 'type' : 'tap') + ' three letters of your own.' : ''); }
   function flyChunks(dt) {
     const rate = show ? show.rate : 1;
     for (let i = chunks.length - 1; i >= 0; i--) {
@@ -88,7 +93,7 @@
   const crumbShape = {}; let crumbSolid = null;
   function setLight(v) { lightOn = v; $('full').setAttribute('aria-pressed', String(!v)); $('light').setAttribute('aria-pressed', String(v)); weight(); }
   function makeLight() {
-    if (!joined) return; if (show) { show = null; clearChunks(); pencil = 0; heat = 1; caption(''); }
+    if (!joined) return; endWalk(); if (show) { show = null; clearChunks(); pencil = 0; heat = 1; caption(''); }
     if (slim) { peel(); return; }
     setLight(true); whittler = search(); App.request();
   }
@@ -125,11 +130,24 @@
   function nearestSquare() { let best = null, d = -1; for (const s of allSquare()) { const k = Math.abs(Q().dot(s, pose)); if (k > d) { d = k; best = s; } } return { pose: best, angle: 2 * Math.acos(Math.min(1, d)) }; }
   function lineUp(quiet) { spin = [0, 0]; if (home) return; settle = { to: [0, 0, 0, 1], loud: !quiet }; App.request(); }
   function turnBy(dx, dy, cam) { const q = Q(); pose = q.unit(q.mul(q.mul(q.axis(cam.up, dx * 0.0085), q.axis(cam.right, dy * 0.0085)), pose)); home = false; settle = null; showHome(); }
-  function showHome() { $('lineup').hidden = home; }
+  function showHome() { stageButtons(); }
+
+  // --- a walk round the block -------------------------------------------------
+  // Look along each light in turn, so that the one block spells the word.
+  const STAY = 2.3;
+  function startWalk() { lineUp(true); walk = { step: -1, left: 0 }; App.request(); }
+  function endWalk() { if (!walk) return; walk = null; caption(''); }
+  function stroll(dt) {
+    walk.left -= dt; if (walk.left > 0) return;
+    const i = READ[++walk.step]; walk.left = STAY;
+    if (i === undefined) { walk = null; App.lookFrom('corner', false, true); caption('One block, three shadows.', 4000); return; }
+    App.lookFrom(SIDES[i], false, true); caption(FROM[i][0].toUpperCase() + FROM[i].slice(1) + ': ' + (slots[i].drawn ? 'your drawing' : slots[i].key) + '.'); Sound.place(walk.step);
+  }
 
   function update(dt) {
     let busy = false;
     if (show) { film(dt); busy = true; }
+    if (walk) { stroll(dt); busy = true; }
     if (chunks.length) { flyChunks(dt); busy = true; }
     if (whittler) {
       whittler.step(Math.max(10, Math.min(60, dt * 600))); $('weight').textContent = `Looking for wood it can lose. ${whittler.size} cells so far.`;
@@ -172,44 +190,56 @@
 
   // --- words on the page ----------------------------------------------------
   let captionTimer = 0;
-  function caption(text, ms) { clearTimeout(captionTimer); if (!text) return rest(); $('say').textContent = text; $('to-verdict').hidden = true; if (ms) captionTimer = setTimeout(rest, ms); }
+  function caption(text, ms) { clearTimeout(captionTimer); if (!text) return rest(); $('say').textContent = text.trim(); stageButtons(); if (ms) captionTimer = setTimeout(rest, ms); }
   // What the stage says when nothing is happening: silence if it works, the bad news if not.
-  function rest() { const bad = result && !result.possible; $('say').textContent = bad ? 'No block can do this. ' + plural(result.total, 'spot stays', 'spots stay') + ' lit.' : ''; $('to-verdict').hidden = !bad; }
+  function rest() { const bad = result && !result.possible; $('say').textContent = blank() ? 'One shadow is empty.' : bad ? 'No block can do this. ' + plural(result.total, 'spot stays', 'spots stay') + ' lit.' : news; stageButtons(); }
+  const blank = () => want.some(w => !S.count(w));
+  const typing = window.matchMedia ? window.matchMedia('(hover: hover) and (pointer: fine)') : { matches: true };
+  // One corner of the stage, one useful button: line up a turned block, mend an impossible one, or walk round a good one.
+  function stageButtons() {
+    const calm = !show && !walk && result && !blank(), bad = calm && home && !result.possible, held = document.activeElement;
+    $('lineup').hidden = home || !!walk; $('mend').hidden = !bad; $('to-verdict').hidden = !bad; $('walk').hidden = !(calm && home && result.possible);
+    // A button that goes away hands the keyboard to the stage, where Escape and the arrows work.
+    if (held && held.hidden && held.parentNode === $('view')) $('stage').focus({ preventScroll: true });
+  }
   function weight() {
     if (!whole) return; const all = S.count(whole), el = $('weight'), gram = n => { const g = n * 0.72; return g < 10 ? g.toFixed(1) : String(Math.round(g)); };
     $('light').disabled = !joined || !all;
+    const left = `The block began as 1,000 small cells, and ${all} ${all === 1 ? 'is' : 'are'} left.`;
     if (!all) { el.textContent = 'Nothing is left of the block.'; return; }
     const parts = S.pieces(whole).sizes.length, apart = parts > 1 ? ` It comes apart into ${parts} pieces.` : '';
-    if (!joined) { el.textContent = `${all} of 1,000 cells are left.${apart} No single piece can throw all these shadows, so there is no lightest one-piece block to show.`; return; }
+    if (!joined) { el.textContent = `${left}${apart} No single piece can throw all these shadows, so there is no lightest one-piece block to show.`; return; }
     if (lightOn && slim) {
       const n = S.count(slim), f = S.shadows(whole), low = S.floorFor(f.front, f.side, f.above).best;
       el.textContent = `${n} cells instead of ${all}, in one piece, with the same shadows. In beech, 10 cm tall, that is about ${gram(n)} g instead of ${gram(all)} g. It is the lightest found, and no one-piece block could use fewer than ${low}.`;
-    } else el.textContent = `${all} of 1,000 cells are left.${apart} In beech, 10 cm tall, that is about ${gram(all)} g. Lightest takes away every cell it can and keeps the shadows.`;
+    } else el.textContent = `${left}${apart} In beech, 10 cm tall, that is about ${gram(all)} g. Lightest takes away every cell it can and keeps the shadows.`;
   }
   const plural = (n, a, b) => n + ' ' + (n === 1 ? a : b);
   const shadowName = n => n === 'above' ? 'shadow from above' : n + ' shadow';
   function verdict() {
-    const v = $('verdict'); v.innerHTML = '';
+    const v = $('verdict'); v.innerHTML = ''; mend = null;
     const p = document.createElement('p'), b = document.createElement('b'); p.appendChild(b); v.appendChild(p);
-    if (want.some(w => !S.count(w))) { b.textContent = 'One shadow is empty'; p.className = 'bad'; p.appendChild(document.createTextNode('Draw something in it first.')); return; }
+    if (blank()) { b.textContent = 'One shadow is empty'; p.className = 'bad'; p.appendChild(document.createTextNode('Draw something in it first.')); return; }
     if (result.possible) {
       b.textContent = 'It works'; p.appendChild(document.createTextNode(joined ? 'One block throws all three, with no gaps.' : 'All three shadows come out whole, though the wood is in loose pieces.'));
-      if (before) { const u = button('Put it back as it was', () => { slots = before; before = null; changed('quick'); }); const d = document.createElement('div'); d.className = 'fixes'; d.appendChild(u); v.appendChild(d); }
+      if (before) { const u = button('Put it back as it was', () => { slots = before; before = null; news = ''; changed('quick'); }); const d = document.createElement('div'); d.className = 'fixes'; d.appendChild(u); v.appendChild(d); }
       return;
     }
     p.className = 'bad'; b.textContent = 'No block can do this';
-    const where = join(SIDES.filter(n => result.counts[n]).map((n, i) => (i ? result.counts[n] : plural(result.counts[n], 'spot', 'spots')) + ' in the ' + shadowName(n)));
+    const where = join(READ.map(i => SIDES[i]).filter(n => result.counts[n]).map((n, i) => (i ? result.counts[n] : plural(result.counts[n], 'spot', 'spots')) + ' in the ' + shadowName(n)));
     p.appendChild(document.createTextNode(where + (result.total === 1 ? ' stays' : ' stay') + ' lit however you carve. ' + (result.total === 1 ? 'It is' : 'They are') + ' striped red.'));
     const h = document.createElement('p'); h.textContent = 'These changes make it work:'; v.appendChild(h);
     const g = document.createElement('div'); g.className = 'fixes'; v.appendChild(g);
-    for (const x of S.fixes(slots.map(s => Object.assign(sources(s), { weight: s.drawn || Glyphs.pictures[s.key] ? 'medium' : s.weight, quarters: s.quarters, mirror: s.mirror })), 3)) g.appendChild(button(fixText(x), () => { const old = slots; apply(x); before = old; changed('quick'); }));
+    const fix = (text, told, how) => { const b = button(text, () => { const old = slots; how(); before = old; news = 'It works now: ' + told + '.'; changed('quick'); }); g.appendChild(b); mend = mend || b; };
+    for (const x of S.fixes(slots.map(s => Object.assign(sources(s), { weight: s.drawn || Glyphs.pictures[s.key] ? 'medium' : s.weight, quarters: s.quarters, mirror: s.mirror })), 3)) fix(fixText(x), fixTold(x), () => apply(x));
     const add = S.addSpots(want[0], want[1], want[2]);
-    g.appendChild(button('Fill in ' + plural(add.added.length, 'spot', 'spots'), () => { const old = slots; slots = slots.map((s, i) => add.added.some(a => a.name === SIDES[i]) ? { key: s.key, weight: 'medium', quarters: 0, mirror: false, drawn: S.format(add[SIDES[i]]) } : s); before = old; changed('quick'); }));
+    fix('Fill in ' + plural(add.added.length, 'spot', 'spots'), plural(add.added.length, 'spot is', 'spots are') + ' filled in', () => { slots = slots.map((s, i) => add.added.some(a => a.name === SIDES[i]) ? { key: s.key, weight: 'medium', quarters: 0, mirror: false, drawn: S.format(add[SIDES[i]]) } : s); });
     const f = document.createElement('div'); f.className = 'fixes';
-    f.appendChild(button('Show me why', e => { beamGoal = beamGoal ? 0 : 1; if (beamGoal) pointAt(null); e.currentTarget.setAttribute('aria-pressed', String(!!beamGoal)); whyLine(); App.lookFrom('corner'); lineUp(true); App.request(); const w = $('why-line'); if (beamGoal && w.scrollIntoView) w.scrollIntoView({ block: 'nearest', behavior: App.calm ? 'auto' : 'smooth' }); }));
+    f.appendChild(button('Show me why', e => { beamGoal = beamGoal ? 0 : 1; if (beamGoal) pointAt(null); e.currentTarget.setAttribute('aria-pressed', String(!!beamGoal)); whyLine(); endWalk(); App.lookFrom('corner'); lineUp(true); App.request(); const w = $('why-line'); if (beamGoal && w.scrollIntoView) w.scrollIntoView({ block: 'nearest', behavior: App.calm ? 'auto' : 'smooth' }); }));
     v.appendChild(f);
     const why = document.createElement('p'); why.id = 'why-line'; why.hidden = true; why.className = 'dim'; v.appendChild(why);
   }
+  let mend = null; // the first change offered, also on the stage
   function button(text, fn) { const b = document.createElement('button'); b.type = 'button'; b.textContent = text; b.addEventListener('click', fn); return b; }
   function join(list) { return list.length < 3 ? list.join(' and ') : list.slice(0, -1).join(', ') + ' and ' + list[list.length - 1]; }
   function fixText(x) {
@@ -219,27 +249,36 @@
       const n = 'the ' + called(q.slot), by = q.by === 2 ? 'turn ' + n + ' upside down' : q.by === 1 ? 'turn ' + n + ' a quarter right' : 'turn ' + n + ' a quarter left';
       say.push(q.kind === 'turn' ? by : q.kind === 'mirror' ? 'mirror ' + n : 'mirror ' + n + ' and turn it' + (q.by === 2 ? ' upside down' : ' a quarter'));
     }
-    if (trade) return 'Trade places: ' + trade.order.map((k, i) => (slots[k].drawn ? 'drawing' : slots[k].key) + [' in front', ' at the side', ' above'][i]).join(', ') + (say.length ? '. Then ' + join(say) : '');
+    if (trade) return 'Trade places: ' + READ.map(i => { const s = slots[trade.order[i]]; return (s.drawn ? 'drawing' : s.key) + [' in front', ' at the side', ' above'][i]; }).join(', ') + (say.length ? '. Then ' + join(say) : '');
     const s = join(say); return s[0].toUpperCase() + s.slice(1);
   }
+  // The same change, told once it is done.
+  function fixTold(x) {
+    const thick = x.moves.filter(q => q.kind === 'thickness'), say = [];
+    if (x.moves.some(q => q.kind === 'order')) say.push('the shadows traded places');
+    for (const w of ['thick', 'medium']) { const t = thick.filter(q => q.weight === w); if (t.length) say.push((t.length === 3 ? 'all three' : join(t.map(q => 'the ' + called(q.slot)))) + (t.length > 1 ? ' are ' : ' is ') + w); }
+    for (const q of x.moves) if (q.kind === 'turn' || q.kind === 'mirror' || q.kind === 'both') say.push('the ' + called(q.slot) + ' is ' + (q.kind === 'turn' ? 'turned' : q.kind === 'mirror' ? 'mirrored' : 'mirrored and turned'));
+    return join(say);
+  }
   function apply(x) {
-    slots = x.order.map((k, i) => Object.assign({}, slots[k], { weight: x.picks[i].weight, quarters: x.picks[i].quarters, mirror: x.picks[i].mirror }));
+    slots = x.order.map((k, i) => Object.assign({}, slots[k], { weight: x.picks[i].weight, quarters: x.picks[i].quarters, mirror: x.picks[i].mirror, mended: x.picks[i].weight !== slots[k].weight }));
   }
   function pointAt(at) {
-    if (!at) for (const n of SIDES) { const i = result.missing[n].indexOf(1); if (i >= 0) { at = { which: n, spot: i }; break; } }
+    if (!at) for (const n of READ.map(i => SIDES[i])) { const i = result.missing[n].indexOf(1); if (i >= 0) { at = { which: n, spot: i }; break; } }
     beamSpot = at; marks(); App.request();
   }
   function whyLine() {
     const el = $('why-line'); if (!el) return; el.hidden = !beamGoal; if (!beamGoal || !beamSpot) return;
-    const others = SIDES.filter(n => n !== beamSpot.which), l = S.line(beamSpot.which, beamSpot.spot, want[0], want[1], want[2]);
-    const a = l.filter(c => c.cut & 1).length, b = l.filter(c => c.cut & 2).length, both = l.filter(c => c.cut === 3).length, nm = n => called(SIDES.indexOf(n));
+    const others = READ.map(i => SIDES[i]).filter(n => n !== beamSpot.which), l = S.line(beamSpot.which, beamSpot.spot, want[0], want[1], want[2]);
+    const bit = n => SIDES.filter(s => s !== beamSpot.which).indexOf(n) + 1, a = l.filter(c => c.cut & bit(others[0])).length, b = l.filter(c => c.cut & bit(others[1])).length, both = l.filter(c => c.cut === 3).length, nm = n => called(SIDES.indexOf(n));
     el.textContent = `Follow one red spot back along its light. Ten cells of the block lie on that line, and any one of them would do. The ${nm(others[0])} cuts away ${a} of them and the ${nm(others[1])} cuts away ${b}, so all ten are gone${both ? ` (${both} of them twice over)` : ''}. Tap another red spot in the small picture to check it.`;
   }
 
   // --- the panel --------------------------------------------------------------
   function drawTiles() {
     const box = $('tiles');
-    if (!box.children.length) SIDES.forEach((n, i) => {
+    if (!box.children.length) READ.forEach(i => {
+      const n = SIDES[i];
       const b = document.createElement('button'); b.type = 'button'; b.className = 'tile'; b.appendChild(App.newSVG()); const s = document.createElement('span'); s.textContent = ['Front', 'Side', 'Above'][i]; b.appendChild(s);
       b.addEventListener('click', e => {
         const hit = e.target.closest('svg'), was = chosen; chosen = i;
@@ -249,7 +288,7 @@
       box.appendChild(b);
     });
     SIDES.forEach((n, i) => {
-      const b = box.children[i]; b.setAttribute('aria-pressed', String(i === chosen)); b.setAttribute('aria-label', ['Front', 'Side', 'Above'][i] + ' shadow: ' + (slots[i].drawn ? 'your drawing' : slots[i].key));
+      const b = box.children[READ.indexOf(i)]; b.setAttribute('aria-pressed', String(i === chosen)); b.setAttribute('aria-label', ['Front', 'Side', 'Above'][i] + ' shadow: ' + (slots[i].drawn ? 'your drawing' : slots[i].key));
       App.picture(b.firstChild, N, N, k => want[i][k] ? (result.missing[n][k] ? 's-miss' : 's-dark') : null);
     });
   }
@@ -257,28 +296,28 @@
     const el = $('slot-tools'), s = slots[chosen]; el.innerHTML = '';
     if (!s.drawn && !Glyphs.pictures[s.key]) {
       const pair = document.createElement('div'); pair.className = 'pair'; pair.setAttribute('role', 'group'); pair.setAttribute('aria-label', 'Thickness');
-      for (const w of ['medium', 'thick']) { const b = button(w[0].toUpperCase() + w.slice(1), () => { edit({ weight: w }); }); b.setAttribute('aria-pressed', String(s.weight === w)); pair.appendChild(b); }
+      for (const w of ['medium', 'thick']) { const b = button(w[0].toUpperCase() + w.slice(1), () => { edit({ weight: w, mended: false }); }); b.setAttribute('aria-pressed', String(s.weight === w)); pair.appendChild(b); }
       el.appendChild(pair);
     }
     el.appendChild(button('Turn', () => edit(s.drawn ? { drawn: S.format(S.turn(S.parse(s.drawn), 1, false)) } : { quarters: (s.quarters + 1) % 4 })));
     el.appendChild(button('Mirror', () => edit(s.drawn ? { drawn: S.format(S.turn(S.parse(s.drawn), 0, true)) } : { mirror: !s.mirror, quarters: (4 - s.quarters) % 4 })));
   }
-  function edit(o, how) { before = null; slots = slots.slice(); slots[chosen] = Object.assign({}, slots[chosen], o); changed(how || 'quick'); if (tray === 'draw') drawTray(); else pressKeys(); }
-  function choose(key, step) {
-    before = null; slots = slots.slice(); const old = slots[chosen]; slots[chosen] = Object.assign(plain(key), { weight: Glyphs.pictures[key] ? 'medium' : old.weight });
-    if (step) chosen = (chosen + 1) % 3;
+  function edit(o, how) { before = null; news = ''; slots = slots.slice(); slots[chosen] = Object.assign({}, slots[chosen], o); changed(how || 'quick'); if (tray === 'draw') drawTray(); else pressKeys(); }
+  function choose(key) {
+    before = null; news = ''; slots = slots.slice(); const old = slots[chosen]; slots[chosen] = Object.assign(plain(key), { weight: Glyphs.pictures[key] || old.mended ? 'medium' : old.weight }); // a thickness the page chose goes with the letter it was for
+    chosen = after(chosen);
     changed('quick'); pressKeys();
   }
   function pressKeys() { document.querySelectorAll('#tray .keys button').forEach(b => b.setAttribute('aria-pressed', String(!slots[chosen].drawn && b.dataset.key === slots[chosen].key))); }
   function drawTray() {
     document.querySelectorAll('#tray-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tray === tray)));
-    const el = $('tray'); el.innerHTML = '';
+    const el = $('tray'); el.innerHTML = ''; el.className = '';
     if (tray === 'draw') { board(el); return; }
     const grid = document.createElement('div'); grid.className = 'keys';
     for (const k of tray === 'letters' ? LETTERS : tray === 'numbers' ? NUMBERS : PICTURES) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.key = k;
       if (tray === 'pictures') { const s = App.newSVG(), g = S.parse(Glyphs.pictures[k]); App.picture(s, N, N, i => g[i] ? 's-dark' : null); b.appendChild(s); b.setAttribute('aria-label', k); b.title = k; } else b.textContent = k;
-      b.addEventListener('click', () => choose(k, tray !== 'pictures')); grid.appendChild(b);
+      b.addEventListener('click', () => choose(k)); grid.appendChild(b);
     }
     if (tray === 'letters') { const b = document.createElement('button'); b.type = 'button'; b.className = 'any'; b.textContent = 'Surprise me'; b.addEventListener('click', surprise); grid.appendChild(b); }
     el.appendChild(grid); pressKeys();
@@ -288,7 +327,7 @@
     const cells = want[chosen].slice(), rects = []; let ink = 1, at = -1, cur = -1;
     for (let i = 0; i < N * N; i++) { const r = document.createElementNS(svg.namespaceURI, 'rect'); r.setAttribute('x', i % N); r.setAttribute('y', Math.floor(i / N)); r.setAttribute('width', 1); r.setAttribute('height', 1); r.setAttribute('class', 'cell'); svg.appendChild(r); rects.push(r); }
     const paint = () => rects.forEach((r, i) => { r.setAttribute('fill', cells[i] ? '#33474d' : '#e9ece6'); r.style.stroke = i === cur ? '#a87b17' : ''; r.style.strokeWidth = i === cur ? '.16' : ''; }); paint();
-    const send = () => { slots = slots.slice(); slots[chosen] = { key: slots[chosen].key, weight: 'medium', quarters: 0, mirror: false, drawn: S.format(cells) }; before = null; changed('still'); };
+    const send = () => { slots = slots.slice(); slots[chosen] = { key: slots[chosen].key, weight: 'medium', quarters: 0, mirror: false, drawn: S.format(cells) }; before = null; news = ''; changed('still'); };
     const spot = e => { const r = svg.getBoundingClientRect(), c = Math.floor((e.clientX - r.left) / r.width * N), q = Math.floor((e.clientY - r.top) / r.height * N); return c >= 0 && q >= 0 && c < N && q < N ? q * N + c : -1; };
     const dab = i => { if (i >= 0 && cells[i] !== ink) { cells[i] = ink; paint(); } };
     svg.addEventListener('pointerdown', e => { const i = spot(e); if (i < 0) return; e.preventDefault(); svg.setPointerCapture(e.pointerId); ink = cells[i] ? 0 : 1; at = i; dab(i); });
@@ -297,15 +336,15 @@
     svg.addEventListener('keydown', e => { const d = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -N, ArrowDown: N }[e.key]; if (d) { cur = cur < 0 ? 0 : Math.max(0, Math.min(N * N - 1, cur + d)); paint(); e.preventDefault(); } else if ((e.key === ' ' || e.key === 'Enter') && cur >= 0) { ink = cells[cur] ? 0 : 1; dab(cur); send(); e.preventDefault(); } });
     svg.addEventListener('blur', () => { cur = -1; paint(); });
     el.appendChild(svg);
-    const row = document.createElement('div'); row.className = 'row draw-tools';
+    el.className = 'drawing'; const row = document.createElement('div'); row.className = 'row draw-tools';
     row.appendChild(button('Empty', () => { cells.fill(0); paint(); send(); })); row.appendChild(button('Fill', () => { cells.fill(1); paint(); send(); }));
-    el.appendChild(row);
+    const tip = document.createElement('p'); tip.className = 'dim'; tip.textContent = 'Tap a square to make it dark or light. Drag to do many.'; el.append(row, tip);
   }
 
   function copy() {
     const cells = lightOn && slim ? slim : whole, m = S.mesh(cells, size / N), text = S.stl(cells, size / N, 'three_shadows'), note = $('copy-note'), area = $('copy-text');
     const n = (m.tris.length / 3).toLocaleString('en'), parts = S.pieces(cells).sizes.length;
-    const ok = () => { note.textContent = `Copied: ${n} triangles, ${size / 10} cm tall${parts > 1 ? `, in ${parts} loose pieces` : ''}. Paste it into a plain text file and name it shadows.stl.`; };
+    const ok = () => { note.textContent = `Copied: ${n} triangles, ${size / 10} cm tall${parts > 1 ? `, in ${parts} loose pieces` : ''}. Paste it into a plain text file, name it shadows.stl, and open that in the program that came with your printer.`; };
     const no = () => { area.hidden = false; area.value = text; area.focus(); area.select(); note.textContent = `The copy was blocked here. The whole text (${n} triangles) is selected below, so copy it with your keyboard or a long press.`; };
     try { navigator.clipboard.writeText(text).then(ok, no); } catch (e) { no(); }
   }
@@ -321,18 +360,22 @@
   // --- wiring ------------------------------------------------------------------
   function wire() {
     document.querySelectorAll('#tray-tabs button').forEach(b => b.addEventListener('click', () => { tray = b.dataset.tray; drawTray(); }));
-    $('full').addEventListener('click', () => { if (!lightOn) return; whittler = null; peel.queue = null; crumbs = []; setLight(false); put(whole); App.request(); });
+    $('full').addEventListener('click', () => { endWalk(); if (!lightOn) return; whittler = null; peel.queue = null; crumbs = []; setLight(false); put(whole); App.request(); });
     $('light').addEventListener('click', () => { if (!lightOn) makeLight(); });
     $('again').addEventListener('click', () => { App.lookFrom('corner'); carveAgain('full'); });
     surprise = () => {
-      const good = WORDS.filter(w => w !== slots.map(s => s.key).join('') && S.possible(...[...w].map(c => S.parse(Glyphs.medium[c])))); const w = good[Math.floor(Math.random() * good.length)];
-      before = null; slots = [...w].map(plain); chosen = 0; changed('quick'); pressKeys();
+      const now = READ.map(i => slots[i].key).join(''), good = WORDS.filter(w => w !== now && S.possible(...spread([...w]).map(c => S.parse(Glyphs.medium[c])))); const w = good[Math.floor(Math.random() * good.length)];
+      before = null; news = ''; slots = spread([...w]).map(plain); chosen = FIRST; changed('quick'); pressKeys();
     };
     document.querySelectorAll('[data-size]').forEach(b => b.addEventListener('click', () => { size = +b.dataset.size; document.querySelectorAll('[data-size]').forEach(o => o.setAttribute('aria-pressed', String(o === b))); }));
     $('copy').addEventListener('click', copy); $('lineup').addEventListener('click', () => lineUp(false));
+    $('walk').addEventListener('click', startWalk); $('mend').addEventListener('click', () => { if (mend) mend.click(); });
     document.addEventListener('keydown', e => {
       if (document.body.dataset.mode !== 'carve' || e.altKey || e.ctrlKey || e.metaKey || $('sheet').open || e.target.closest('textarea')) return;
-      const k = e.key.toUpperCase(); if (e.key.length === 1 && Glyphs.medium[k]) { choose(k, true); drawTiles(); if (tray === 'draw') drawTray(); e.preventDefault(); }
+      // An accent is left off: \u00e9 is carved as E.
+      const k = e.key.normalize('NFD')[0].toUpperCase(), typed = e.key.length === 1 && Glyphs.medium[k];
+      if (typed) choose(k); else if (e.key === 'Backspace') { chosen = back(chosen); drawTiles(); drawTools(); pressKeys(); } else return;
+      if (tray === 'draw') drawTray(); e.preventDefault();
     });
     $('to-verdict').addEventListener('click', () => { const v = $('verdict'); v.scrollIntoView({ block: 'start', behavior: App.calm ? 'auto' : 'smooth' }); });
     explain();
@@ -341,20 +384,23 @@
   root.Carve = {
     orbits: false, update, scene,
     enter() {
-      App.stage.setRoom(SIZE, ROOM, { thick: 0.6, reach: [9.4, 17], soft: 0.02, labelAt: [[2.2, -1.72, 5.6, 1.4], [2.2, -1.72, 5.6, 1.4], [2.2, 10.3, 5.6, 1.4]] });
+      App.stage.setRoom(SIZE, ROOM, { thick: 0.6, reach: [9.4, 17], soft: 0.02, labelAt: [[1.8, -1.86, 6.4, 1.6], [1.8, -1.86, 6.4, 1.6], [1.8, 10.28, 6.4, 1.6]] });
       pose = [0, 0, 0, 1]; home = true; showHome(); settle = null; spin = [0, 0];
       if (!entered) { entered = true; slots = load(); wire(); drawTrayFirst(); changed('full'); } else { show = null; clearChunks(); crumbs = []; peel.queue = null; pencil = 0; heat = 1; marks(); put(lightOn && slim ? slim : whole); caption(''); }
     },
-    leave() { show = null; whittler = null; peel.queue = null; crumbs = []; clearChunks(); clearTimeout(captionTimer); if (lightOn && !slim) setLight(false); },
+    leave() { show = null; walk = null; whittler = null; peel.queue = null; crumbs = []; clearChunks(); clearTimeout(captionTimer); if (lightOn && !slim) setLight(false); },
     refresh() { crumbSolid = null; marks(); put(shown); },
-    press() { spin = [0, 0]; if (settle && !settle.loud) return; },
+    // A letter shows only when the block sits square, so a look straight on lines it up too.
+    looked(name) { endWalk(); if (name !== 'corner') lineUp(false); },
+    press() { spin = [0, 0]; if (walk || !show) { walk = null; news = ''; caption(''); } },
     hover() {}, cancel() {}, tap() {},
     drag(dx, dy, cam) { if (cam) turnBy(dx, dy, cam); },
     release(vx, vy) { if (Math.hypot(vx, vy) > 0.12 && !App.calm) spin = [Math.max(-2.2, Math.min(2.2, vx)), Math.max(-2.2, Math.min(2.2, vy))]; else catchSquare(); App.request(); },
     key(e) {
+      if (e.key.startsWith('Arrow') && (walk || !show)) { walk = null; news = ''; caption(''); }
       const d = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
       if (d) { turnBy(d[0] * 31, d[1] * 31, App.camera); spin = [0, 0]; const n = nearestSquare(); if (n.angle < 0.1 && n.angle > 0.0001) settle = { to: n.pose, loud: true }; App.request(); return true; }
-      if (e.key === 'Home' || e.key === 'Escape') { lineUp(false); return true; }
+      if (e.key === 'Home' || e.key === 'Escape') { endWalk(); lineUp(false); return true; }
       return false;
     }
   };

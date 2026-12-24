@@ -13,11 +13,16 @@
 
   const canvas = $('stage');
   let stage = null, mode = null, modeName = '', modes = {}, waiting = false, last = 0;
-  let cam = { az: 40, el: 28, lens: 0.44, zoom: 1 }, goal = Object.assign({}, cam), look = 'corner', now = null;
+  let cam = { az: 40, el: 28, lens: 0.44, zoom: 1 }, goal = Object.assign({}, cam), look = 'corner', now = null, pace = 7.5;
   let width = 0, height = 0, crisp = 1, slow = 0, seenFrames = 0, turning = false;
 
   function resize() {
-    const r = canvas.getBoundingClientRect(); width = r.width; height = r.height; request();
+    const r = canvas.getBoundingClientRect(); width = r.width; height = r.height; snug(); request();
+  }
+  // The strip behind the words is as wide as the longest line, not as the whole stage.
+  function snug() {
+    const p = $('say'), r = document.createRange(); if (!p || !p.firstChild) return;
+    p.style.width = ''; r.selectNodeContents(p); p.style.width = Math.ceil(r.getBoundingClientRect().width) + 1 + 'px';
   }
   function sharp(busy) {
     // Full detail when still. In motion, give up a little sharpness before giving up smoothness.
@@ -57,7 +62,7 @@
     const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016), gap = t - last; last = t;
     if (!stage || !width || !height) return;
     let moving = false;
-    const ease = calm.matches ? 1 : 1 - Math.exp(-dt * 7.5);
+    const ease = calm.matches ? 1 : 1 - Math.exp(-dt * pace);
     for (const k of ['az', 'el', 'lens', 'zoom']) { const d = goal[k] - cam[k]; if (Math.abs(d) > (k === 'lens' || k === 'zoom' ? 0.0008 : 0.03)) { cam[k] += d * ease; moving = true; } else cam[k] = goal[k]; }
     const busy = mode.update(dt, t) || moving || turning;
     if (busy && gap < 200) { if (++seenFrames > 6) { slow = slow * 0.9 + gap * 0.1; if (slow > 26 && crisp > 0.5) { crisp = Math.max(0.5, crisp - 0.12); slow = 16; seenFrames = 0; } } }
@@ -67,8 +72,8 @@
   }
   function request() { if (!waiting) { waiting = true; requestAnimationFrame(tick); } }
 
-  function lookFrom(name, quick) {
-    look = name; const v = LOOKS[name];
+  function lookFrom(name, quick, stroll) {
+    look = name; pace = stroll ? 3 : 7.5; const v = LOOKS[name];
     // Take the short way round.
     let az = v[0]; while (az - goal.az > 180) az -= 360; while (az - goal.az < -180) az += 360;
     if (name === 'above') { cam.az = ((cam.az % 360) + 360) % 360; if (cam.az > 180) cam.az -= 360; az = 0; }
@@ -78,7 +83,7 @@
   }
   function showLook() { document.querySelectorAll('#looks button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.look === look))); }
   function orbit(dx, dy) {
-    goal.az -= dx * 0.42; goal.el = Math.max(3, Math.min(88, goal.el + dy * 0.36)); goal.lens = 0.44;
+    goal.az -= dx * 0.42; goal.el = Math.max(3, Math.min(88, goal.el + dy * 0.36)); goal.lens = 0.44; pace = 7.5;
     cam.az = goal.az; cam.el += (goal.el - cam.el) * 0.8; if (look) { look = ''; showLook(); }
     request();
   }
@@ -124,14 +129,14 @@
     if (mode) mode.leave();
     modeName = name; mode = modes[name]; document.body.dataset.mode = name;
     for (const m of ['carve', 'puzzle']) { $('tab-' + m).setAttribute('aria-pressed', String(m === name)); $(m).hidden = m !== name; }
-    $('say').textContent = ''; $('to-verdict').hidden = true; $('banner').hidden = true; $('lineup').hidden = true;
+    $('say').textContent = ''; for (const id of ['banner', 'lineup', 'mend', 'to-verdict', 'walk']) $(id).hidden = true;
     store.set('mode', name);
     lookFrom('corner', true); mode.enter(); resize();
   }
 
   function start() {
     try { stage = Stage.create(canvas); } catch (e) { stage = null; if (window.console) console.warn(e.message); }
-    if (!stage) { $('view').innerHTML = '<p id="caption" class="plain">This page draws in 3D with WebGL 2, and this browser has it switched off or does not support it. Try a current version of Chrome, Edge, Firefox or Safari.</p>'; }
+    if (!stage) { $('carve').hidden = true; $('view').innerHTML = '<p id="caption" class="plain">This page draws in 3D with WebGL 2, and this browser has it switched off or does not support it. Try a current version of Chrome, Edge, Firefox or Safari.</p>'; }
     const quiet = { gl: null };
     api.stage = stage || quiet;
     canvas.addEventListener('pointerdown', down); canvas.addEventListener('pointermove', move);
@@ -143,17 +148,18 @@
     canvas.addEventListener('blur', () => mode.cancel());
     canvas.addEventListener('webglcontextlost', e => e.preventDefault());
     canvas.addEventListener('webglcontextrestored', () => { stage.restore(); labels(); mode.refresh(); request(); });
-    document.querySelectorAll('#looks button').forEach(b => b.addEventListener('click', () => lookFrom(b.dataset.look)));
+    document.querySelectorAll('#looks button').forEach(b => b.addEventListener('click', () => { lookFrom(b.dataset.look); mode.looked(b.dataset.look); }));
     $('tab-carve').addEventListener('click', () => setMode('carve')); $('tab-puzzle').addEventListener('click', () => setMode('puzzle'));
     const showSound = () => $('sound').setAttribute('aria-pressed', String(Sound.on));
     $('sound').addEventListener('click', () => { Sound.set(!Sound.on); store.set('sound', Sound.on); showSound(); Sound.place(2); });
     if (store.get('sound', false)) document.addEventListener('pointerdown', function wake() { document.removeEventListener('pointerdown', wake); Sound.set(true); showSound(); });
+    if (stage && window.MutationObserver) new MutationObserver(snug).observe($('say'), { childList: true, characterData: true, subtree: true });
+    if (!stage) { document.body.dataset.mode = 'none'; $('tab-puzzle').disabled = true; $('tab-carve').disabled = true; return; }
     if (window.ResizeObserver) new ResizeObserver(resize).observe($('view')); else window.addEventListener('resize', resize);
     document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) request(); });
     if (stage) labels();
-    if (document.fonts && document.fonts.load) document.fonts.load('700 60px Solway').then(() => { if (stage) { labels(); request(); } }).catch(() => {});
+    if (document.fonts && document.fonts.load) document.fonts.load('700 60px Solway').then(() => { if (stage) { labels(); snug(); request(); } }).catch(() => {});
     modes = { carve: root.Carve, puzzle: root.Puzzle };
-    if (!stage) { $('tab-puzzle').disabled = true; $('tab-carve').disabled = true; return; }
     setMode(store.get('mode', 'carve') === 'puzzle' ? 'puzzle' : 'carve');
   }
   function labels() { stage.setLabels(['front', 'side', 'above'], '700 92px Solway, Rockwell, Georgia, serif'); }

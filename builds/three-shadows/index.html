@@ -31,12 +31,14 @@
     <div id="banner" hidden></div>
     <div id="looks" role="group" aria-label="Look from">
       <button type="button" data-look="corner" aria-pressed="true">Corner</button>
-      <button type="button" data-look="front" aria-pressed="false">Front</button>
       <button type="button" data-look="side" aria-pressed="false">Side</button>
+      <button type="button" data-look="front" aria-pressed="false">Front</button>
       <button type="button" data-look="above" aria-pressed="false">Above</button>
     </div>
     <button type="button" id="lineup" hidden>Line it up</button>
     <button type="button" id="to-verdict" hidden>Why not?</button>
+    <button type="button" id="mend" hidden>Make it work</button>
+    <button type="button" id="walk" hidden>Walk round</button>
     <button type="button" id="slide" hidden>Slide out</button>
   </section>
 
@@ -60,7 +62,7 @@
       <button type="button" id="again">Carve it again</button>
     </div>
     <p id="weight"></p>
-    <h2>Print it</h2>
+    <h2>Print it in 3D</h2>
     <div class="row">
       <div class="pair" role="group" aria-label="Height of the print">
         <button type="button" data-size="30" aria-pressed="false">3 cm</button>
@@ -69,7 +71,7 @@
       </div>
       <button type="button" id="copy">Copy STL</button>
     </div>
-    <p id="copy-note">This page cannot save a file for you. Copy the text, paste it into a plain text file, name it <b>shadows.stl</b>, and open that in your slicer.</p>
+    <p id="copy-note">This page cannot save a file for you. Copy the text, paste it into a plain text file, name it <b>shadows.stl</b>, and open that in the program that came with your printer.</p>
     <textarea id="copy-text" readonly hidden aria-label="STL text"></textarea>
     <details>
       <summary>Why three letters can share a block</summary>

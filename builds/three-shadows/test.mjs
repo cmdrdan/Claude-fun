@@ -13,6 +13,18 @@ function ok(name, good, note) { if (good) { passed++; console.log('ok    ' + nam
 const N = Glyphs.size, seconds = () => performance.now() / 1000;
 const same = Solid.sameShadow, count = Solid.count;
 
+// --- the order the walls are read in ----------------------------------------
+// A word goes to the side, the front and then above: left, right, floor.
+const spread = list => [0, 1, 2].map(i => list[Solid.READ.indexOf(i)]);
+{
+  const page = {}; new Function('window', readFileSync(join(here, 'stage.js'), 'utf8'))(page); const { camera, project } = page.Stage;
+  const [az, el, open] = readFileSync(join(here, 'app.js'), 'utf8').match(/corner: \[([^\]]+)\]/)[1].split(',').map(Number), a = az * Math.PI / 180, e = el * Math.PI / 180;
+  const cam = camera({ from: [Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)], up: [-Math.sin(a) * Math.sin(e), Math.cos(e), -Math.cos(a) * Math.sin(e)], lens: open, far: 50, at: [0, 0, 0] }, 1);
+  // The middle of each wall of the room in carve.js: the front shadow lands on the back wall, the side shadow on the left one, the one from above on the floor.
+  const spot = { front: project(cam, [0, 0, -13]), side: project(cam, [-13, 0, 0]), above: project(cam, [0, -13, 0]) }, names = ['front', 'side', 'above'], first = Solid.READ.map(i => names[i]);
+  ok('from the corner, the three shadows of a word read left, right, floor', spot[first[0]][0] < spot[first[2]][0] && spot[first[2]][0] < spot[first[1]][0] && spot[first[2]][1] < Math.min(spot[first[0]][1], spot[first[1]][1]), first.join(', '));
+}
+
 // --- letters ---------------------------------------------------------------
 const AZ = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'], all = [];
 for (const set of ['medium', 'thick', 'pictures']) for (const k of Object.keys(Glyphs[set])) all.push({ name: k + ' ' + set, text: Glyphs[set][k], shape: Solid.parse(Glyphs[set][k]) });
@@ -73,26 +85,30 @@ function verdictIsRight(t) {
 // --- fixes -------------------------------------------------------------------
 {
   const rnd = Solid.random(8), src = Object.fromEntries(AZ.map(k => [k, { medium: Solid.parse(Glyphs.medium[k]), thick: Solid.parse(Glyphs.thick[k]) }]));
-  let tried = 0, offered = 0, bad = 0, withFix = 0, fillBad = 0;
+  let tried = 0, offered = 0, bad = 0, withFix = 0, fillBad = 0, thickCan = 0, thickLate = 0;
   while (tried < 400) {
     const w = [0, 1, 2].map(() => AZ[Math.floor(rnd() * 26)]), slots = w.map(k => ({ ...src[k], weight: 'medium', quarters: 0, mirror: false })), t = slots.map(s => s.medium);
     if (Solid.possible(...t)) continue; tried++;
     const f = Solid.fixes(slots, 3); if (f.length) withFix++;
     for (const x of f) { offered++; const shapes = x.order.map((k, i) => Solid.turn(slots[k][x.picks[i].weight], x.picks[i].quarters, x.picks[i].mirror)); if (!throws(Solid.carve(...shapes), shapes)) bad++; }
+    // The first change offered keeps the word as it was, whenever thicker letters alone can do it.
+    const can = [1, 2, 3, 4, 5, 6, 7].some(m => { const g = slots.map((s, i) => m >> i & 1 ? s.thick : s.medium); return throws(Solid.carve(...g), g); });
+    if (can) { thickCan++; if (!f.length || !f[0].moves.every(q => q.kind === 'thickness')) thickLate++; }
     const a = Solid.addSpots(...t), after = [a.front, a.side, a.above];
     if (!throws(Solid.carve(...after), after) || !t.every((s, i) => s.every((v, k) => !v || after[i][k])) || a.added.length !== after.reduce((n, s) => n + count(s), 0) - t.reduce((n, s) => n + count(s), 0)) fillBad++;
   }
   ok('every fix offered really works', bad === 0, `${offered} fixes for ${tried} impossible words, ${withFix} of them have one without filling in`);
   ok('filling in spots always works and only ever adds', fillBad === 0);
+  ok('the first change offered leaves the letters where they are and the right way up, if thicker ones are enough', thickLate === 0 && thickCan > 50, `${thickCan} of ${tried} words`);
 }
 
 // --- the carving film ----------------------------------------------------------
 {
   let bad = 0;
-  for (const w of ['ABC', 'TOY', 'GEB', 'EGG']) {
-    const t = [...w].map(k => Solid.parse(Glyphs.medium[k])), cuts = Solid.cuts(...t); let now = new Uint8Array(N ** 3).fill(1);
+  for (const w of ['ABC', 'TOY', 'GEB', 'EGG']) for (const order of [undefined, Solid.READ]) {
+    const t = [...w].map(k => Solid.parse(Glyphs.medium[k])), cuts = Solid.cuts(...t, order); let now = new Uint8Array(N ** 3).fill(1);
     for (const c of cuts) { for (const chunk of c.chunks) { if (Solid.pieces(chunk).sizes.length !== 1) bad++; for (let i = 0; i < now.length; i++) if (chunk[i]) { if (!now[i]) bad++; now[i] = 0; } } if (!same(now, c.after)) bad++; }
-    if (!same(now, Solid.carve(...t))) bad++;
+    if (!same(now, Solid.carve(...t)) || cuts.map(c => c.name).join() !== (order ? 'side,front,above' : 'front,side,above')) bad++;
   }
   ok('the falling pieces add up: block minus three cuts is the carved solid', bad === 0);
 }
@@ -174,6 +190,15 @@ function fallsByMatching(p) {
   ok('nothing on a level is already solved, and no two levels are the same', L.every(l => l.fewest > 0) && new Set(L.map(l => JSON.stringify([l.size, l.front, l.side, l.above, l.falls, l.joined]))).size === L.length);
 }
 {
+  // A word, or a name that lists three shapes, is read off the walls in the same order as in Carve.
+  const seen = new Map(); let bad = [], words = 0, lists = 0;
+  for (const l of Levels.levels) {
+    const parts = /^[A-Z]{3}$/.test(l.name) ? [...l.name] : l.name.split(', ').map(s => s.toLowerCase()); if (parts.length !== 3) continue; if (/^[A-Z]{3}$/.test(l.name)) words++; else lists++;
+    parts.forEach((p, i) => { const key = p.toLowerCase() + ' ' + l.size[0], look = [l.side, l.front, l.above][i]; if (seen.has(key) && seen.get(key) !== look) bad.push(`${l.name}: ${p}`); seen.set(key, look); });
+  }
+  ok('the names of the levels match their walls: the same letter or thing has the same shape everywhere', bad.length === 0 && words === 7 && lists >= 8 && new Set([...seen].map(([k, v]) => k.split(' ').pop() + v)).size === seen.size, bad.join('; ') || `${words} words and ${lists} lists, ${seen.size} shapes`);
+}
+{
   const rnd = Solid.random(99); let n = 0, wrong = 0;
   while (n < 260) {
     const size = [2 + Math.floor(rnd() * 2), 2 + Math.floor(rnd() * 2), 2 + Math.floor(rnd() * 2)], [w, h, d] = size, X = Uint8Array.from({ length: w * h * d }, () => rnd() < 0.42 ? 1 : 0), falls = rnd() < 0.4, joined = rnd() < 0.5;
@@ -231,9 +256,11 @@ function closed(tris) { // every edge used once in each direction, volume, and n
   const search = html.match(/<meta name="claude:search" content="([^"]+)">/);
   ok('the head is in the agreed order', /^<!DOCTYPE html>\s*<html lang="en">\s*<head>\s*<meta charset="utf-8">\s*<title>Three shadows<\/title>\s*<meta name="claude:search"[^>]*>\s*<meta name="viewport" content="width=device-width/.test(html) && search && search[1].length < 600, search && search[1].length + ' characters');
   ok('plain scripts only, no modules, no fetch, nothing the frame blocks', !/type="module"/.test(html) && !/\b(fetch|alert|confirm|prompt)\(|window\.(open|print)|clipboard\.read|\.download\b/.test(code));
-  const words = src('carve.js').match(/const WORDS = '([^']+)'/)[1].split(' '), good = words.filter(w => { const t = [...w].map(c => Solid.parse(Glyphs.medium[c])); return throws(Solid.carve(...t), t); });
+  const words = src('carve.js').match(/const WORDS = '([^']+)'/)[1].split(' '), good = words.filter(w => { const t = spread([...w]).map(c => Solid.parse(Glyphs.medium[c])); return throws(Solid.carve(...t), t); });
   ok('Surprise me has plenty of words that work, and no word twice', good.length >= 40 && new Set(words).size === words.length, `${good.length} of ${words.length} words can be carved`);
-  const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1])), used = [...code.matchAll(/\$\('([a-z-]+)'\)/g)].map(m => m[1]).filter(i => !['why-line'].includes(i)); ok('every element the code asks for exists', used.every(i => ids.has(i)), used.filter(i => !ids.has(i)).join());
+  { const t = spread([...'ABC']).map(c => Solid.parse(Glyphs.medium[c])); ok('the page opens on A, B, C, and one block really throws all three', /spread\(\['A', 'B', 'C'\]\)/.test(src('carve.js')) && throws(Solid.carve(...t), t)); }
+  { const list = [...html.matchAll(/data-look="([a-z]+)"/g)].map(m => m[1]).join(); ok('the look buttons stand in the order the walls are read', list === 'corner,side,front,above', list); }
+  const ids = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1])), used = [...code.matchAll(/\$\('([a-z-]+)'\)/g)].map(m => m[1]).filter(i => !['why-line'].includes(i)).concat(['mend', 'walk', 'lineup', 'banner', 'to-verdict']); ok('every element the code asks for exists', used.every(i => ids.has(i)), used.filter(i => !ids.has(i)).join());
 }
 
 console.log(`\n${passed} passed, ${failed} failed, ${seconds().toFixed(0)} s`);

@@ -316,11 +316,11 @@
 
   // What falls away. Three cuts, one per light; each cut takes the cells
   // outside its letter, in loose chunks.
-  function cuts(front, side, above) {
+  function cuts(front, side, above, order) {
     const n = Math.round(Math.sqrt(front.length)), now = new Uint8Array(n * n * n).fill(1), out = [];
     const keep = [(x, y, z) => front[frontAt(n, x, y)], (x, y, z) => side[sideAt(n, z, y)], (x, y, z) => above[aboveAt(n, x, z)]];
-    ['front', 'side', 'above'].forEach((name, k) => {
-      const waste = new Uint8Array(now.length);
+    (order || [0, 1, 2]).forEach(k => {
+      const name = ['front', 'side', 'above'][k], waste = new Uint8Array(now.length);
       for (let z = 0; z < n; z++) for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
         const i = x + n * (y + n * z);
         if (now[i] && !keep[k](x, y, z)) { waste[i] = 1; now[i] = 0; }
@@ -365,7 +365,9 @@
   // Small changes that make the set possible, gentlest first. `slots` holds
   // three {medium, thick, weight, quarters, mirror}; medium or thick may be
   // null when a shape comes in only one thickness.
-  // A letter on the floor has no right way up, so turning it is cheap.
+  // Thicker letters come first, because they leave the word as it was. Trading
+  // places comes next, because it changes only the order. A letter on the floor
+  // has no right way up, so that one is turned sooner than the others.
   function fixes(slots, limit) {
     const names = ['front', 'side', 'above'];
     const options = slots.map((slot, k) => {
@@ -377,8 +379,8 @@
           let cost = 0;
           if (weight !== slot.weight) { cost += 1; moves.push({ slot: k, kind: 'thickness', weight }); }
           const dq = (q - slot.quarters + 4) % 4, flip = !!mirror !== !!slot.mirror;
-          if (flip) { cost += k === 2 ? 2.2 : 2; }
-          if (dq) cost += k === 2 ? (dq === 2 ? 1.1 : 1.2) : (dq === 2 ? 3 : 3.4);
+          if (flip) { cost += k === 2 ? 4.2 : 3.4; }
+          if (dq) cost += k === 2 ? (dq === 2 ? 3.1 : 3.2) : (dq === 2 ? 3.6 : 4);
           if (flip || dq) moves.push({ slot: k, kind: flip && dq ? 'both' : flip ? 'mirror' : 'turn', by: dq });
           list.push({ slot: k, weight, quarters: q, mirror: !!mirror, shape: turn(slot[weight], q, !!mirror), cost, moves });
         }
@@ -390,10 +392,10 @@
     });
     const found = [];
     for (const f of options[0]) for (const s of options[1]) {
-      if (f.cost + s.cost > 6) break;
+      if (f.cost + s.cost > 8) break;
       for (const a of options[2]) {
         const cost = f.cost + s.cost + a.cost;
-        if (cost === 0 || cost > 7) continue;
+        if (cost === 0 || cost > 9) continue;
         if (possible(f.shape, s.shape, a.shape)) found.push({ cost, order: [0, 1, 2], picks: [f, s, a], moves: [...f.moves, ...s.moves, ...a.moves] });
       }
     }
@@ -403,7 +405,7 @@
       const lists = order.map((k, place) => options[k].filter(o => o.moves.every(m => m.kind === 'thickness' || (place === 2 && m.kind === 'turn')))
         .map(o => { const turned = o.moves.some(m => m.kind === 'turn'); return Object.assign({}, o, { cost: o.cost - (turned && o.slot !== 2 ? 1.9 : 0) }); }));
       for (const f of lists[0]) for (const s of lists[1]) for (const a of lists[2]) {
-        if (possible(f.shape, s.shape, a.shape)) found.push({ cost: 1.5 + f.cost + s.cost + a.cost, order, picks: [f, s, a], moves: [{ kind: 'order', order }, ...f.moves, ...s.moves, ...a.moves] });
+        if (possible(f.shape, s.shape, a.shape)) found.push({ cost: 3.05 + f.cost + s.cost + a.cost, order, picks: [f, s, a], moves: [{ kind: 'order', order }, ...f.moves, ...s.moves, ...a.moves] });
       }
     }
     found.sort((a, b) => a.cost - b.cost || a.moves.length - b.moves.length);
@@ -504,7 +506,11 @@
     return out.join('\n');
   }
 
-  const api = { parse, format, count, turn, frontAt, sideAt, aboveAt, carve, shadows, sameShadow, check, possible, line, pieces, onePiece, floorFor, random, whittle, cuts, addSpots, fixes, mesh, stl };
+  // The order in which the three walls are read on the stage: left, right, floor.
+  // That is side, front, above, as places in a list of front, side, above.
+  const READ = [1, 0, 2];
+
+  const api = { READ, parse, format, count, turn, frontAt, sideAt, aboveAt, carve, shadows, sameShadow, check, possible, line, pieces, onePiece, floorFor, random, whittle, cuts, addSpots, fixes, mesh, stl };
   root.Solid = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

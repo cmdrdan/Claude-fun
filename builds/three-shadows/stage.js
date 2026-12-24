@@ -346,7 +346,7 @@ void main() {
   vec2 q = (g - L.xy) / L.zw;
   if (all(greaterThan(q, vec2(0.0))) && all(lessThan(q, vec2(1.0)))) {
     float ink = texture(uLabel, vec2(q.x, (q.y + float(which)) / 3.0)).a;
-    col = mix(col, col * vec3(0.18, 0.27, 0.30), ink * 0.80 * (1.0 - idle));
+    col = mix(col, col * vec3(0.06, 0.10, 0.11), ink * 0.92 * (1.0 - idle));
   }
   color = vec4(finish(col), 1.0) * uAlpha;
 }`;

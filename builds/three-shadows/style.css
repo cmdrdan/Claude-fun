@@ -39,31 +39,32 @@ nav button[aria-pressed=true]:focus-visible { outline-color: var(--plaster); }
 #sound[aria-pressed=true] { color: var(--mustard); }
 
 main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) 396px; }
+body[data-mode=none] main { grid-template: 1fr / 1fr; } /* no 3D here, only a line that says so */
 #view { position: relative; min-width: 0; min-height: 0; overflow: hidden; }
 #stage { -webkit-tap-highlight-color: transparent; position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
 #stage:active { cursor: grabbing; }
 body[data-mode=puzzle] #stage { cursor: pointer; }
 body[data-turning] #stage { cursor: grabbing !important; }
 #stage:focus-visible { outline-offset: -4px; }
-#caption { position: absolute; left: 24px; top: 20px; max-width: min(46ch, 58%); font-weight: 500; pointer-events: none; text-wrap: balance; }
-#to-verdict { display: none; position: absolute; right: 16px; bottom: 16px; }
-#lineup:not([hidden]) + #to-verdict { display: none; }
+/* On its own dark strip, because a look straight on puts a pale wall behind it. */
+#caption { position: absolute; left: 14px; top: 14px; max-width: calc(100% - 28px); padding: 5px 11px 6px; border-radius: 6px; background: rgba(35, 68, 76, .84); font-weight: 500; pointer-events: none; text-wrap: balance; }
+#to-verdict { display: none; position: absolute; right: 10px; bottom: 64px; }
 
 #looks { position: absolute; left: 16px; bottom: 16px; display: flex; gap: 2px; background: var(--paint-deep); border-radius: 7px; padding: 3px; }
 #looks button { background: none; min-height: 44px; min-width: 52px; padding: 0 12px; border-radius: 5px; font-size: 15px; font-weight: 500; }
 #looks button[aria-pressed=true] { background: var(--plaster); color: var(--ink); font-weight: 700; }
-#lineup, #slide { position: absolute; right: 16px; bottom: 16px; }
+#lineup, #slide, #mend, #walk { position: absolute; right: 16px; bottom: 16px; }
 
 aside { background: var(--paint-deep); overflow-y: auto; overscroll-behavior: contain; padding: 18px 20px 28px; display: flex; flex-direction: column; gap: 14px; scrollbar-color: var(--paint-mid) transparent; }
 aside > * { flex: none; }
 aside h2 { font-size: 17px; font-weight: 700; margin-top: 10px; }
 
 /* Buttons sit proud of the board and go down when pressed. */
-.row button, #lineup, #to-verdict, #slide, #tools button, #verdict button, #banner button, .sheet-close, #level-bar button {
+.row button, #lineup, #to-verdict, #mend, #walk, #slide, #tools button, #verdict button, #banner button, .sheet-close, #level-bar button {
   background: var(--paint-mid); color: var(--plaster); border-radius: 6px; min-height: 44px; padding: 0 15px; font-weight: 500;
   box-shadow: 0 3px 0 var(--paint-shade); transition: transform .08s, box-shadow .08s;
 }
-.row button:active, #lineup:active, #to-verdict:active, #slide:active, #tools button:active, #verdict button:active, #banner button:active, .sheet-close:active, #level-bar button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--paint-shade); }
+.row button:active, #lineup:active, #to-verdict:active, #mend:active, #walk:active, #slide:active, #tools button:active, #verdict button:active, #banner button:active, .sheet-close:active, #level-bar button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--paint-shade); }
 .row { display: flex; flex-wrap: wrap; gap: 8px; }
 .pair { display: flex; }
 .pair button { border-radius: 0 !important; }
@@ -91,7 +92,7 @@ button:disabled { opacity: .45; cursor: default; }
 #verdict p.dim, #weight, #copy-note, #how, #rule, .dim { color: var(--plaster-dim); font-size: 15px; }
 
 #tray-tabs { display: flex; gap: 18px; border-bottom: 2px solid var(--paint-mid); }
-#tray-tabs button { background: none; min-height: 44px; padding: 0 1px; font-weight: 500; color: var(--plaster-dim); border-bottom: 3px solid transparent; margin-bottom: -2px; }
+#tray-tabs button { background: none; min-height: 44px; min-width: 44px; padding: 0 1px; font-weight: 500; color: var(--plaster-dim); border-bottom: 3px solid transparent; margin-bottom: -2px; }
 #tray-tabs button[aria-pressed=true] { color: var(--plaster); font-weight: 700; border-color: var(--mustard); }
 .keys { display: grid; grid-template-columns: repeat(7, 1fr); gap: 7px 6px; }
 .keys button { background: var(--beech); color: var(--ink); border-radius: 5px; min-height: 44px; font-weight: 700; font-size: 20px; padding: 0; box-shadow: 0 3px 0 var(--beech-deep); transition: transform .08s, box-shadow .08s; display: grid; place-items: center; }
@@ -103,7 +104,7 @@ button:disabled { opacity: .45; cursor: default; }
 .keys svg { width: 30px; height: 30px; } .keys svg rect { fill: var(--ink); }
 #board { display: block; width: 100%; max-width: 356px; background: var(--plaster); border-radius: 4px; touch-action: none; cursor: crosshair; }
 #board .cell { stroke: #c9d0cb; stroke-width: .05; }
-.draw-tools { margin-top: 10px; }
+.draw-tools { margin: 10px 0 12px; }
 
 #copy-text { width: 100%; height: 120px; font: 13px/1.35 ui-monospace, Consolas, monospace; background: var(--paint-shade); color: var(--plaster); border: 0; border-radius: 5px; padding: 10px; }
 details { border-top: 2px solid var(--paint-mid); padding-top: 6px; }
@@ -148,23 +149,26 @@ dialog::backdrop { background: rgba(12, 32, 37, .62); }
 
 #pegs { grid-template-columns: repeat(8, 1fr); gap: 8px 7px; margin-top: 6px; } #pegs button { min-height: 40px; font-size: 16px; }
 
-@media (max-width: 859px) {
+/* A phone held sideways is wide but short: it keeps the stage and the panel side
+   by side, like a desk. Every other narrow screen puts the stage on top. */
+@media (max-width: 859px), (max-height: 500px) {
   #pegs { display: none; }
   header { gap: 12px; padding: 7px 8px 7px 16px; }
-  main { grid-template-columns: none; grid-template-rows: minmax(280px, 52fr) 48fr; }
-  body[data-mode=puzzle] main { grid-template-rows: minmax(0, 1fr) auto; }
   aside { padding: 14px 16px 24px; }
-  #carve > * { width: 100%; max-width: 640px; margin-left: auto; margin-right: auto; }
-  #carve .tiles { max-width: 420px; margin-left: 0; }
   #puzzle { padding-bottom: max(14px, env(safe-area-inset-bottom)); gap: 10px; }
-  #caption { left: 8px; top: 8px; max-width: calc(100% - 16px); width: fit-content; padding: 4px 9px 5px; border-radius: 6px; background: rgba(35, 68, 76, .84); font-size: 15px; }
-  #looks { left: 10px; bottom: 10px; } #lineup, #slide { right: 10px; bottom: 10px; }
+  #caption { left: 8px; top: 8px; max-width: calc(100% - 16px); width: fit-content; padding: 4px 9px 5px; font-size: 15px; }
+  #looks { left: 10px; bottom: 10px; } #lineup, #slide, #mend, #walk { right: 10px; bottom: 10px; }
   /* Below the stage, so the finished solid stays in view. */
   #banner { position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); z-index: 5; }
   #how { display: none; }
-  #to-verdict { display: block; right: 10px; bottom: 10px; }
+  #to-verdict { display: block; }
+  #slot-tools { display: grid; grid-template-columns: 1fr 1fr; align-content: start; } #slot-tools .pair { grid-column: 1 / -1; } #slot-tools button { flex: 1; padding: 0; }
 }
-@media (min-width: 560px) and (max-width: 859px) {
+@media (max-width: 859px) and (min-height: 501px), (max-width: 559px) {
+  main { grid-template-columns: none; grid-template-rows: minmax(280px, 52fr) 48fr; }
+  body[data-mode=puzzle] main { grid-template-rows: minmax(0, 1fr) auto; }
+}
+@media (min-width: 560px) and (max-width: 859px) and (min-height: 501px) {
   #puzzle { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 24px; align-items: start; }
   #level-bar { grid-column: 1; } #rule { grid-column: 1; } #goal { grid-column: 2; grid-row: 1 / span 3; } #tools { grid-column: 1; }
   #carve { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 14px 24px; align-items: start; align-content: start;
@@ -177,7 +181,20 @@ dialog::backdrop { background: rgba(12, 32, 37, .62); }
   h1 { font-size: 18px; white-space: nowrap; } #sound span { display: none; } #sound { min-width: 44px; justify-content: center; }
   nav button { padding: 0 12px; font-size: 15px; }
   header { gap: 10px; }
-  #looks button { min-width: 44px; padding: 0 9px; font-size: 14px; }
+  body[data-mode=carve] main { grid-template-rows: minmax(280px, 48fr) 52fr; } /* room for the whole alphabet */
+}
+@media (max-width: 559px), (max-height: 500px) {
+  #looks button { min-width: 44px; padding: 0 9px; font-size: 14px; } #lineup, #slide, #mend, #walk, #to-verdict { padding: 0 10px; font-size: 15px; }
+  /* The three shadows and what you can do to them share one row. */
+  #carve { display: grid; grid-template-columns: minmax(0, 11fr) minmax(0, 8fr); gap: 11px 12px; align-content: start; grid-auto-rows: max-content; }
+  #carve > * { grid-column: 1 / -1; }
+  #carve #tiles { grid-column: 1; gap: 8px; } #carve .tile { font-size: 14px; } #carve .tile svg { margin-bottom: 4px; }
+  #carve #slot-tools { grid-column: 2; gap: 7px 5px; } #slot-tools button { font-size: 15px; }
+  #tray-tabs { margin-top: -4px; }
+  .keys button { font-size: 19px; }
+  /* A narrower board leaves a strip to scroll the panel by. */
+  #tray.drawing { display: grid; grid-template-columns: minmax(0, 300px) minmax(64px, auto); justify-content: start; gap: 8px 10px; }
+  #tray.drawing .row { flex-direction: column; margin: 0; } #tray.drawing .row button { padding: 0 8px; } #tray.drawing p { grid-column: 1 / -1; }
   #rule { display: none; } /* said on the stage when the level opens */
   #goal { flex-direction: row; align-items: flex-start; gap: 14px; }
   #goal-tiles { flex: none; display: flex; gap: 9px; } #goal .tile { width: 66px; font-size: 14px; }
@@ -185,15 +202,22 @@ dialog::backdrop { background: rgba(12, 32, 37, .62); }
   #tools .pair button { min-height: 48px; }
   #banner { flex-direction: column; align-items: stretch; gap: 12px; width: calc(100% - 24px); max-width: 400px; } #banner .acts button { flex: 1; }
 }
+@media (max-height: 500px) and (min-width: 560px) {
+  header { padding-top: 0; padding-bottom: 0; } nav { background: none; } nav button { border-radius: 0; } #sound { min-height: 44px; }
+  main { grid-template-columns: minmax(0, 1fr) clamp(300px, 45%, 400px); }
+  aside { padding: 11px 14px 14px; }
+  #banner { left: auto; right: 10px; transform: none; width: calc(clamp(300px, 45vw, 400px) - 20px); }
+}
 @media (max-width: 385px) {
   h1 { font-size: 16px; } header { gap: 8px; padding-left: 12px; } nav button { padding: 0 9px; }
-  .row button { padding: 0 11px; } #looks button { padding: 0 6px; } #looks { left: 6px; } #to-verdict, #lineup, #slide { right: 6px; padding: 0 11px; }
+  #carve { padding-left: 12px; padding-right: 12px; } .keys { column-gap: 4px; }
+  .row button { padding: 0 11px; } #looks button { padding: 0 6px; } #looks { left: 6px; } #to-verdict, #lineup, #slide, #mend, #walk { right: 6px; padding: 0 11px; }
 }
 /* Short screens: the view buttons stand beside the stage, not under it. */
-@media (max-width: 859px) and (max-height: 740px) {
-  #looks { flex-direction: column; left: auto; right: 6px; bottom: 50%; transform: translateY(50%); }
+@media (max-width: 859px) and (max-height: 740px), (max-height: 500px) {
+  #looks { flex-direction: column; left: auto; right: 6px; bottom: 8px; }
   #looks button { padding: 0 7px; }
-  #lineup, #to-verdict, #slide { right: auto; left: 8px; bottom: 8px; }
+  #lineup, #slide, #mend, #walk { right: auto; left: 8px; bottom: 8px; } #to-verdict { right: auto; left: 8px; bottom: 60px; }
   #puzzle { gap: 8px; padding-top: 10px; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

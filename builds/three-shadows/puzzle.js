@@ -34,7 +34,7 @@
     setTool('add'); $('banner').hidden = true;     $('level-name').textContent = level.name; $('level-where').textContent = `Level ${level.number} of ${ALL.length}`;
     $('prev').disabled = level.number === 1; $('next').disabled = level.number === ALL.length;
     $('rule').textContent = (level.falls ? 'Cubes fall until they land on something.' : level.joined ? 'Cubes stay where you put them, and must end up in one piece.' : 'Cubes stay where you put them, even in the air.') + (level.box ? ' You have just enough.' : ' Use as many as you like.');
-    opening = TIPS[level.number] || (window.innerWidth < 560 ? level.falls ? 'Cubes fall and stack.' : level.joined ? 'Must end up in one piece.' : 'Cubes stay in the air.' : ''); $('say').textContent = opening;
+    opening = TIPS[level.number] || (getComputedStyle($('rule')).display === 'none' ? level.falls ? 'Cubes fall and stack.' : level.joined ? 'Must end up in one piece.' : 'Cubes stay in the air.' : ''); $('say').textContent = opening;
     $('how').textContent = 'Tap to add or take away, drag to turn. ' + (level.falls ? '' : 'Slide out moves the newest cube off whatever it hangs on. ') + 'A right click takes a cube away. On a keyboard, arrows move the marker, ' + (level.falls ? '' : 'W and S raise and lower it, ') + 'Space adds or takes.';
     buildTiles(); after(true); drawPegs();
   }
@@ -161,7 +161,8 @@
   let tiles = {};
   function buildTiles() {
     const box = $('goal-tiles'); box.innerHTML = ''; tiles = {};
-    SIDES.forEach((n, i) => { if (!level[n]) return; const t = document.createElement('div'); t.className = 'tile'; t.appendChild(App.newSVG()); const s = document.createElement('span'); s.textContent = ['Front', 'Side', 'Above'][i]; t.appendChild(s); box.appendChild(t); tiles[n] = t; });
+    // In the order the walls are read: left, right, floor.
+    Solid.READ.forEach(i => { const n = SIDES[i]; if (!level[n]) return; const t = document.createElement('div'); t.className = 'tile'; t.appendChild(App.newSVG()); const s = document.createElement('span'); s.textContent = ['Front', 'Side', 'Above'][i]; t.appendChild(s); box.appendChild(t); tiles[n] = t; });
   }
   function drawTiles() {
     const [w, h, d] = level.size, dims = { front: [w, h], side: [d, h], above: [w, d] };
@@ -247,6 +248,8 @@
 
   function wire() {
     wired = true; progress = App.store.get('progress', {}) || {};
+    // The word levels were dealt anew when the walls got their reading order, so older marks on them mean nothing.
+    if (App.store.get('words', 1) < 2) { for (const l of ALL) if (l.group === GROUPS.length - 1) delete progress[l.number]; App.store.set('progress', progress); App.store.set('words', 2); }
     $('add').addEventListener('click', () => setTool('add')); $('take').addEventListener('click', () => setTool('take'));
     $('undo').addEventListener('click', undo); $('slide').addEventListener('click', slide); $('hint').addEventListener('click', hint);
     $('clear').addEventListener('click', () => { if (!cubes.length) return; snap(); if (!App.calm) for (const c of cubes) gone.push({ at: place(c.x, c.y, c.z), seed: c.seed, age: 0 }); cubes = []; Sound.drop(3); say(opening); after(); });
@@ -259,11 +262,11 @@
     enter() { if (!wired) wire(); if (level) { const n = level.number; open(n, true); } else open(App.store.get('level', 1), true); if (state.solved) $('say').textContent = ''; },
     leave() { $('slide').hidden = true; last = null; ghost = null; party = null; keysOn = false; },
     refresh() { marks(); dirtyAir = true; },
-    press(ray, p) { keysOn = false; show(aim(ray, tool === 'take' || p.second)); },
+    looked() {}, press(ray, p) { keysOn = false; show(aim(ray, tool === 'take' || p.second)); },
     hover(ray) { show(aim(ray, tool === 'take')); },
     cancel() { if (ghost) show(null); },
     drag(dx, dy) { App.orbit(dx, dy); }, release() {},
-    tap(ray, p) { act(ray, tool === 'take' || p.second); if (!p.touch) show(aim(ray, tool === 'take')); },
+    tap(ray, p) { act(ray, tool === 'take' || p.second); if (!p.touch && !state.solved) show(aim(ray, tool === 'take')); },
     // for checks from outside
     get level() { return level; }, get cubes() { return cubes; }, get state() { return state; }, open, aim, add, spotOnScreen: (x, y, z) => Stage.project(App.camera, place(x, y, z))
   };
