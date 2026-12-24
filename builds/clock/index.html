@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A clock from nothing</title>
+<meta name="claude:search" content="Build a pendulum clock in twelve short steps, starting with a weight on a string. Each part answers a problem you can see: the wheel runs away, the brake sticks, the pendulum dies down. The anchor, the teeth, the weight and the pendulum are simulated, so a wrong part really makes the clock stop or go wrong. At the end it stands there running at the true time, strikes the hours, and any part can be changed.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Federo&family=Molengo&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>A clock from nothing</h1>
+  <button type="button" id="steps" aria-haspopup="dialog" aria-expanded="false"><svg viewBox="-20 -20 40 40" aria-hidden="true"><circle r="18"/><path id="stepshand" d="M-2 4L0-14L2 4Z"/></svg><span id="where"></span></button>
+  <button type="button" id="night" aria-pressed="false">Night</button>
+  <button type="button" id="sound" aria-pressed="false">Sound</button>
+</header>
+<main>
+  <section id="panel" aria-labelledby="name">
+    <div class="words"><h2 id="name" tabindex="-1"></h2><p id="text"></p><p id="task"></p></div>
+    <div id="controls"></div>
+    <p id="reading" role="status"></p>
+    <div id="after" hidden><p id="answer"></p><p id="fact"></p></div>
+    <details id="honest" hidden><summary>What is left out</summary><p>The swing, the air, the falling weights, the rubbing, the bell’s hammer and every touch between a claw and a tooth are worked out a thousand times a second.</p><p>These things are simpler than in a real clock. The wheels in between turn in exact step and lose a quarter of the push. The bob counts as one heavy point. Nothing bounces, bends or warms up. Your clock also loses more to the air than a good real one, so that you can watch it happen, and so it needs a heavier weight.</p></details>
+    <div class="walk"><button type="button" id="back">Back</button><button type="button" id="show">Show me</button><button type="button" id="next">Next</button></div>
+  </section>
+  <section id="stage" aria-label="The clock">
+    <canvas id="view" role="img" aria-label="The clock as it stands now"></canvas>
+    <div id="time" role="group" aria-label="Time"><button type="button" data-speed="0">Stop</button><button type="button" data-speed="0.1">Slow</button><button type="button" data-speed="1" aria-pressed="true">Real time</button><button type="button" data-speed="20">Fast</button></div>
+    <button type="button" id="close">Look close</button>
+    <button type="button" id="return" hidden>Show the words</button>
+  </section>
+</main>
+<div id="dial" role="dialog" aria-label="All the steps" hidden></div>
+<noscript><p>This clock is worked out as it runs, so it needs JavaScript.</p></noscript>
+<script src="mech.js"></script>
+<script src="parts.js"></script>
+<script src="bell.js"></script>
+<script src="draw.js"></script>
+<script src="sound.js"></script>
+<script src="steps.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

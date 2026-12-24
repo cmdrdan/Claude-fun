@@ -5,7 +5,7 @@ html, body { margin: 0; height: 100%; background: var(--deep); color: var(--ink)
 [hidden] { display: none !important; }
 h1, h2, h3, #day { font-family: 'Bellota', 'Trebuchet MS', sans-serif; font-weight: 700; line-height: 1.1; margin: 0; text-wrap: balance; }
 p { margin: 0; text-wrap: pretty; }
-button { font: 700 1rem/1.2 'Bellota Text', 'Trebuchet MS', sans-serif; color: var(--ink); background: none; border: 2px solid var(--slate); border-radius: 7px 22px 22px 7px; padding: .5em 1.15em .5em .8em; min-height: 40px; cursor: pointer; }
+button { font: 700 1rem/1.2 'Bellota Text', 'Trebuchet MS', sans-serif; color: var(--ink); background: none; border: 2px solid var(--slate); border-radius: 7px 22px 22px 7px; padding: .5em 1.15em .5em .8em; min-height: 44px; cursor: pointer; }
 button:hover { background: var(--pale); }
 button.go { background: var(--peach); border-color: var(--peach); }
 button.go:hover { background: #f8c193; border-color: #f8c193; }
@@ -53,8 +53,8 @@ a { color: var(--slate); }
 @media (max-width: 720px) {
   body { font-size: 1.02rem; }
   #card { grid-template-columns: 1fr; padding: .9rem 1rem 1rem; } #card p, #acts, #pair { grid-column: 1; grid-row: auto; } #acts { justify-content: flex-start; margin-top: .45rem; } #pair { margin-top: .4rem; } #pair:not([hidden]) ~ #acts { grid-row: auto; }
-  #cheek { flex-wrap: wrap; padding: .5rem 1rem; gap: .4rem .5rem; } #day { font-size: 1.35rem; margin-right: auto; } .rest { display: none; } #pips svg { width: 16px; height: 14px; } #pips { width: auto; } #cheek button { flex: 1; min-height: 40px; }
+  #cheek { flex-wrap: wrap; padding: .5rem 1rem; gap: .4rem .5rem; } #day { font-size: 1.35rem; margin-right: auto; } .rest { display: none; } #pips svg { width: 16px; height: 14px; } #pips { width: auto; } #cheek button { flex: 1; min-height: 44px; }
   .days { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 8px; } .trees { grid-template-columns: 1fr 1fr; gap: 10px; } .trees canvas, .trees .photo { height: 92px; }
 }
-@media (max-height: 480px) { #card { padding-top: .5rem; padding-bottom: .5rem; } #cheek { padding: .2rem 1rem; flex-wrap: nowrap; } #cheek button { min-height: 34px; padding-block: .2em; flex: none; } .rest { display: block; } #card h1 { font-size: 1.3rem; } #card { font-size: .95rem; } }
+@media (max-height: 480px) { #card { padding-top: .5rem; padding-bottom: .5rem; } #cheek { padding: .1rem 1rem; flex-wrap: nowrap; } #cheek button { min-height: 44px; padding-block: .2em; flex: none; } .rest { display: block; } #card h1 { font-size: 1.3rem; } #card { font-size: .95rem; } }
 @media (prefers-reduced-motion: reduce) { #card { transition: none; } }

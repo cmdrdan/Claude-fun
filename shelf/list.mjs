@@ -10,6 +10,7 @@ export const GROUPS = [
     { dir: 'moths', title: 'You are the bird', open: link('ASA7C6V4tcRbch7a2GKeV9'), text: 'Twenty moths sleep on a tree and you eat the ones you can see. The rest have young. Within days the moths look like bark, and you have made them that way.' },
   ] },
   { name: 'Things to find out', about: 'You start with no knowledge, and one new idea comes at a time.', builds: [
+    { dir: 'clock', title: 'A clock from nothing', open: link('SEqBqEo9m2RcgvrGJXmwJk'), text: 'Build a pendulum clock in twelve short steps, starting with a weight on a string. Each new part answers a problem you can see, and a wrong part really makes the clock stop. At the end it shows the true time and strikes the hours.' },
     { dir: 'switch-to-game', title: 'From switch to game', open: link('GzF8pwote218Rzn8Rrob9o'), text: 'Start with one electric switch. In fourteen steps you wire up gates, memory and a processor, and at the end you play a game on the computer you built. All 41,408 gates really work.' },
     { dir: 'cryptic', title: 'How to read a cryptic', open: link('ACzYtzsRsyttCFibc1okf8'), text: 'Cryptic crossword clues look like nonsense until somebody shows you the trick. Cut each clue in two, watch the letters move, then solve four crosswords and write a clue of your own.' },
     { dir: 'bell-tower', title: 'Bell tower', open: link('QV3PBU8jW8zUVf7QAvZcp8'), text: 'English church bells ring numbers, not tunes. Listen, take a rope and ring in time, and find all 24 orders of four bells.' },
@@ -24,4 +25,4 @@ export const GROUPS = [
   ] },
 ];
 /* being built now: no link until it is finished */
-export const BENCH = ['A letter from the sky, where you read snowflakes', 'A table of knots', 'A wind tunnel with ink', 'A clock built from nothing'];
+export const BENCH = ['A letter from the sky, where you read snowflakes', 'A table of knots', 'A wind tunnel with ink'];
