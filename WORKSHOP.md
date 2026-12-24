@@ -51,6 +51,7 @@ See the table in `README.md`. Artifact slugs are below.
 | bell-tower | be2c7ba3-3c01-40bb-81f0-5249453e4349 |
 | first-plough | 8c182ffd-3955-497b-9249-0f60c37a203e |
 | switch-to-game | 81772f8d-cb4e-49f4-ba04-cf5ec4c99446 |
+| loom | 1fb85c1e-2958-4f87-b563-40831e71979d |
 
 ## Ideas not started
 
@@ -68,3 +69,4 @@ See the table in `README.md`. Artifact slugs are below.
 - Dec 24: bell-tower finished. Every pattern checked against published tables; the test finds exactly the eleven named four-bell patterns and the published 10,792 ways round. Still to do: listen to the sound on a real device.
 - Dec 24: first-plough finished. The fewest fuel for every village is proved by trying every drive, and the page explains why.
 - Dec 24: switch-to-game finished. Both games run on the gates and match a second model tick by tick.
+- Dec 24: loom finished. The cloth view now opens close enough to see the pattern. Still to do: try it on a real phone and listen to the sound.

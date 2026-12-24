@@ -213,7 +213,7 @@ uniform float uRelief, uNap;
 vec4 cloth(vec2 P, vec3 L, vec3 V, float sun, vec2 dx, vec2 dy, vec2 frag){
   float foot = max(length(dx), length(dy));         // thread widths in a pixel
   float cellPx = 1.0 / foot;
-  float far = 1.0 - smoothstep(3.2, 6.0, cellPx * min(uTile.x / float(uS.x), uTile.y / float(uS.y)) / max(1.0, 0.0001));
+  float far = uNap * (1.0 - smoothstep(3.2, 6.0, cellPx * min(uTile.x / float(uS.x), uTile.y / float(uS.y)) ));   // uNap is 0 when there is no averaged picture
   vec4 near4 = vec4(0.0), far4 = vec4(0.0);
   vec2 fuv = P / uFarTile;
   if(far > 0.001){

@@ -42,7 +42,7 @@
     let was = ''; ed.draw = () => {
       const r = canvas.parentElement.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, root.devicePixelRatio || 1);
       if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-      const g = layout(); const key = [g.X, g.Y, g.h].join(); if (key !== was) { was = key; on.placed(g); } const d = g.d, s = g.s, c = ctx, nW = d.threading.length, nH = d.treadling.length, look = ed.look;
+      const g = layout(); const key = [g.X, g.Y, g.w].join(); if (key !== was) { was = key; on.placed(g); } const d = g.d, s = g.s, c = ctx, nW = d.threading.length, nH = d.treadling.length, look = ed.look;
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
       const yOf = sh => g.ty + (d.shafts - sh) * s, xOf = t => g.tx + (t - 1) * s, xe = e => g.X + (e - ed.ox) * s, yp = p => g.Y + g.h - (p + 1 - ed.oy) * s;
       const box = (x, y, w, h, fn) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); fn(); c.restore(); };

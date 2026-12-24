@@ -5,6 +5,7 @@
   const calm = matchMedia('(prefers-reduced-motion: reduce)');
   const el = (tag, props, ...kids) => { const e = document.createElement(tag); for (const k in props || {}) { const v = props[k]; if (k === 'class') e.className = v; else if (k.startsWith('on')) e.addEventListener(k.slice(2), v); else if (k.startsWith('aria-') && v != null) e.setAttribute(k, String(v)); else if (v === true) e.setAttribute(k, ''); else if (v != null && v !== false) e.setAttribute(k, v); } for (const c of kids.flat()) if (c != null) e.append(c); return e; };
   const btn = (text, fn, props) => el('button', Object.assign({ type: 'button', onclick: fn }, props), text);
+  const below = () => innerWidth <= 900;                 // the sheet comes up from below on narrow pages
   const fill = (box, ...kids) => box.replaceChildren(...kids.flat().filter(k => k != null && k !== ''));
   const and = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
   const dyeName = D.colourName;
@@ -27,7 +28,7 @@
   const W = st.weaving; S.mine = [];
   st.editor = () => S.place === 'draft' ? ed.view() : null;
   const ed = DraftEditor(paper, {
-    placed: g => { const q = $('squares').style; q.left = g.X + 8 + 'px'; q.top = g.Y + g.h - 52 + 'px'; }, draft: () => hist.now, begin: () => hist.push(hist.now), change: d => { hist.replace(d); useDraft(d, { live: true }); }, end: () => { S.bookId = S.bookId && S.bookId.replace(/\*?$/, '*'); changed(); },
+    placed: g => { const q = $('squares').style; q.left = g.X + g.w - 104 + 'px'; q.top = g.Y + 8 + 'px'; }, draft: () => hist.now, begin: () => hist.push(hist.now), change: d => { hist.replace(d); useDraft(d, { live: true }); }, end: () => { S.bookId = S.bookId && S.bookId.replace(/\*?$/, '*'); changed(); },
     say, pot: () => S.pot, free: () => st.free, moved: () => { ed.draw(); st.touch(); }, touched: p => choosePart(p === 'warp' || p === 'weft' ? 'colours' : p),
     marks: (cells, secs) => mark(cells, secs), asked: (text, q) => { say(text); const d = hist.now, e = D.mod(q.e, d.threading.length), p = D.mod(q.p, d.treadling.length), up = D.lift(d, d.treadling[p]) >> (d.threading[e] - 1) & 1; S.look[up ? 'askedWarp' : 'askedWeft'] = true; lessonCheck(); }
   });
@@ -38,7 +39,7 @@
 
   /* the part of the stage nothing covers */
   function measure() {
-    const r = stageBox.getBoundingClientRect(), phone = innerWidth <= 640, board = $('board').getBoundingClientRect(), f = { x: 0, y: 0, w: r.width, h: r.height };
+    const r = stageBox.getBoundingClientRect(), phone = below(), board = $('board').getBoundingClientRect(), f = { x: 0, y: 0, w: r.width, h: r.height };
     const sheet = S.sheet && $('sheet').getBoundingClientRect();
     $('board').style.right = sheet && !phone ? sheet.width + 'px' : '0';
     if (sheet && !phone) f.w -= sheet.width;
@@ -53,9 +54,9 @@
   if (window.ResizeObserver) new ResizeObserver(relayout).observe($('board'));
 
   /* ---------- the draft in use ---------- */
-  function useDraft(d, o) { o = o || {}; st.setDraft(d, o); if (S.place === 'draft') ed.draw(); $('ticketName').textContent = d.name; $('ticketFacts').textContent = `${count(d.shafts, 'shaft')}, ${count(d.treadles, 'treadle')}`; pedals(); if (!o.live) prompt(); }
+  function useDraft(d, o) { o = o || {}; st.setDraft(d, o); if (S.place === 'draft') ed.draw(); $('ticketName').textContent = d.name; $('ticketFacts').textContent = `${count(d.shafts, 'shaft')}, ${count(d.treadles, 'treadle')}${st.simple ? '. Shown as flat squares, because this browser cannot draw in 3D.' : ''}`; pedals(); if (!o.live) prompt(); }
   function changed() { const d = hist.now; $('undo').disabled = !hist.canUndo; $('redo').disabled = !hist.canRedo; if (S.sheet === 'checks') checks(); if (S.place === 'draft') drawParts(); save(); lessonCheck(); return d; }
-  function open(d, o) { o = o || {}; if (hist) hist.push(d); else hist = D.History(d); S.mine = []; $('keep').hidden = true; S.shuttle = null; shuttleButton(); ed.fit(); st.flat = { x: d.threading.length / 2, y: d.treadling.length / 2 }; st.showMarks(null); useDraft(d, Object.assign({ dress: true }, o)); changed(); }
+  function open(d, o) { o = o || {}; if (hist) hist.push(d); else hist = D.History(d); S.mine = []; $('keep').hidden = true; S.shuttle = null; shuttleButton(); ed.fit(); st.flat = { x: d.threading.length / 2, y: d.treadling.length / 2 }; st.showMarks(null); useDraft(d, Object.assign({ dress: true }, o)); st.aim(); changed(); }
   function edit(d, text) { if (!d) { say(`A draft here can hold ${D.MAX_THREADS} threads each way. That would be more.`); return; } const before = hist.now; hist.push(d); if (S.bookId && !S.bookId.endsWith('*')) S.bookId += '*'; const ch = D.changedCells(before, d); useDraft(d); if (ch) mark(ch.cells, 1.6); if (text) say(text + (ch ? ` That changed ${ch.cells.length === before.threading.length * before.treadling.length ? 'every crossing' : count(ch.cells.length, 'crossing')}.` : '')); changed(); }
   function step(back) { const d = back ? hist.undo() : hist.redo(); if (!d) return; ed.look = null; st.showMarks(null); useDraft(d); changed(); say(back ? 'Taken back.' : 'Done again.'); }
 
@@ -71,14 +72,14 @@
     measure(); if (place === 'draft') { ed.s = 0; ed.draw(); } relayout();
   }
   const advice = () => S.place === 'draft' ? 'Tap the cloth to see why a thread is on top there. Draw on the squares to change it.' : st.view === 'folded' ? 'Move the zoom to go from the whole blanket down to single threads.' : 'Drag to move about the cloth. Turn it over to see the back.';
-  for (const b of $('places').children) b.onclick = () => { go(b.dataset.place); if (S.sheet && innerWidth <= 640) closeSheet(); };
+  for (const b of $('places').children) b.onclick = () => { go(b.dataset.place); if (S.sheet && below()) closeSheet(); };
 
   /* ---------- weaving ---------- */
   const down = new Map(); let chord = 0;                // which treadles are pressed, and by what
   function pedals() {
     const d = hist.now, box = $('pedals'), sig = [d.treadles, d.shafts, d.tieup].join(); if (box.dataset.sig === sig) return; box.dataset.sig = sig;
     box.className = d.treadles > 8 ? 'many' : ''; box.replaceChildren(...Array.from({ length: d.treadles }, (_, i) => {
-      const l = listOf(d.tieup[i]), ties = el('span', { class: 'ties', style: `--t:${d.shafts > 8 ? 3 : d.shafts > 5 ? 5 : 9}px;${d.shafts > 8 ? 'gap:1px' : ''}` });
+      const l = listOf(d.tieup[i]), ties = el('span', { class: 'ties', style: `--n:${d.shafts};${d.shafts > 8 ? '--g:1px' : ''}` });
       for (let s = d.shafts; s >= 1; s--) ties.append(el('i', { class: l.includes(s) ? 'on' : '' }));
       const b = btn([ties, el('b', {}, String(i + 1))], ev => { if (ev.detail === 0) throwRow(1 << i); }, { class: 'pedal', 'aria-label': `Treadle ${i + 1}, ${shaftsText(l)}` });
       b.addEventListener('pointerdown', ev => { if (ev.button > 0) return; ev.preventDefault(); b.focus({ preventScroll: true }); try { b.setPointerCapture(ev.pointerId); } catch (_) { /* fine */ } press('p' + ev.pointerId, i); });
@@ -239,7 +240,7 @@
       if (!r.ok) { fill(out, el('p', { class: 'warn', role: 'status' }, r.problem), r.instead ? btn('Turn it to run along the cloth', () => { w.way = 'along'; word(); }, { class: 'act' }) : ''); return; }
       const d = r.draft, t = st.tile(d), W0 = 552, H0 = Math.round(clamp(W0 * t[1] / t[0], 90, 640)), along = t[1] > t[0] * 1.6, c = el('canvas', { class: 'preview', width: W0, height: H0, role: 'img', 'aria-label': 'How the cloth will look' });
       c.getContext('2d').putImageData(st.swatch(d, W0, H0, { across: along ? Math.max(t[0] * 1.04, t[1] * 1.04 * W0 / H0) : t[0] * 1.02, whole: true }), 0, 0);
-      out.replaceChildren(c, el('p', { role: 'status' }, el('span', { class: 'good' }, `This needs ${r.shaftsNeeded} shafts. `), `There ${r.columns === 1 ? 'is 1 different column' : `are ${r.columns} different columns`} of squares, and each kind needs a shaft. Two more shafts hold the pattern thread down, so no float is longer than ${r.longest} threads.`), btn('Put it on the loom', () => { S.bookId = null; if (S.lesson >= 0) leaveLessons(true); open(d); st.view = 'flat'; if (S.place === 'draft') go('weave'); setView('flat', wordZoom(d)); if (innerWidth <= 640) closeSheet(); say(`${d.name} is on the loom. The last rows are left for you to weave.`); }, { class: 'act prime' }));
+      out.replaceChildren(c, el('p', { role: 'status' }, el('span', { class: 'good' }, `This needs ${r.shaftsNeeded} shafts. `), `There ${r.columns === 1 ? 'is 1 different column' : `are ${r.columns} different columns`} of squares, and each kind needs a shaft. Two more shafts hold the pattern thread down, so no float is longer than ${r.longest} threads.`), btn('Put it on the loom', () => { S.bookId = null; if (S.lesson >= 0) leaveLessons(true); open(d); st.view = 'flat'; if (S.place === 'draft') go('weave'); setView('flat', wordZoom(d)); if (below()) closeSheet(); say(`${d.name} is on the loom. The last rows are left for you to weave.`); }, { class: 'act prime' }));
       if (r.levers) out.append(el('p', { class: 'note', style: 'padding-top:8px' }, 'It needs more kinds of row than there are treadles, so each treadle lifts one shaft and you press several together.'));
     }
     result();
@@ -262,7 +263,7 @@
   function showFloat(f) {
     const d = hist.now, w = d.threading.length, h = d.treadling.length, m = new Uint8Array(w * h); for (let i = 0; i < Math.min(f.length, 200); i++) { const e = f.kind === 'warp' ? f.thread : D.mod(f.start + i, w), p = f.kind === 'warp' ? D.mod(f.start + i, h) : f.thread; m[p * w + e] = f.kind === 'warp' ? 2 : 3; }
     if (S.place !== 'cloth') go('cloth'); st.over = f.side === 'back'; const sx = d.warpThick, sy = d.weftThick.map(t => t * d.set.rowGap), pos = (a, i) => { let x = 0; for (let k = 0; k < i; k++) x += a[k % a.length]; return x; }, midE = f.kind === 'warp' ? f.thread + 0.5 : f.start + f.length / 2, midP = f.kind === 'warp' ? f.start + f.length / 2 : f.thread + 0.5;
-    const near = (a, v) => pos(a, Math.floor(v)) + (v % 1) * a[Math.floor(v) % a.length]; st.flat = { x: near(sx, midE), y: near(sy, midP) }; const wide = Math.max(150, w * 1.12), want = Math.max(16, f.length * 3.4); setView('flat', clamp(Math.log(wide / want) / Math.log(wide / 6), 0, 1)); st.showMarks(m); say(`The longest float, on the ${f.side === 'face' ? 'front' : 'back'} of the cloth.`); if (innerWidth <= 640) { $('sheetBody').scrollTop = 0; }
+    const near = (a, v) => pos(a, Math.floor(v)) + (v % 1) * a[Math.floor(v) % a.length]; st.flat = { x: near(sx, midE), y: near(sy, midP) }; const wide = Math.max(150, w * 1.12), want = Math.max(16, f.length * 3.4); setView('flat', clamp(Math.log(wide / want) / Math.log(wide / 6), 0, 1)); st.showMarks(m); say(`The longest float, on the ${f.side === 'face' ? 'front' : 'back'} of the cloth.`); if (below()) { $('sheetBody').scrollTop = 0; }
   }
   function showLayer(g) { const d = hist.now, w = d.threading.length, h = d.treadling.length, m = new Uint8Array(w * h), a = new Set(g.warp), b = new Set(g.weft); for (let p = 0; p < h; p++) for (let e = 0; e < w; e++) m[p * w + e] = a.has(e) ? b.has(p) ? 1 : 2 : b.has(p) ? 3 : 0; if (S.place !== 'cloth') go('cloth'); st.over = false; const wide = Math.max(150, w * 1.12); setView('flat', clamp(Math.log(wide / 26) / Math.log(wide / 6), 0, 1)); st.showMarks(m); say(`The top layer: ${count(g.warp.length, 'warp thread')} and ${count(g.weft.length, 'row')} in each repeat.`); }
   function planner(d) {
@@ -312,6 +313,7 @@
   (function start() {
     let first = null, id = 'gooseeye'; const kept = store.get('cloth');
     if (kept && kept.draft) { try { const d = D.makeDraft(kept.draft); if (d.threading.length && d.treadling.length) { first = d; id = kept.book; } } catch (_) { /* begin afresh */ } }
+    if (st.simple) { st.view = 'flat'; $('views').hidden = $('wash').hidden = true; }
     measure(); S.bookId = id; hist = D.History(first || Library.get(id)); open(hist.now); hist.reset(hist.now); changed(); go('weave');
     if (!calm.matches && !document.hidden) { S.demo = 7; $('speed').value = 45; setAuto(true); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { relayout(); });

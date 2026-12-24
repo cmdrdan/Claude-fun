@@ -78,7 +78,7 @@
 
   /* ---------------- the stage itself ---------------- */
   function Stage(canvas, on) {
-    const st = { place: 'weave', view: 'folded', free: { x: 0, y: 0, w: 300, h: 300 }, zoom: 0, at: [-0.4, 1.02, 0.1], yaw: 0, over: false, wash: 1, flat: { x: 0, y: 0 }, turn: 0, marks: null, editor: null, calm: false };
+    const st = { place: 'weave', view: 'folded', free: { x: 0, y: 0, w: 300, h: 300 }, zoom: 0.13, at: [-0.4, 1.02, 0.1], yaw: 0, over: false, wash: 1, flat: { x: 0, y: 0 }, turn: 0, marks: null, editor: null, calm: false };
     let E = null, SC = null, loom = null, table = null, edit = null, small = null, flat2d = null, simple = false;
     let raf = 0, last = 0, dirty = true, live = 0, scale = 0.8, still = 1, ema = 16, wasMoving = false, settleAt = 0, t0 = 0;
     let draft = null, clothOld = true, editOld = true, warpOld = true, rowsOld = true, turning = null, flash = null, cssW = 1, cssH = 1, dpr = 1;
@@ -168,6 +168,14 @@
     st.per = () => draft.perCm * 10;
     st.closest = () => 7 / st.per();
     st.setZoom = z => { st.zoom = clamp(z, 0, 1); st.lively(); };
+    /* where the zoom should come down: a place where many colours meet */
+    st.aim = () => {
+      const d = draft, per = st.per(), tile = st.tile(d), W = d.threading.length, H = d.treadling.length, busy = (a, pal, i, n) => { const s = new Set(); for (let k = -5; k <= 5; k++) s.add(pal[a[D.mod(i + k, n)]]); return s.size; };
+      let bx = -0.4, bz = 0.1, m = -1; for (let x = -1.2; x < 0.9; x += 0.02) { const v = busy(d.warpColors, d.palette, Math.round(D.mod(x * per, tile[0]) / tile[0] * W), W) - Math.abs(x + 0.4) * 0.3; if (v > m) { m = v; bx = x; } }
+      m = -1; for (let z = -0.8; z < 0.9; z += 0.02) { const v = busy(d.weftColors, d.palette, Math.round(D.mod((1.5 - z) * per, tile[1]) / tile[1] * H), H) - Math.abs(z - 0.1) * 0.3; if (v > m) { m = v; bz = z; } }
+      st.at = [bx + 0.02, 1.02, bz];
+      if (new Set(d.warpColors.map(i => d.palette[i])).size > 2) st.flat = { x: D.mod(bx * per, tile[0]), y: D.mod((1.5 - bz) * per, tile[1]) };
+    };
     /* threads across the free part of the stage when the cloth lies flat */
     st.across = () => { const wide = Math.max(150, draft.threading.length * 1.12), near = 6; return wide * Math.pow(near / wide, st.zoom); };
     st.pan = (dx, dy) => {

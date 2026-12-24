@@ -1,4 +1,4 @@
-/* The two rooms the cloth is seen in: on the loom, and folded or hung.
+/* The two rooms the cloth is seen in: on the loom, and folded.
    x is right, y is up, z comes towards you. The fell (the edge where the
    cloth grows) is at the origin; the cloth on the loom is 10 wide. */
 (function (root) {
@@ -80,7 +80,7 @@ void main(){
 in vec3 aP, aN, aT; in vec2 aUV; uniform mat4 uVP, uModel; out vec3 vW, vN, vT; out vec2 vUV;
 void main(){ vec4 w = uModel * vec4(aP, 1.0); vW = w.xyz; vN = mat3(uModel) * aN; vT = mat3(uModel) * aT; vUV = aUV; gl_Position = uVP * w; }`;
   const SHEET_FS = S.HEAD + S.LIGHT + S.CLOTH + S.SHADE + SHADOW + `
-in vec3 vW, vN, vT; in vec2 vUV; out vec4 o; uniform vec3 uEye; uniform vec4 uClip; uniform vec2 uShift; uniform float uPer, uOver;
+in vec3 vW, vN, vT; in vec2 vUV; out vec4 o; uniform vec3 uEye; uniform vec4 uClip; uniform vec2 uShift; uniform float uPer, uOver, uHole;
 void main(){
   vec2 P = vUV * uPer; P.x *= uOver; P += uShift; vec2 dx = dFdx(P), dy = dFdy(P);
   if(P.x < uClip.x || P.y < uClip.y || P.x > uClip.z || P.y > uClip.w) discard;
@@ -91,6 +91,7 @@ void main(){
   float sun = sunAt(vW, n);
   uSide = front * uOver;                                   // a folded cloth shows both sides at once
   vec4 c = cloth(P, L, V, sun, dx, dy, gl_FragCoord.xy);
+  if(uHole > 0.5){ o = vec4(c.rgb + vec3(0.010, 0.013, 0.012) * (1.0 - c.a), 1.0); return; }   // folded cloth: only shade shows through
   if(c.a < 0.02) discard;
   o = vec4(c.rgb / max(c.a, 0.02), 1.0);
   o.rgb *= mix(1.0, c.a, 0.55);
@@ -268,7 +269,7 @@ void main(){
         threads(lineP, VP, cam.eye, Object.assign({ uYarn: 1 }, lit));
         if (st.rows > 0) {
           const C = L.cloth;
-          sheetP.use().set(Object.assign(C.uniforms(1), lit, { uVP: VP, uModel: model([0, 0, 0]), uSteps: ctx.moving ? 1 : 2, uJit: ctx.jit, uRelief: 0, uPer: 1, uOver: 1, uShift: [0, 0], uClip: [-1e9, -0.02, 1e9, st.length] }));
+          sheetP.use().set(Object.assign(C.uniforms(1), lit, { uVP: VP, uModel: model([0, 0, 0]), uSteps: ctx.moving ? 1 : 2, uJit: ctx.jit, uRelief: 0, uHole: 0, uPer: 1, uOver: 1, uShift: [0, 0], uClip: [-1e9, -0.02, 1e9, st.length] }));
           sheet.at(st, L).draw();
         }
       };
@@ -306,7 +307,7 @@ void main(){
       return { eye, vp: M4.mul(P, V), at, dist };
     }
 
-/* ================= folded, or hung over a rail ================= */
+    /* ================= folded on a table ================= */
     const FOLD = { w: 5.6, long: 4.1, layers: 6, h: 0.2, top: 0.55 };
     function smooth(a, b, x) { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); }
 
@@ -357,34 +358,21 @@ void main(){
       m.end = (u, extra) => foldAt(u, S + extra); m.w = w; m.length = S; m.ends = [{ v: 0, at: m.end }];
       return m;
     }
-    function hungMesh() {
-      const q = root.DrapeData, raw = atob(q.data), b = new Uint8Array(raw.length); for (let i = 0; i < raw.length; i++) b[i] = raw.charCodeAt(i);
-      const a = new Int16Array(b.buffer), at = (i, j) => { const k = (j * q.nu + i) * 3; return [0, 1, 2].map(c => a[k + c] / 65000 * q.span + q.mid[c]); };
-      const us = Array.from({ length: q.nu }, (_, i) => i), vs = Array.from({ length: q.nv }, (_, j) => j);
-      // the front of the cloth hangs with its face to you and its last rows uppermost
-      const m = gridMesh(us, vs, (i, j) => at(i, j), (i, j) => [(i - q.nu / 2) * q.step, (q.nv - 1 - j) * q.step]);
-      m.w = (q.nu - 1) * q.step; m.length = (q.nv - 1) * q.step;
-      const tail = (row, dir) => (u, extra) => { const i = Math.max(0, Math.min(q.nu - 1.001, u / q.step + q.nu / 2)), i0 = Math.floor(i), f = i - i0, A = at(i0, row), B = at(i0 + 1, row), C = at(i0, row - dir * 2); const k = extra * 0.9; return [A[0] * (1 - f) + B[0] * f, A[1] * (1 - f) + B[1] * f - k, A[2] * (1 - f) + B[2] * f + (A[2] - C[2]) * extra * 1.2]; };
-      m.ends = [{ v: 0, at: tail(q.nv - 1, 1) }, { v: m.length, at: tail(0, -1) }];
-      return m;
-    }
-
     function Table() {
       const shapes = {}, fringe = Lines(); let fringeKey = '';
       const T = { cloth: E.Cloth() };
-      T.shape = k => shapes[k] || (shapes[k] = k === 'hung' ? hungMesh() : foldedMesh());
+      T.shape = k => shapes[k] || (shapes[k] = foldedMesh());
       const still = new Float32Array(24);
       T.draw = (ctx, st, cam) => {
-        const m = T.shape(st.kind), per = st.per, C = T.cloth, hung = st.kind === 'hung', turn = st.turn || 0;
-        const key = norm(add(hung ? [-0.72, 0.62, 0.62] : [-0.78, 0.62, -0.28], scale([ctx.disc[0], ctx.disc[1], ctx.disc[0]], 0.06)));
-        const M = hung ? rotY(turn) : lifted(turn);
+        const m = T.shape(st.kind), per = st.per, C = T.cloth, turn = st.turn || 0;
+        const key = norm(add([-0.78, 0.62, -0.28], scale([ctx.disc[0], ctx.disc[1], ctx.disc[0]], 0.06)));
+        const M = lifted(turn);
         const id = [C.version, st.kind, per, st.over].join(); if (id !== fringeKey) { fringeKey = id; fringe.put(fringeOf(m, C, per, st.over)); }
         const items = [];
         const paint = { c: PAINT, g: 0.12 };
         const add1 = (mm, h, me, mat, kind) => items.push({ m: mm, h, mesh: me, mat, kind });
-        if (hung) { add1(model([0, 0, 0]), [9, 0.3, 0.3], bar, [1.35, 1.32, 1.22, 0.16], [1, 0, 2, 0]); add1(model([0, 0, -2.6]), [16, 14, 0.2], cube, [0.095, 0.13, 0.113, 0.06], [3, 0, 4, 0]); }
-        else { add1(model([0, -0.32, 0]), [12, 0.3, 9], cube, [0.10, 0.155, 0.13, 0.1], [3, 0, 7, 0]); }
-        const light = castSun(key, hung ? [0, -2, 0] : [0, 0.4, 0], hung ? 6.5 : 5.2, hung ? 6.5 : 5.2, 16, ctx.moving ? 1024 : 2048, (vp, eye) => {
+        add1(model([0, -0.32, 0]), [12, 0.3, 9], cube, [0.10, 0.155, 0.13, 0.1], [3, 0, 7, 0]);
+        const light = castSun(key, [0, 0.4, 0], 5.2, 5.2, 16, ctx.moving ? 1024 : 2048, (vp, eye) => {
           solidD.use(); for (const s of items) { solidD.set({ uVP: vp, uModel: s.m, uHalf: s.h }); s.mesh.draw(); }
           sheetD.use().set({ uVP: vp, uModel: M }); m.draw();
           if (!turn) { lineD.use().set({ uVP: vp, uEye: eye, uGrow: 1, uLift: still, uBeat: [0, 0, 0] }); fringe.draw(); }
@@ -395,10 +383,9 @@ void main(){
         solidP.use().set(lit).set({ uVP: VP });
         for (const s of items) { solidP.set({ uModel: s.m, uHalf: s.h, uMat: s.mat, uKind: s.kind }); s.mesh.draw(); }
         if (!turn) { lineP.use().set(Object.assign({ uVP: VP, uGrow: 1, uLift: still, uBeat: [0, 0, 0], uYarn: 1 }, lit)); fringe.draw(); }
-        sheetP.use().set(Object.assign(C.uniforms(1), lit, { uVP: VP, uModel: M, uSteps: ctx.moving ? 1 : 2, uJit: ctx.jit, uRelief: 1, uPer: per, uOver: st.over ? -1 : 1, uShift: [0, 0], uClip: [-1e9, -1e9, 1e9, 1e9] }));
+        sheetP.use().set(Object.assign(C.uniforms(1), lit, { uVP: VP, uModel: M, uSteps: ctx.moving ? 1 : 2, uJit: ctx.jit, uRelief: 0, uHole: 1, uPer: per, uOver: st.over ? -1 : 1, uShift: [0, 0], uClip: [-1e9, -1e9, 1e9, 1e9] }));
         m.draw();
       };
-      function rotY(a) { const c = Math.cos(a), s = Math.sin(a); return new Float32Array([c, 0, -s, 0, 0, 1, 0, 0, s, 0, c, 0, 0, 0, 0, 1]); }
       function lifted(a) { const r = model([0, 0, 0], a), y = 0.5, up = Math.abs(Math.sin(a)) * 2.3; r[12] = 0; r[13] = y - Math.cos(a) * y + up; r[14] = -Math.sin(a) * y; return r; }
       function fringeOf(m, C, per, over) {
         const out = [], W = m.w * per, bunch = Math.max(3, Math.round(W / 130)), r = root.GL.rng(5), cw = C.colours.warp, tile = C.g.tileX, w = C.g.w, cx = root.Relax.centres(C.g.sx);
@@ -416,12 +403,12 @@ void main(){
 
     /* zoom 0 shows the whole piece, 1 shows a few threads. */
     function tableCamera(w, h, o) {
-      const asp = w / h, fov = 0.5, z = o.zoom, hung = o.kind === 'hung';
-      const D0 = Math.max(hung ? 11.5 : 8.6, (hung ? 7.0 : asp < 1 ? 6.75 : 7.3) / 2 / (Math.tan(fov / 2) * asp)), D1 = (o.closest || 0.1) / 2 / (Math.tan(fov / 2) * Math.min(1, asp));
+      const asp = w / h, fov = 0.5, z = o.zoom;
+      const D0 = Math.max(8.6, (asp < 1 ? 6.75 : 7.3) / 2 / (Math.tan(fov / 2) * asp)), D1 = (o.closest || 0.1) / 2 / (Math.tan(fov / 2) * Math.min(1, asp));
       const dist = D0 * Math.pow(D1 / D0, z);
-      const ease = smooth(0, 0.55, z), yaw = (o.yaw || 0) * (1 - ease * 0.8) + (hung ? -0.16 : 0.24) * (1 - ease);
-      const pitch = hung ? 0.1 * (1 - ease) : (0.80 + (1.33 - 0.80) * ease) + (o.tip || 0);
-      const c0 = hung ? [-0.15, -1.95, 0.4] : [0.05, 0.35, 0.12], at = [0, 1, 2].map(i => c0[i] * (1 - ease) + o.at[i] * ease);
+      const ease = smooth(0, 0.55, z), yaw = (o.yaw || 0) * (1 - ease * 0.8) + 0.24 * (1 - ease);
+      const pitch = (0.80 + (1.33 - 0.80) * ease) + (o.tip || 0);
+      const c0 = [0.05, 0.35, 0.12], at = [0, 1, 2].map(i => c0[i] * (1 - ease) + o.at[i] * ease);
       const n = [Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch)], eye = add(at, scale(n, dist));
       const V = M4.look(eye, at, [0, 1, 0]), P = M4.perspective(fov, asp, Math.max(dist * 0.1, 0.004), dist * 4 + 30);
       return { eye, at, dist, vp: M4.mul(P, V), across: 2 * dist * Math.tan(fov / 2) * asp };
