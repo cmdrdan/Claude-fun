@@ -21,6 +21,7 @@ button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 #slip.note #say { background: #ffe9ae; }
 
 #card { position: absolute; left: clamp(20px, 5vw, 76px); bottom: clamp(20px, 7vh, 72px); width: min(500px, calc(100% - 40px)); background: var(--paper); border: 2px solid var(--ink); padding: 20px 26px 24px; box-shadow: 9px 9px 0 var(--red); }
+@media (min-width: 641px) { body[data-side="right"] #card { left: auto; right: clamp(20px, 5vw, 76px); } }
 #title { font-weight: 400; font-size: clamp(38px, 5.4vw, 60px); line-height: 1.02; margin-bottom: 14px; letter-spacing: -.01em; }
 #card h2 { font-weight: 400; font-size: 25px; line-height: 1.2; margin-bottom: 6px; color: #a92d1b; }
 #cardwords { font-size: 20px; text-wrap: pretty; } #cardmore { margin-top: 10px; font-size: 17px; }
@@ -58,8 +59,9 @@ dialog h2 { font-weight: 400; font-size: 30px; line-height: 1.1; margin-bottom: 
 .keys { margin-top: 14px; font-size: 16px; line-height: 1.4; }
 #big { width: min(720px, calc(100vw - 28px), calc(100dvh - 130px)); } #large { width: 100%; aspect-ratio: 1; display: block; border: 2px solid var(--ink); }
 
+body[data-phase="card"] #pause { right: 20px; }
 /* what is on the page when */
-body[data-phase="load"] main, body[data-phase="card"] :is(#slip, .ctl), body[data-phase="card"] #marks, body[data-phase="home"] :is(#slip, .ctl, #marks, #chart, #pause, #card), body[data-phase="sail"] #card { display: none; }
+body[data-phase="load"] main, body[data-phase="card"] :is(#slip, .ctl), body[data-phase="card"] #marks, body[data-phase="card"] #chart, body[data-phase="home"] :is(#slip, .ctl, #marks, #chart, #pause, #card), body[data-phase="sail"] #card { display: none; }
 body[data-hands="steer"] :is(#rope, #dial), body[data-hands="rope"] #steer { display: none; }
 body:not([data-first]) #title { display: none; }
 body[data-first] :is(#chart, #pause) { visibility: hidden; }
@@ -68,8 +70,9 @@ body[data-first] :is(#chart, #pause) { visibility: hidden; }
 @media (max-width: 640px) {
   body { font-size: 17px; }
   #slip { left: 10px; right: 10px; top: 10px; width: auto; } #say { font-size: 17px; line-height: 1.35; padding: 7px 12px 9px; min-height: 0; } #where { font-size: 15px; padding: 4px 12px 5px; }
-  #chart { right: 10px; top: auto; bottom: 318px; width: 104px; height: 104px; } #pause { right: auto; left: 10px; bottom: 176px; } 
+  #chart { right: 10px; top: auto; bottom: 318px; width: 104px; height: 104px; } #pause { right: 10px; top: auto; bottom: 430px; width: 104px; padding-inline: 6px; }
   #steer { left: 10px; bottom: 16px; width: 216px; } #rope { right: 10px; bottom: 16px; width: 80px; height: 230px; } #dial { right: 100px; bottom: 90px; width: 92px; height: 92px; } #help { left: 10px; bottom: 90px; flex-direction: column; } #help button { padding-inline: 12px; }
+  body[data-phase="card"] #pause { top: 12px; bottom: auto; }
   #card { left: 12px; right: 12px; width: auto; bottom: 18px; padding: 16px 18px 20px; box-shadow: 6px 6px 0 var(--red); } #cardwords { font-size: 18px; }
   #list { grid-template-columns: 1fr; } dialog { padding: 16px 16px 20px; }
 }

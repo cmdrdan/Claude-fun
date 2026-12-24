@@ -54,9 +54,9 @@ function shelter(from) {
 }
 
 /* ---------- the stream: it runs through the Narrows between Sheep Island and Long Island ---------- */
-const NARROWS = { x: -256, z: 42 };
+const NARROWS = { x: -256, z: 30 };
 /* speed: metres a second in the middle; above 0 it runs east */
-const stream = speed => (x, z) => { const a = Math.exp(-(((z - NARROWS.z) / 44) ** 2)), b = smooth(330, 150, Math.abs(x - NARROWS.x)), out = Math.exp(-(((z - NARROWS.z) / 120) ** 2)) * .28; return [speed * b * Math.max(a, out), 0]; };
+const stream = speed => (x, z) => { const a = Math.exp(-(((z - NARROWS.z) / 40) ** 2)), b = smooth(330, 150, Math.abs(x - NARROWS.x)), out = Math.exp(-(((z - NARROWS.z) / 120) ** 2)) * .28; return [speed * b * Math.max(a, out), 0]; };
 
 /* ---------- the lamps ----------
    x, z: where you have to come. post: where the lamp itself stands. flash: seconds of light and dark in turn; every lamp has its own. note: what it sounds like when it catches. */
@@ -75,7 +75,7 @@ const LAMPS = [
 const ASHORE = { near: [156, 226, 130, 262], farm: [440, 170, 300, 176], steeple: [262, -34, 236, 40], sheep: [-230, 170, -90, 206], bird: [36, -216, 60, -100], west: [-452, 66, -400, 40], teeth: [414, -356, 400, -300], far: [-36, -486, -30, -440] };
 for (const l of LAMPS) { const w = ASHORE[l.id]; if (!w) { l.post = [7, 356.5]; l.y = 4.6; continue; } const [ax, az, bx, bz] = w, L = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / L, uz = (bz - az) / L; let d = 0; while (d < L + 200 && high(ax + ux * d, az + uz * d) > .7) d += .5; l.post = [ax + ux * (d - 1.5), az + uz * (d - 1.5)]; l.ground = high(l.post[0], l.post[1]); l.y = Math.max(1, l.ground) + 4.4; while (high(ax + ux * d, az + uz * d) > -1.5) d += .5; l.x = ax + ux * (d + 5); l.z = az + uz * (d + 5); l.dir = [ux, uz]; }
 /* the lamp on the Teeth shows white only along the safe way in, red over the rocks on one side and green over those on the other */
-const TEETH = { white: [2.98, 3.2] };
+const TEETH = { white: [3, 3.16] };
 /* what colour a lamp shows from here: 0 white, 1 red, 2 green */
 function colourFrom(l, x, z) { if (!l.sectors) return 0; const a = Math.atan2(x - l.post[0], -(z - l.post[1])), [p, q] = TEETH.white, m = (p + q) / 2, d = S.wrap(a - m); return Math.abs(d) <= (q - p) / 2 ? 0 : d > 0 ? 1 : 2; }
 const lit = (l, t) => { let sum = 0; for (const f of l.flash) sum += f; if (l.flash.length < 2) return true; t %= sum; for (let i = 0; i < l.flash.length; i++) { if (t < l.flash[i]) return i % 2 === 0; t -= l.flash[i]; } return true; };

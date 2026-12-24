@@ -3,6 +3,7 @@
    says: what Ebba says, and when: a list of [moment, words]; a moment is 'start', 'lit:<lamp>', 'near:<lamp>', 'home', 'end', or a number of seconds since the last lamp. */
 (function (root) {
 'use strict';
+const S = root.Sail || require('./sail.js'), W = root.World || require('./world.js');
 const EVENINGS = [
   { id: 'steer', name: 'You steer', wind: 315, speed: 5.2, dusk: [0, .9], go: ['near'], hands: 'steer', fleet: 1, come: 'east',
     intro: 'I have kept these lamps for forty years. This week I show you how, and then the boat is yours. Tonight I hold the rope and you steer.',
@@ -14,7 +15,7 @@ const EVENINGS = [
     end: 'You felt it, did you not? When it is right she leans a little and goes quiet.' },
   { id: 'both', name: 'Both at once', wind: 5, speed: 5.8, dusk: [.1, 1.3], go: ['farm', 'near'], hands: 'both', fleet: 3, come: 'east',
     intro: 'Tonight you do both. I shall sit here and look at the gulls.',
-    says: [['start', 'Farm Island, over there in the east. Steer first. Then see to the rope.'], ['lit:farm', 'They can come home by boat now, instead of waiting for the morning. Near Rock next.'], ['lit:near', 'And home. Let the rope out as we turn away from the wind.'], ['near:home', 'Let the rope go in good time. She needs three lengths to stop.']],
+    says: [['start', 'Farm Island, over there in the east. Steer first. Then see to the rope.'], ['lit:farm', 'They can come home by boat now, instead of waiting for the morning. Near Rock next.'], ['lit:near', 'And home. Let the rope out as we turn away from the wind.'], ['near:home', 'Let the rope go in good time. She needs four lengths to stop.']],
     end: 'You stopped looking at your hands. I saw it.' },
   { id: 'zigzag', name: 'Against the wind', wind: 52, speed: 6, dusk: [.2, 1.4], go: ['near', 'steeple'], hands: 'both', fleet: 4, come: 'east', aim: 'wind', way: { near: 35, steeple: 60 },
     intro: 'The wind comes straight from Near Rock tonight. No boat can sail straight into the wind. We shall zigzag.',
@@ -24,7 +25,7 @@ const EVENINGS = [
     intro: 'Tonight the wind is behind us. It feels like no wind at all, and that is just when you must look out.',
     says: [['start', 'All the rope out. If the wind gets behind the sail, it flies across. Heads down when it does.'], ['lit:sheep', 'Bird Island now. The wind comes from the side again, so pull in.'], ['lit:bird', 'The gulls will not sleep now. Close to the wind all the way home.']],
     end: 'You ducked before I shouted. Good.' },
-  { id: 'gusts', name: 'Dark water', wind: 20, speed: 7.2, gust: .75, dusk: [.2, 1.5], go: ['farm', 'steeple'], hands: 'both', fleet: 6, come: 'east', reef: true,
+  { id: 'gusts', name: 'Dark water', wind: 20, speed: 8, gust: .95, dusk: [.2, 1.5], go: ['farm', 'steeple'], hands: 'both', fleet: 6, come: 'east', reef: true,
     intro: 'Gusts tonight. You can see them come: dark patches that run over the water.',
     says: [['start', 'When a dark patch reaches us she leans hard. Let the rope out a little, and she stands up again.'], [30, 'Too much for you? Fold the sail smaller. There is no shame in a small sail.'], ['lit:farm', 'The Steeple next. Watch the water, not the sail.'], ['lit:steeple', 'The wind behind us, and gusts. Hold your course and keep your head down.']],
     end: 'My hands hurt, and I did nothing. That is what it is to watch.' },
@@ -32,7 +33,7 @@ const EVENINGS = [
     intro: 'Both lamps stand behind a hill tonight, and behind a hill there is hardly any wind.',
     says: [['start', 'Where the water is smooth, there is no wind. Come in fast and glide the last bit.'], ['near:bird', 'Feel that? The hill has taken it. If she stops, row.'], ['lit:bird', 'Straight out again, to where the water is rough. Then to Sheep Island.'], ['lit:sheep', 'Home. I can smell somebody’s supper.']],
     end: 'I used to curse that hill. Now I think it only wants you to slow down.' },
-  { id: 'stream', name: 'The stream', wind: 8, speed: 6.2, gust: .2, stream: 1.05, dusk: [.4, 1.8], go: ['sheep', 'west'], hands: 'both', fleet: 8, come: 'west', reef: true, via: { west: [[-116, 96], [-190, 71], [-330, 72]], home: [[-330, 44], [-150, 44]] },
+  { id: 'stream', name: 'The stream', wind: 8, speed: 6.2, gust: .2, stream: 1.05, dusk: [.4, 1.8], go: ['sheep', 'west'], hands: 'both', fleet: 8, come: 'west', reef: true, via: { west: [[-116, 90], [-200, 54], [-310, 72]], home: [[-330, 30], [-150, 30]] },
     intro: 'Tonight we go through the Narrows, and there the sea itself runs like a river, from west to east.',
     says: [['start', 'Sheep Island first. That one you know.'], ['lit:sheep', 'Now the Narrows. The stream is against us, and it is strongest in the middle. Keep near the shore, where it is weak.'], ['lit:west', 'And back. Now it is our friend: ride the middle.']],
     end: 'Did you see the land go by? That was the sea, not us.' },
@@ -52,8 +53,10 @@ const NOTES = {
 };
 const NOTES_ALONE = { flap: 'The sail is flapping. Pull the rope in.', tight: 'Too tight. Let the rope out a little.', stuck: 'Stuck in the wind. Row her round.', close: 'Too near the wind. Steer away from it.', lean: 'Let the rope out!', over: 'Over she goes, and up again.', ground: 'Aground. Row.', swing: '', fast: 'Too fast. Come back slowly.', good: '' };
 /* the ways the fishing boats come home */
-const COME = { east: [[560, -40], [330, 80], [205, 190], [112, 268], [48, 316]], west: [[-20, -420], [150, -330], [165, -140], [30, 40], [-62, 214], [-22, 312]] };
+const COME = { east: [[560, -40], [330, 80], [218, 205], [188, 280], [60, 322]], west: [[-20, -420], [150, -330], [165, -140], [30, 40], [-62, 214], [-22, 312]] };
 const COMPASS = ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'], windName = deg => COMPASS[Math.round(((deg % 360) + 360) % 360 / 45) % 8];
-const api = { EVENINGS, NOTES, NOTES_ALONE, COME, COMPASS, windName };
+const D = Math.PI / 180;
+function own(seed) { /* an evening of any kind, always the same for the same number */ const r = i => S.hash(seed, i), wind = Math.round(r(1) * 72) * 5 % 360, k = r(2), speed = [5, 6.2, 7.4][k * 3 | 0], ids = W.LAMPS.filter(l => l.id !== 'home').map(l => [r(l.note + 20), l.id]).sort((a, b) => a[0] - b[0]).slice(0, 3).map(q => q[1]), gust = r(3) < .4 ? .6 : .15, along = Math.abs(Math.cos(wind * D)) < .75, stream = r(4) < .6 && !along ? (r(5) < .5 ? -.6 : .6) : 0; return { id: 'any', seed, name: 'Any evening', wind, speed, gust, stream, dusk: [r(6) * 1.2, 2.4], go: ids, any: true, alone: true, hands: 'both', fleet: 4 + (r(7) * 7 | 0), come: r(8) < .5 ? 'east' : 'west', reef: true, says: [], intro: `The wind comes from the ${windName(wind)} and it is ${['light', 'fresh', 'strong'][k * 3 | 0]}${gust > .4 ? ', with gusts' : ''}.${stream ? ` The stream in the Narrows runs ${stream > 0 ? 'east' : 'west'}.` : ''} Three lamps: ${ids.map(i => W.lamp(i).name).join(', ')}.`, end: '' }; }
+const api = { own, EVENINGS, NOTES, NOTES_ALONE, COME, COMPASS, windName };
 root.Evenings = api; if (typeof module !== 'undefined') module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

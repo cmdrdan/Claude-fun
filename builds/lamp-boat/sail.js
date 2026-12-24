@@ -18,7 +18,7 @@ function windAt(env, x, z, t) { const g = gustAt(env, x, z, t), turn = (env.veer
 const tideAt = (env, x, z) => (env.tide ? env.tide(x, z) : [0, 0]);
 
 /* ---------- the boat ---------- */
-const HULL = { mass: 300, area: 9, reefed: 5.4, arm: 2.45, long: 4.8, sheetMin: .1, sheetMax: 1.45, tip: 1.02 };
+const HULL = { mass: 300, area: 9, reefed: 5.4, arm: 2.45, long: 4.8, sheetMin: .1, sheetMax: 1.45, tip: .97 };
 const fresh = (x, z, h) => ({ x, z, h, vx: 0, vz: 0, r: 0, sheet: .8, boom: 0, boomV: 0, heel: 0, heelV: 0, lean: 0, flap: 1, attack: 0, speed: 0, u: 0, v: 0, over: 0, reef: false, rudder: 0, aw: 0, awV: 0, gybed: 0, push: 0, aground: 0 });
 
 /* how hard the sail pulls across the wind and along it, by the angle at which the wind meets it (measured on real sails: strongest near 20 degrees, then it stalls) */
@@ -33,7 +33,7 @@ function step(b, ctl, env, t, dt, ground) {
   b.rudder += clamp(ctl.turn - b.rudder, -dt * 5, dt * 5); b.sheet = clamp(b.sheet - (ctl.pull || 0) * dt * .62, HULL.sheetMin, HULL.sheetMax);
   /* the wind as the boat feels it, along her and across her */ const ax = W[0] - b.vx, az = W[1] - b.vz, af = ax * s - az * c, ar = ax * c + az * s, V = Math.hypot(af, ar) || 1e-6; b.awV = V; b.aw = Math.atan2(-ar, -af);
   /* the sail trails in the wind like a flag, until the rope stops it */ let free = Math.atan2(ar, -af); if (Math.abs(free) > PI - .3 && free * b.boom < 0 && Math.abs(b.boom) > .15) free = Math.sign(b.boom) * PI; /* with the wind right behind, the sail stays on its side until the wind gets well behind it */ const want = clamp(free, -b.sheet, b.sheet), before = b.boom; const k = 26, d = 8.5; b.boomV += ((want - b.boom) * k * (.35 + V / 7) - b.boomV * d) * dt; b.boom += b.boomV * dt; if (Math.abs(b.boom) > b.sheet) { b.boom = clamp(b.boom, -b.sheet, b.sheet); b.boomV = 0; } b.gybed = Math.max(0, b.gybed - dt); if (before * b.boom < 0 && Math.abs(b.aw) > 2 && Math.abs(b.boomV) > 1) b.gybed = 1;
-  let a = Math.abs(wrap(free - b.boom)); const side = Math.sign(wrap(free - b.boom)) || 1; b.attack = a; b.flap += ((1 - smooth(.03, .12, a)) - b.flap) * Math.min(1, dt * 7);
+  let a = Math.abs(wrap(free - b.boom)); const side = Math.sign(wrap(free - b.boom)) || 1; b.attack = a; b.flap += ((1 - smooth(.07, .29, a)) - b.flap) * Math.min(1, dt * 7);
   const q = .6 * V * V * (b.reef ? HULL.reefed : HULL.area), full = 1 - .85 * (1 - smooth(.03, .12, a)), wf = af / V, wr = ar / V; /* across the wind, towards the side the sail gives way to */
   const lf = wr * side, lr = -wf * side, tilt = Math.cos(b.heel) ** 2, L = q * lift(a) * full * tilt, D = q * drag(a) * tilt; let F = L * lf + D * wf, S = L * lr + D * wr; if (F * 0 !== 0) F = S = 0;
   /* the water: she slips along easily and sideways hardly at all */ const wx = b.vx - T[0], wz = b.vz - T[1], u = wx * s - wz * c, v = wx * c + wz * s; b.u = u; b.v = v; b.speed = Math.hypot(b.vx, b.vz);
