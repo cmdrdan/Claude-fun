@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Is it knotted?</title>
+<meta name="claude:search" content="A table for playing with knots. Draw a closed loop with one finger and it becomes a real rope. The page works out which knot it is and proves it: either the rope falls open into a plain ring, or a painting rule shows why it never can. Swap crossings, pull the rope about, solve ten puzzles and fill a drawer with every knot of up to eight crossings.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f1f4f4">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Overlock:ital,wght@0,400;0,700;0,900;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header id="hem">
+  <h1>Is it knotted?</h1>
+  <nav>
+    <button type="button" id="toDrawer" aria-haspopup="dialog">Drawer <span id="tally"></span></button>
+    <button type="button" id="toPuzzles" aria-haspopup="dialog">Puzzles <span id="solved"></span></button>
+  </nav>
+</header>
+<main id="stage">
+  <canvas id="gl" tabindex="0" role="img" aria-label="A rope lying on a wooden bench. Drag the rope to pull it, drag the bench to look from another side. Arrow keys turn the view."></canvas>
+  <canvas id="chalk" aria-hidden="true"></canvas>
+  <div id="spots" role="group" aria-label="Crossings"></div>
+</main>
+<section id="card" aria-label="What this rope is">
+  <div id="say" aria-live="polite">
+    <p id="kicker" hidden></p>
+    <h2 id="head"></h2>
+    <p id="text"></p>
+  </div>
+  <div id="extra"></div>
+  <div id="acts"></div>
+  <div id="tools"></div>
+</section>
+<div id="veil" hidden></div>
+<section id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetHead" hidden>
+  <div class="sheetTop"><h2 id="sheetHead"></h2><button type="button" id="shut">Close</button></div>
+  <div id="sheetBody"></div>
+</section>
+<noscript>This page needs JavaScript to draw the rope.</noscript>
+<script src="core.js"></script>
+<script src="data.js"></script>
+<script src="rope.js"></script>
+<script src="words.js"></script>
+<script src="puzzles.js"></script>
+<script src="view.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

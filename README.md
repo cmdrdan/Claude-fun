@@ -20,6 +20,7 @@ Press a picture or a name to open that build.
 
 | | |
 | --- | --- |
+| [<img src="shelf/pics/knots.jpg" width="300" alt="Is it knotted?">](https://claude.ai/artifact/74Xi8njRBC72qqkP4vRDEc) | **[Is it knotted?](https://claude.ai/artifact/74Xi8njRBC72qqkP4vRDEc)**<br>Draw a closed loop with one finger and it becomes a real rope. Pull it about: either it falls open into a plain ring, or the page paints it in colours and shows why it never can. There are ten puzzles, and a drawer to fill with all 35 knots of up to eight crossings.<br><br>[The code](builds/knots) |
 | [<img src="shelf/pics/clock.jpg" width="300" alt="A clock from nothing">](https://claude.ai/artifact/SEqBqEo9m2RcgvrGJXmwJk) | **[A clock from nothing](https://claude.ai/artifact/SEqBqEo9m2RcgvrGJXmwJk)**<br>Build a pendulum clock in twelve short steps, starting with a weight on a string. Each new part answers a problem you can see, and a wrong part really makes the clock stop. At the end it shows the true time and strikes the hours.<br><br>[The code](builds/clock) |
 | [<img src="shelf/pics/switch-to-game.jpg" width="300" alt="From switch to game">](https://claude.ai/artifact/GzF8pwote218Rzn8Rrob9o) | **[From switch to game](https://claude.ai/artifact/GzF8pwote218Rzn8Rrob9o)**<br>Start with one electric switch. In fourteen steps you wire up gates, memory and a processor, and at the end you play a game on the computer you built. All 41,408 gates really work.<br><br>[The code](builds/switch-to-game) |
 | [<img src="shelf/pics/cryptic.jpg" width="300" alt="How to read a cryptic">](https://claude.ai/artifact/ACzYtzsRsyttCFibc1okf8) | **[How to read a cryptic](https://claude.ai/artifact/ACzYtzsRsyttCFibc1okf8)**<br>Cryptic crossword clues look like nonsense until somebody shows you the trick. Cut each clue in two, watch the letters move, then solve four crosswords and write a clue of your own.<br><br>[The code](builds/cryptic) |
@@ -41,7 +42,6 @@ Press a picture or a name to open that build.
 Not finished yet. Each one gets its place above when it is.
 
 - A letter from the sky, where you read snowflakes
-- A table of knots
 - A wind tunnel with ink
 
 <!-- end of builds -->

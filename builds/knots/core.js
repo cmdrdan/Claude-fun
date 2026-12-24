@@ -445,8 +445,8 @@
   // ---------------------------------------------------------------- colours
   /* A stretch of rope runs from one dive underneath to the next. Number the
    * stretches; at each crossing note the one on top and the two below. */
-  function stretches(d) {
-    const v = toVisits(d), L = v.seq.length, n = d.n;
+  function stretches(d) { // d is a diagram or a visit list; crossings are numbered as in it
+    const v = d.adj ? toVisits(d) : d, L = v.seq.length, n = d.n;
     if (!n) return { count: 1, at: [], cross: [] };
     let s0 = 0;
     while (s0 < L && v.over[s0]) s0++;
@@ -509,6 +509,33 @@
       if (!best || score > best.score) best = { score, v };
     }
     return best && best.v;
+  }
+
+  // Which stretch the place `w` along the rope belongs to (w counts points, as in v.s).
+  function stretchAt(v, st, w) {
+    if (!v.n) return 0;
+    let k = v.s.length - 1; // before the first crossing we are still on the last stretch
+    while (k >= 0 && v.s[k] > w) k--;
+    return st.at[k < 0 ? v.s.length - 1 : k];
+  }
+
+  /* The rope was painted, and then it moved. `was[i]` is the colour at point i
+   * before. Of all paintings that obey the rule now, find the one that leaves
+   * most of the rope as it was. Returns {per: colour of each stretch, points: colour
+   * of each point, same: share of the rope unchanged}. */
+  function followPaint(v, p, was) {
+    const n = was.length;
+    if (!v.n) { const use = new Array(p).fill(0); was.forEach((x) => use[x]++); const c = use.indexOf(Math.max(...use)); return { per: [c], points: was.map(() => c), same: use[c] / n }; }
+    const st = stretches(v), { basis, dim } = colourings(v, p), on = was.map((x, i) => stretchAt(v, st, i));
+    const w = Array.from({ length: v.n }, () => new Array(p).fill(0)); was.forEach((x, i) => w[on[i]][x]++);
+    let best = -1, per = null;
+    for (let i = 0, all = Math.min(20000, Math.pow(p, dim)); i < all; i++) {
+      const c = new Array(v.n).fill(0);
+      for (let b = 0, k = i; b < dim; b++) { const f = k % p; k = Math.floor(k / p); if (f) for (let j = 0; j < v.n; j++) c[j] = (c[j] + f * basis[b][j]) % p; }
+      let s = 0; for (let j = 0; j < v.n; j++) s += w[j][c[j]];
+      if (s > best) { best = s; per = c; }
+    }
+    return { per, points: on.map((j) => per[j]), same: best / n };
   }
 
   function checkPainting(d, paint, p) { // list of crossings where the rule is broken
@@ -820,13 +847,22 @@
     }
     if (!want.size) return;
     const rand = rng((seed || 1) + 77);
-    let x = q.d;
-    for (let i = 0; i < 60; i++) {
-      const e = want.get(canonical(x));
-      if (e) { q.options = [e]; q.byPicture = true; return; }
-      const st = strands(x, i % 2), run = st[Math.floor(rand() * st.length)];
-      const a = Math.floor(rand() * run.length), r = relay(x, rand() < 0.5 ? run : run.slice(a, a + 1), rand);
-      if (r && r.d.n === x.n) x = r.d;
+    /* Wander from picture to picture, never forgetting one: mostly by lifting a
+     * strand over or under, now and then by way of a few crossings more. */
+    const seen = new Set(), found = [], look = (d) => {
+      const c = canonical(d); if (seen.has(c)) return false; seen.add(c); if (d.n === q.d.n) found.push(d);
+      const e = want.get(c); if (e) { q.options = [e]; q.byPicture = true; } return !!e;
+    };
+    if (look(q.d)) return;
+    for (let i = 0; i < 450; i++) {
+      const x = found[rand() < 0.5 ? found.length - 1 : Math.floor(rand() * found.length)];
+      if (i % 5 === 4) {
+        let y = x; for (let k = 0; k < 3; k++) { const m = randomMove(y, rand, 0.6), z = m && (m.d || m); if (z && z.n && z.n <= x.n + 4) y = z; }
+        if (look(simplify(y, { tries: 12, seed: i + 1 }).d)) return;
+      } else {
+        const st = strands(x, i % 2), run = st[Math.floor(rand() * st.length)], a = Math.floor(rand() * run.length), r = relay(x, rand() < 0.5 ? run : run.slice(a, a + 1), rand);
+        if (r && r.d.n <= x.n && look(r.d)) return;
+      }
     }
   }
   const byPart = (a, b) => { const [x, i] = a.name.split('_').map(Number), [y, k] = b.name.split('_').map(Number); return x - y || i - k || b.hand - a.hand; };
@@ -923,13 +959,16 @@
     let cut = null;
     for (const x of crossingsOf(p, true)) {
       const a = len[x.i] + x.u * (len[x.i + 1] - len[x.i]), b = L - (len[x.j] + x.v * (len[x.j + 1] - len[x.j]));
-      if (a < near && b < near && (!cut || a + b < cut.w)) cut = { w: a + b, x };
+      // (If the ends already meet, and this is far from them, it is a real little loop.)
+      if (a < near && b < near && (a + b < 2 * o.speck + 6 || gap > 0.35 * (a + b)) && (!cut || a + b < cut.w)) cut = { w: a + b, x };
     }
     if (cut) p = [[cut.x.x, cut.x.y]].concat(p.slice(cut.x.i + 1, cut.x.j + 1));
     else {
-      // Ends near each other but not touching: trim a small overlap so the join is smooth.
+      // Ends near each other but not touching: trim a small overlap so the join is
+      // smooth, but never a part that has already crossed something.
+      let first = Infinity, final = -1; for (const x of crossingsOf(p, true)) { first = Math.min(first, x.i); final = Math.max(final, x.j); }
       let best = { d: gap, i: 0, j: p.length - 1 };
-      for (let i = 0; i < p.length && len[i] < near * 0.8; i++) for (let j = p.length - 1; j > i + 3 && L - len[j] < near * 0.8; j--) {
+      for (let i = 0; i < p.length && len[i] < near * 0.8 && i <= first; i++) for (let j = p.length - 1; j > i + 3 && L - len[j] < near * 0.8 && j > final; j--) {
         const dd = Math.hypot(p[i][0] - p[j][0], p[i][1] - p[j][1]);
         const turn = 0.35 * (len[i] + L - len[j]);
         if (dd + turn < best.d) best = { d: dd + turn, i, j };
@@ -1021,7 +1060,7 @@
   const api = {
     rng, fromVisits, toVisits, fromPD, mirror, swapCrossing, sum, writhe, isAlternating, faces, isPlanarKnot, idleCrossings, canonical,
     strands, relay, addCurl, addOverlap, slideTriangle, randomMove, simplify, splitSum,
-    stretches, colourings, painting, checkPainting, alexander, bracket, jones, jonesKey, jonesMirror, jonesMul, polyMul, polyText, determinant,
+    stretches, colourings, painting, followPaint, stretchAt, checkPainting, alexander, bracket, jones, jonesKey, jonesMirror, jonesMul, polyMul, polyText, determinant,
     useTable, book: () => book, lookUp, identify, partsKey, byPart, MAX_CROSSINGS,
     crossingsOf, visitsOf, alternate, readRope, readStroke, diagramOf
   };
