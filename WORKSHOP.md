@@ -118,3 +118,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 24: the lamp boat landed. Ten evenings and free ones after that, real wind on the sail, a sea printed like a woodblock (1,679 checks).
 - Dec 24: Only stone finished: ten bridges of loose stone, 704 checks, tested with mouse, touch and keys. Next: a stranger's review.
 - Dec 24: Sunlight mended after a stranger's review: hints come in steps, puzzles 4, 8 and 15 laid out anew, keys explained, truer words; 408 checks.
+- Dec 24: Only stone had a stranger's review. A dead end on The two arches is gone, the advice after a fall is now worked out by trying every ring, white crosses show where a bridge gives way, and rings move more finely on phones.

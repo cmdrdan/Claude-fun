@@ -18,7 +18,8 @@
     // A round dance for pipe, fiddle and drum. Notes are steps of the D dorian scale, lengths in eighths.
     band(play) { if (!play) { tune = null; return; } if (!ready() || tune) return; tune = { i: 0, t: A.currentTime + 0.1, beat: 0 }; },
     tick() {
-      if (!tune || !ready()) return; const D = [0, 2, 3, 5, 7, 9, 10], SONG = [[4, 2], [4, 1], [5, 1], [4, 1], [3, 1], [2, 2], [3, 1], [4, 3], [0, 2], [0, 1], [1, 1], [2, 1], [3, 1], [2, 2], [1, 1], [0, 3], [4, 2], [7, 1], [6, 1], [5, 1], [4, 1], [5, 2], [3, 1], [4, 3], [2, 1], [3, 1], [2, 1], [1, 2], [-1, 1], [0, 3], [0, 3]], E = 0.17;
+      if (!tune || !ready()) return; if (tune.t < A.currentTime) tune.t = A.currentTime + 0.05;   // after a pause go on from here, not with all the notes at once
+      const D = [0, 2, 3, 5, 7, 9, 10], SONG = [[4, 2], [4, 1], [5, 1], [4, 1], [3, 1], [2, 2], [3, 1], [4, 3], [0, 2], [0, 1], [1, 1], [2, 1], [3, 1], [2, 2], [1, 1], [0, 3], [4, 2], [7, 1], [6, 1], [5, 1], [4, 1], [5, 2], [3, 1], [4, 3], [2, 1], [3, 1], [2, 1], [1, 2], [-1, 1], [0, 3], [0, 3]], E = 0.17;
       while (tune.t < A.currentTime + 0.35) { const [n, l] = SONG[tune.i % SONG.length], f = 587.33 * Math.pow(2, (D[((n % 7) + 7) % 7] + 12 * Math.floor(n / 7)) / 12), t = tune.t; ping(t, f, l * E * 0.95, 0.055, 'square'); ping(t, f * 2, l * E * 0.6, 0.02); ping(t, f / 2, l * E * 1.05, 0.035, 'sawtooth'); for (let k = 0; k < l; k++) { const b = (tune.beat + k) % 6; if (b === 0 || b === 3) ping(t + k * E, b ? 130 : 98, 0.16, b ? 0.14 : 0.24, 'sine', 60); else hiss(t + k * E, 0.04, 1700, 2, 0.05); } tune.beat += l; tune.t += l * E; tune.i++; }
     },
     quiet() { tune = null; }
