@@ -44,7 +44,11 @@ h1 { grid-area: title; z-index: 1; font: 700 33px/1 var(--black-font); padding: 
 #board[data-for=draft], #board[data-for=cloth] { background: var(--paint); box-shadow: inset 0 2px 0 #55665c; }
 #say { height: 1.38em; text-align: center; font-size: 17.5px; text-wrap: balance; }
 @media (max-width: 1250px) { #board[data-for=draft] #say { height: 2.76em; display: grid; align-items: center; } }
-#board[data-for=weave] #say { text-shadow: 0 1px 6px #0c110e, 0 0 2px #0c110e; }
+/* on the light cloth the line needs something dark behind it */
+@media (min-width: 641px) { #board[data-for=cloth] #say { height: auto; min-height: 1.38em; } }
+#board[data-for=weave] #say { height: 1.6em; display: grid; align-items: end; justify-items: center; } #board[data-for=weave] #say span { background: rgba(16, 22, 19, .82); padding: 1px 12px 2px; border-radius: 3px; }
+@media (max-width: 900px) and (min-height: 561px) { #board[data-for=weave] #say { height: 2.9em; } }
+.away { display: none !important; }
 .ui { display: grid; gap: 10px; justify-items: center; width: 100%; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
 
@@ -61,7 +65,7 @@ h1 { grid-area: title; z-index: 1; font: 700 33px/1 var(--black-font); padding: 
 .tabs button[aria-pressed=true] { background: var(--paper); color: var(--ink); }
 :focus-visible { outline: 3px solid var(--weld); outline-offset: 2px; }
 #sheet :focus-visible, #ticket:focus-visible, #lesson :focus-visible { outline-color: var(--madder); }
-#sheetTitle:focus { outline: none; }
+#sheetTitle:focus, #lessonTitle:focus { outline: none; }
 
 /* treadles: wooden laths under the loom, each with its own column of the tie-up */
 #pedals { display: flex; justify-content: center; gap: 7px; touch-action: none; user-select: none; -webkit-user-select: none; perspective: 700px; }
@@ -86,7 +90,9 @@ input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 40px;
 input[type=range]::-moz-range-thumb { width: 40px; height: 20px; border: 0; background: linear-gradient(#d9b27b, #b3834b); border-radius: 50% / 60%; box-shadow: 0 2px 4px rgba(0, 0, 0, .5), inset 0 0 0 5px #c99b62, inset 0 0 0 9px #4c3114; }
 
 .partrow { display: flex; gap: 22px; align-items: center; justify-content: center; width: 100%; flex-wrap: wrap; }
-.stepper { display: flex; align-items: center; gap: 6px; font-weight: 700; } .stepper output { min-width: 1.4em; text-align: center; font-size: 20px; }
+.stepper { display: flex; align-items: center; gap: 6px; font-weight: 700; } .stepper + .stepper, .stepper + .pick, .pick + .pick { margin-left: 12px; }
+@media (max-width: 640px) and (min-height: 721px), (min-width: 641px) and (max-height: 560px) { .stepper + .stepper { margin-left: 0; } .stepper > span { min-width: 62px; text-align: right; } }
+.stepper output { min-width: 1.4em; text-align: center; font-size: 20px; }
 .buttons select { min-height: 44px; border: 0; border-radius: 3px; background: var(--paint2); font-weight: 700; padding: 0 10px; }
 .buttons label.pick { display: flex; align-items: center; gap: 8px; font-weight: 700; }
 .buttons label.tick { display: flex; align-items: center; gap: 8px; min-height: 44px; } .tick input { width: 22px; height: 22px; accent-color: var(--weld); }
@@ -96,7 +102,7 @@ input[type=range]::-moz-range-thumb { width: 40px; height: 20px; border: 0; back
 .pots button[aria-pressed=true] { background: none; } .pots button[aria-pressed=true] .pot { outline: 3px solid var(--weld); outline-offset: 2px; }
 #sheet .pots button[aria-pressed=true] .pot { outline-color: var(--ink); }
 #squares { position: absolute; z-index: 2; } #squares button { font-size: 24px; background: var(--indigo); padding: 0; }
-#potbox { position: absolute; z-index: 6; background: var(--paint); padding: 12px; width: min(388px, calc(100% - 16px)); box-shadow: 0 14px 40px rgba(0, 0, 0, .6); border-radius: 3px; display: grid; gap: 8px; }
+#potbox { position: absolute; z-index: 6; background: var(--paint); padding: 12px; width: min(388px, calc(100% - 16px)); box-shadow: 0 14px 40px rgba(0, 0, 0, .6); border-radius: 3px; display: grid; gap: 8px; overflow-y: auto; }
 
 /* the sheet: squared paper */
 #sheet { position: absolute; z-index: 5; right: 0; top: 0; bottom: 0; width: 412px; color: var(--ink); display: flex; flex-direction: column; box-shadow: -10px 0 34px rgba(0, 0, 0, .5);
@@ -137,7 +143,7 @@ input[type=range]::-moz-range-thumb { width: 40px; height: 20px; border: 0; back
 
 @media (max-width: 1080px) { #more { display: block; } #morelist { display: none; position: absolute; right: 0; top: 0; z-index: 9; flex-direction: column; background: var(--indigo); box-shadow: 0 12px 30px rgba(0, 0, 0, .5); padding: 6px 0; min-width: 210px; } #morelist.open { display: flex; } #morelist button { text-align: left; padding: 0 22px; } #tools { position: relative; } #morelist { top: 58px; } }
 @media (max-width: 1080px) { #sheet { width: 380px; } }
-@media (max-width: 900px) { #zoom { width: 190px; } #sheet { left: 0; top: auto; width: 100%; height: 58%; box-shadow: 0 -10px 34px rgba(0, 0, 0, .5); } .book { grid-template-columns: repeat(5, 1fr); } }
+@media (max-width: 900px) { #zoom { width: 190px; } #sheet { left: 0; top: auto; width: 100%; height: 58%; box-shadow: 0 -10px 34px rgba(0, 0, 0, .5); } #sheet[data-kind=word] { height: 100%; } .book { grid-template-columns: repeat(5, 1fr); } }
 @media (max-width: 640px) {
   #app { grid-template: "title tools" 52px "stage stage" minmax(0, 1fr) "places places" 54px / 1fr auto; }
   #selvedge { grid-area: 1 / 1 / 2 / -1; }
@@ -147,7 +153,7 @@ input[type=range]::-moz-range-thumb { width: 40px; height: 20px; border: 0; back
   #places button::after { left: 24%; right: 24%; }
   body { font-size: 16.5px; }
   #ticket { left: 10px; top: 10px; padding: 7px 13px 13px; max-width: 74%; } #ticketName { font-size: 26px; } #ticketFacts { font-size: 14.5px; }
-  #board { padding: 6px 8px 10px; gap: 7px; } #say { font-size: 15.5px; line-height: 1.24; height: 2.48em; display: grid; align-items: end; } #board[data-for=draft] #say { height: 3.72em; }
+  #board { padding: 6px 8px 10px; gap: 7px; } #say { font-size: 15.5px; line-height: 1.24; height: 2.48em; display: grid; align-items: end; } #board[data-for=draft] #say { height: 3.72em; } .learning #board[data-for=draft] #say { height: 1.4em; }
   #board[data-for=weave] { padding-top: 14px; }
   #pedals { gap: 4px; } .pedal { width: 44px; height: 80px; flex: 0 1 60px; } #pedals.many { width: 100%; gap: 11px 2px; } #pedals.many .pedal { height: 60px; flex: 0 0 calc((100% - 14px) / 8); width: auto; padding-top: 5px; } .pedal .ties { --h: 44px; } #pedals.many .ties { --h: 32px; }
   .buttons { gap: 6px; } .buttons button, .tabs button { padding: 0 11px; font-size: 16px; }
@@ -158,6 +164,15 @@ input[type=range]::-moz-range-thumb { width: 40px; height: 20px; border: 0; back
   .book { grid-template-columns: repeat(3, 1fr); } .sheethead { padding: 8px 10px 6px 16px; } .sheethead h2 { font-size: 27px; } #sheetBody { padding: 2px 16px 24px; }
   #lesson { top: 8px; width: calc(100% - 16px); padding: 9px 12px 10px; gap: 5px; font-size: 16px; line-height: 1.3; } #lesson h2 { font-size: 24px; }
 }
-@media (max-height: 560px) and (min-width: 641px) { .pedal { height: 62px; } #ticket { display: none; } #say { font-size: 16px; } #board { gap: 5px; padding-bottom: 6px; } .pedal .ties { --h: 24px; } }
-@media (max-width: 640px) and (max-height: 720px) { .partrow { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 3px; } .partrow button, .partrow .pick, .partrow .stepper { flex: none; white-space: nowrap; } .partrow .pots { flex-wrap: nowrap; } #pedals .pedal { height: 66px; } #pedals.many .pedal { height: 54px; } #pedals.many .ties { --h: 28px; } #board[data-for=draft] #say { height: 2.48em; } }
+/* a phone held sideways: whatever goes with the picture stands beside it */
+@media (max-height: 560px) and (min-width: 641px) {
+  #app { grid-template-rows: 52px minmax(0, 1fr); } h1 { font-size: 28px; padding-top: 8px; } #places button, #tools button { height: 44px; } #places button::after, #tools button::after { bottom: 4px; } #morelist { top: 52px; } #morelist button { height: 46px; }
+  .pedal { height: 62px; } .pedal .ties { --h: 24px; } #ticket { display: none; } #say { font-size: 16px; } #board { gap: 5px; padding-bottom: 6px; }
+  #sheet { left: auto; top: 0; width: min(400px, 50%); height: auto; box-shadow: -10px 0 34px rgba(0, 0, 0, .5); } #sheet[data-kind=word] { height: auto; } .book { grid-template-columns: repeat(3, 1fr); } .sheethead { padding: 7px 12px 6px 22px; } .sheethead h2 { font-size: 27px; } #sheetBody { padding: 2px 18px 20px; }
+  #stage:has(#sheet:not([hidden])) #weaveButtons { display: none; }
+  #board[data-for=draft], #lesson { left: auto; right: 0; width: min(340px, 46%); } #lesson { top: 0; transform: none; padding: 9px 12px 10px; gap: 5px; font-size: 16px; line-height: 1.28; } #lesson h2 { font-size: 23px; } #lesson .buttons { gap: 6px; } #lesson .buttons button { padding: 0 10px; }
+  #board[data-for=draft] { top: 0; overflow-y: auto; align-content: start; gap: 8px; padding: 8px 10px 10px; box-shadow: inset 2px 0 0 #55665c; } #board[data-for=draft] #say { height: 3.9em; line-height: 1.25; } .partrow { gap: 8px; } .partrow .undo { order: 1; } .learning #board[data-for=draft] #say { height: 1.4em; } .learning #board[data-for=draft] { gap: 7px; } .buttons { gap: 6px; } .buttons button { padding: 0 11px; }
+  #parts { width: 100%; } #parts button { flex: 1 1 auto; padding: 0 2px; font-size: 15px; min-width: 0; }
+}
+@media (max-width: 640px) and (max-height: 720px) { .partrow { flex-wrap: nowrap; overflow-x: auto; justify-content: flex-start; padding-bottom: 3px; } .partrow button, .partrow .pick, .partrow .stepper, .partrow .tick { flex: none; white-space: nowrap; } .partrow .pots { flex-wrap: nowrap; } .partrow .undo #undo { position: sticky; right: 0; z-index: 1; box-shadow: -10px 0 10px 6px var(--paint); order: 2; } .partrow .undo #undo:disabled { opacity: 1; color: #8d9c92; } #pedals .pedal { height: 66px; } #pedals.many .pedal { height: 54px; } #pedals.many .ties { --h: 28px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .pedal.down { transform: translateY(4px); } }

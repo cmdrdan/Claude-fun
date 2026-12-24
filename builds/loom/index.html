@@ -32,20 +32,20 @@
 
   <main id="stage">
     <canvas id="gl" aria-hidden="true"></canvas>
-    <canvas id="paper" tabindex="0" role="application" aria-label="The draft on squared paper. Arrow keys move, space marks a square." aria-describedby="say" hidden></canvas>
+    <canvas id="paper" tabindex="0" role="application" aria-label="The draft on squared paper. Arrow keys move, space marks a square, Enter tells why a thread is on top." aria-describedby="say" hidden></canvas>
 
     <div id="squares" class="buttons" hidden><button type="button" id="smaller" aria-label="Smaller squares">−</button><button type="button" id="bigger" aria-label="Bigger squares">+</button></div>
 
     <button type="button" id="ticket"><span id="ticketName"></span><span id="ticketFacts"></span></button>
 
     <section id="lesson" aria-label="Lessons" hidden>
-      <div class="lessonhead"><h2 id="lessonTitle"></h2><span id="lessonCount"></span></div>
+      <div class="lessonhead"><h2 id="lessonTitle" tabindex="-1"></h2><span id="lessonCount"></span></div>
       <p id="lessonText" aria-live="polite"></p>
       <div class="buttons"><button type="button" id="lessonBack">Back</button><button type="button" id="lessonNext" class="prime">Next lesson</button><button type="button" id="lessonStop">Leave lessons</button></div>
     </section>
 
     <div id="board" data-for="weave">
-      <p id="say" role="status"></p>
+      <p id="say" role="status"><span></span></p>
 
       <section class="ui" data-ui="weave" aria-label="Weave">
         <div id="pedals" role="group" aria-label="Treadles"></div>

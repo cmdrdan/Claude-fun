@@ -31,6 +31,9 @@
     W.throw = row => { W.held = 0; W.queue.push(row); if (W.queue.length > 24) W.queue.length = 24; };
     W.unweave = () => { if (W.act || !W.rows.length) return null; const r = W.rows.pop(); W.total--; W.side = -W.side; if (W.rows.length < W.reach() - 30 && W.dropped > 0) refill(); on.cloth(); return r; };
     function refill() { const n = Math.min(W.dropped, 40), more = Array.from({ length: n }, (_, i) => W.drafted(W.dropped - n + i)); W.rows = more.concat(W.rows); W.dropped -= n; }
+    /* the rows as plain lists, and back on the loom again */
+    W.pack = () => D.packRows(W.d, W.rows, { dropped: W.dropped, side: W.side });
+    W.unpack = kept => { const k = D.readRows(W.d, kept); if (!k) return false; W.rows = k.rows; W.dropped = k.dropped; W.total = k.dropped + k.rows.length; W.side = k.side; W.queue = []; W.act = null; on.cloth(); return true; };
     const busy = () => W.act || W.queue.length;
     W.busy = () => !!busy();
     W.now = dt => {
@@ -177,7 +180,11 @@
       if (new Set(d.warpColors.map(i => d.palette[i])).size > 2) st.flat = { x: D.mod(bx * per, tile[0]), y: D.mod((1.5 - bz) * per, tile[1]) };
     };
     /* threads across the free part of the stage when the cloth lies flat */
-    st.across = () => { const wide = Math.max(150, draft.threading.length * 1.12), near = 6; return wide * Math.pow(near / wide, st.zoom); };
+    const NEAR = 6;
+    /* zoomed right out you see the whole repeat, however long it is, up to a limit */
+    st.wide = () => { const t = st.tile(draft); return Math.max(150, draft.threading.length * 1.12, Math.min(420, t[1] * 1.1 * st.free.w / st.free.h)); };
+    st.across = () => { const wide = st.wide(); return wide * Math.pow(NEAR / wide, st.zoom); };
+    st.zoomFor = threads => { const wide = st.wide(); return clamp(Math.log(wide / threads) / Math.log(wide / NEAR), 0, 1); };
     st.pan = (dx, dy) => {
       if (st.view === 'flat') { const u = st.across() / st.free.w; st.flat.x -= dx * u * (st.over ? -1 : 1); st.flat.y += dy * u; }
       else {

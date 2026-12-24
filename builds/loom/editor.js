@@ -9,7 +9,7 @@
 
   /* canvas: the paper. on: {draft(), begin(), change(draft), end(before), say(text), pot(), free(), moved(), touched(part), marks(cells|null, seconds)} */
   function Editor(canvas, on) {
-    const ed = { s: 0, ox: 0, oy: 0, part: 'threading', cursor: { e: 0, p: 0, s: 1, t: 1 }, many: false, look: null, focus: false };
+    const ed = { s: 0, ox: 0, oy: 0, want: null, part: 'threading', cursor: { e: 0, p: 0, s: 1, t: 1 }, many: false, look: null, focus: false };
     const ctx = canvas.getContext('2d'); let W = 1, H = 1, dpr = 1, G = null, stroke = null; const fingers = new Map(); let pinch = null;
 
     function layout() {
@@ -18,20 +18,24 @@
         const cols = d.treadles + 1, most = (f.w * (narrow ? 0.5 : 0.42)) / cols, tall = (f.h * 0.46) / (d.shafts + 1);
         const wish = narrow ? 21 : 24; let s = Math.min(wish, most, tall);
         if (d.threading.length > 60) s = Math.min(s, Math.max(narrow ? 11 : 12, (f.w - pad * 2 - 44) / (cols + 64)));
+        if (ed.want) s = Math.min(s, (f.h - 72) / (d.shafts + 1 + ed.want.rows));    // enough rows to see the place that is wanted
         return Math.max(10, Math.round(s));
       };
-      if (!ed.s) ed.s = fitS();
+      const fresh = !ed.s; if (fresh) ed.s = fitS();
       const s = ed.s, num = Math.max(16, Math.min(22, s)), head = 20;
       const right = (d.treadles + 1) * s + 5, top = head + (d.shafts + 1) * s + 5;
       const bx = Math.round(f.x + f.w - pad - right), by = Math.round(f.y + top + num);
       G = { s, num, d, X: Math.round(f.x + pad), Y: by, w: bx - num - Math.round(f.x + pad), h: Math.round(f.y + f.h) - by - (narrow ? 22 : 26), tx: bx, warpBar: Math.round(f.y + head), ty: Math.round(f.y + head + s + 5), f, narrow };
       G.wefBar = bx + d.treadles * s + 5;
       const vw = G.w / s, vh = G.h / s;
-      ed.ox = clamp(ed.ox, 0, Math.max(0, d.threading.length * (d.threading.length > vw ? 1 : 0) - Math.floor(vw) + 1)); ed.oy = clamp(ed.oy, 0, Math.max(0, d.treadling.length * (d.treadling.length > vh ? 1 : 0) - Math.floor(vh) + 1));
-      if (d.threading.length <= vw) ed.ox = 0; if (d.treadling.length <= vh) ed.oy = 0;
+      if (fresh && ed.want) { ed.ox = Math.round(ed.want.e + 0.5 - vw / 2); ed.oy = Math.round(ed.want.p + 0.5 - vh / 2); }
+      const most = (n, v) => ed.want ? n : n > v ? Math.max(0, n - Math.floor(v) + 1) : 0;
+      ed.ox = clamp(ed.ox, 0, most(d.threading.length, vw)); ed.oy = clamp(ed.oy, 0, most(d.treadling.length, vh));
       return G;
     }
-    ed.fit = () => { ed.s = 0; ed.ox = 0; ed.oy = 0; };
+    ed.fit = () => { ed.s = 0; ed.ox = 0; ed.oy = 0; ed.look = null; ed.want = null; };
+    /* bring one crossing to the middle, with this many rows around it */
+    ed.show = want => { ed.want = want; ed.s = 0; ed.draw(); };
     ed.zoom = (k, x, y) => {
       if (!G) return; const s0 = ed.s, s1 = clamp(Math.round(s0 * k) === s0 ? s0 + (k > 1 ? 1 : -1) : Math.round(s0 * k), 6, 44), f = G.f;
       if ((G.d.treadles + 1) * s1 + 90 > f.w || (G.d.shafts + 1) * s1 + 90 > f.h) return;
@@ -42,7 +46,7 @@
     let was = ''; ed.draw = () => {
       const r = canvas.parentElement.getBoundingClientRect(); W = r.width; H = r.height; dpr = Math.min(2, root.devicePixelRatio || 1);
       if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) { canvas.width = Math.round(W * dpr); canvas.height = Math.round(H * dpr); }
-      const g = layout(); const key = [g.X, g.Y, g.w].join(); if (key !== was) { was = key; on.placed(g); } const d = g.d, s = g.s, c = ctx, nW = d.threading.length, nH = d.treadling.length, look = ed.look;
+      const g = layout(); const key = [g.X, g.Y, g.w, g.h].join(); if (key !== was) { was = key; on.placed(g); } const d = g.d, s = g.s, c = ctx, nW = d.threading.length, nH = d.treadling.length, look = ed.look;
       c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H); c.fillStyle = PAPER; c.fillRect(0, 0, W, H);
       const yOf = sh => g.ty + (d.shafts - sh) * s, xOf = t => g.tx + (t - 1) * s, xe = e => g.X + (e - ed.ox) * s, yp = p => g.Y + g.h - (p + 1 - ed.oy) * s;
       const box = (x, y, w, h, fn) => { c.save(); c.beginPath(); c.rect(x, y, w, h); c.clip(); fn(); c.restore(); };
@@ -102,7 +106,7 @@
       if (look && look.e != null && look.p != null) { c.strokeStyle = '#fff'; c.lineWidth = 3.5; const x = xe(look.e), y = yp(look.p); box(g.X, g.Y, g.w, g.h, () => { c.strokeRect(x, y, s, s); c.strokeStyle = '#A8392B'; c.lineWidth = 2; c.strokeRect(x, y, s, s); }); }
       if (ed.focus) {
         const q = ed.cursor; c.strokeStyle = '#A8392B'; c.lineWidth = 3; let r = null;
-        if (ed.part === 'threading') r = [xe(q.e), yOf(q.s)]; else if (ed.part === 'treadling') r = [xOf(q.t), yp(q.p)]; else if (ed.part === 'tieup') r = [xOf(q.t), yOf(q.s)]; else r = q.weft ? [g.wefBar, yp(q.p)] : [xe(q.e), g.warpBar];
+        if (ed.part === 'threading') r = [xe(q.e), yOf(q.s)]; else if (ed.part === 'treadling') r = [xOf(q.t), yp(q.p)]; else if (ed.part === 'cloth') r = [xe(q.e), yp(q.p)]; else if (ed.part === 'tieup') r = [xOf(q.t), yOf(q.s)]; else r = q.weft ? [g.wefBar, yp(q.p)] : [xe(q.e), g.warpBar];
         c.strokeRect(r[0] - 1, r[1] - 1, s + 2, s + 2);
       }
     };
@@ -196,10 +200,12 @@
         if (ed.part === 'threading') { q.e = mod(q.e + x, d.threading.length); q.s = clamp(q.s + y, 1, d.shafts); }
         else if (ed.part === 'treadling') { q.t = clamp(q.t + x, 1, d.treadles); q.p = mod(q.p + y, d.treadling.length); }
         else if (ed.part === 'tieup') { q.t = clamp(q.t + x, 1, d.treadles); q.s = clamp(q.s + y, 1, d.shafts); }
+        else if (ed.part === 'cloth') { q.e = mod(q.e + x, d.threading.length); q.p = mod(q.p + y, d.treadling.length); }
         else if (x) { q.weft = false; q.e = mod(q.e + x, d.threading.length); } else { q.weft = true; q.p = mod(q.p + y, d.treadling.length); }
         const vw = Math.floor(G.w / G.s), vh = Math.floor(G.h / G.s); if (q.e < ed.ox) ed.ox = q.e; if (q.e >= ed.ox + vw) ed.ox = q.e - vw + 1; if (q.p < ed.oy) ed.oy = q.p; if (q.p >= ed.oy + vh) ed.oy = q.p - vh + 1;
-        on.moved(); on.say(ed.part === 'threading' ? `Threading: warp thread ${q.e + 1}, shaft ${q.s}.` : ed.part === 'treadling' ? `Treadling: row ${q.p + 1}, treadle ${q.t}.` : ed.part === 'tieup' ? `Tie-up: treadle ${q.t}, shaft ${q.s}.` : q.weft ? `Colour of row ${q.p + 1}.` : `Colour of warp thread ${q.e + 1}.`);
-      } else {
+        on.moved(); on.say(ed.part === 'threading' ? `Threading: warp thread ${q.e + 1}, shaft ${q.s}.` : ed.part === 'treadling' ? `Treadling: row ${q.p + 1}, treadle ${q.t}.` : ed.part === 'tieup' ? `Tie-up: treadle ${q.t}, shaft ${q.s}.` : ed.part === 'cloth' ? `Cloth: warp thread ${q.e + 1}, row ${q.p + 1}.` : q.weft ? `Colour of row ${q.p + 1}.` : `Colour of warp thread ${q.e + 1}.`);
+      } else if (k === 'Enter' || ed.part === 'cloth') on.asked(ed.explain(q.e, q.p), { e: q.e, p: q.p });
+      else {
         const part = ed.part === 'colours' ? (q.weft ? 'weft' : 'warp') : ed.part, c = { part, e: q.e, p: Math.min(q.p, d.treadling.length - 1), s: q.s, t: q.t };
         stroke = Object.assign({ part, steps: 0, done: false }, strokeFor(c, d)); paint(c); finish();
       }

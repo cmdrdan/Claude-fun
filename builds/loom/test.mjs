@@ -234,6 +234,38 @@ part = 'Lessons';
   function mirrorsBoth(Q) { const at = R => R[0].some((_, c) => R.every(r => r.every((_, k) => r[mod(c + k, r.length)] === r[mod(c - k, r.length)]))); return at(Q) && at(cols(Q)); }
 }
 
+part = 'What the lessons show at the end';
+{
+  // the paper is moved to the place the text talks about, so that place has to be there
+  const L = Lessons.LIST; let d = D.editPart(L[3].start(), 'treadling', 'mirror'); let s = L[3].see(d);
+  same([s.p, d.treadling[s.p - 1], d.treadling[s.p], d.treadling[s.p + 1]], [15, 4, 8, 4], 'lesson 4 shows the row where the treadles turn round');
+  d = D.editPart(d, 'threading', 'mirror'); s = L[4].see(d); const P = picture(d), at = (x, y) => P[mod(s.p + y, P.length)][mod(s.e + x, P[0].length)];
+  // in rings round the middle, a crossing depends only on how many steps away it is; count how many agree
+  let ring = 0, cross = 0, all = 0; for (let x = -8; x <= 8; x++) for (let y = -8; y <= 8; y++) if (Math.abs(x) + Math.abs(y) <= 8) { all++; if (at(x, y) === at(Math.abs(x) + Math.abs(y), 0)) ring++; if (at(x, y) === at(Math.abs(x) - Math.abs(y), 0)) cross++; }
+  ok(ring === all && cross < all, `lesson 5 shows the middle of a closed diamond (${ring} of ${all})`);
+  for (const r of [[], [1], [1, 2, 1], [1, 1, 2, 1, 2], [2, 1, 2, 1, 2, 1, 2]]) { let n = r.length ? 1 : 0; while (n < 6 && n < r.length && r[r.length - n] !== r[r.length - n - 1]) n++; same(L[0].sofar({ rows: r }), n, `rows so far in ${r}`); }
+  for (const l of L) if (l.place === 'draft') ok(['never', 'before', 'after'].includes(l.tools) && l.need, `${l.title}: says what to do and which buttons it needs`);
+}
+
+part = 'What to do next, in words';
+{
+  same(new Set(D.KEYS).size, D.MAX_TREADLES, 'one key for each treadle');
+  same(D.nextRow(7, 1, {}), 'Row 7 is next: press treadle 1. The number keys work too.', 'one treadle'); same(D.nextRow(7, 1, { touch: true }), 'Row 7 is next: press treadle 1.', 'no keys on a phone');
+  ok(/The Q key/.test(D.nextRow(7, 1 << 10, {})), 'treadle 11 is on Q'); ok(/treadles 1 and 3 together, or hold the keys 1 and 3/.test(D.nextRow(7, 5, {})), 'two at once');
+  ok(/needs 9 treadles at once, so choose Weave the next row/.test(D.nextRow(441, 0b1111111101, {})), 'more than a hand can press'); ok(/needs no treadle/.test(D.nextRow(3, 0, {})), 'none at all');
+  ok(/pressed 1 where the draft has 2.*press 3/.test(D.nextRow(9, 4, { own: { pressed: 1, drafted: 2 } })), 'a row of your own is noticed');
+  for (const { id } of Library.BOOK) G[id].treadling.forEach((t, i) => { const n = (D.nextRow(1, t, {}).match(/treadles? ([\d, and]+)/) || [])[1]; ok(n && n.match(/\d+/g).reduce((m, x) => m | 1 << x - 1, 0) === t, `${id}: row ${i + 1} is told right`); });
+}
+
+part = 'Rows kept between visits';
+{
+  const d = G.gooseeye, rows = [1, 3, 8].map((t, i) => ({ treadles: t, lift: D.lift(d, t), hex: '#a5301f', thick: 1, mine: i > 0, own: i === 2 }));
+  const back = D.readRows(d, JSON.parse(JSON.stringify(D.packRows(d, rows, { dropped: 12, side: 1 })))); same(back, { rows, dropped: 12, side: 1 }, 'they come back as they were');
+  same(D.readRows(d, JSON.parse(JSON.stringify(D.packRows(d, [], { dropped: 0, side: -1 })))), { rows: [], dropped: 0, side: -1 }, 'and so does a bare warp');
+  const kept = D.packRows(d, rows, { dropped: 0, side: 1 }); ok(!D.readRows(G.houndstooth, kept), 'not on another threading');
+  for (const bad of [null, 5, {}, { key: kept.key, rows: 'x' }, { ...kept, rows: [[1, 99, '#a5301f', 1, 0, 0]] }, { ...kept, rows: [[1, 1, 'red', 1, 0, 0]] }, { ...kept, rows: [[1, 1, '#a5301f', -1, 0, 0]] }, { ...kept, rows: [null] }, { ...kept, dropped: -1 }]) ok(D.readRows(d, bad) === null, 'damaged rows are left out');
+}
+
 for (const k in tally) console.log(`${String(tally[k]).padStart(5)}  ${k}`);
 if (bad.length) { console.log(`\n${bad.length} went wrong:`); for (const b of bad) console.log('  ' + b); process.exit(1); }
 console.log(`\nAll ${checks} checks passed.`);

@@ -508,7 +508,34 @@
     return { tieup: Array.from({ length: shafts }, (_, i) => 1 << i), treadling: lifts.slice(), levers: true };
   }
 
-  const api = { colourName,
+  /* ---------- rows woven by hand ---------- */
+
+  /* Which key presses which treadle: 1 to 9, then 0, then the letters after it. */
+  const KEYS = '1234567890qwerty';
+
+  /* What to do next, in plain words. o: {touch, own: {pressed, drafted}} where
+     `own` is the row just woven, if it was not the one the draft had there. */
+  function nextRow(n, treadles, o) {
+    o = o || {}; const t = listOf(treadles), and = a => a.length < 2 ? String(a[0]) : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1], keys = t.map(i => KEYS[i - 1].toUpperCase());
+    if (o.own) { const say = m => { const l = listOf(m); return l.length ? and(l) : 'nothing'; }; return `You pressed ${say(o.own.pressed)} where the draft has ${say(o.own.drafted)}. Row ${n} is next: press ${t.length ? and(t) : 'nothing'}, or go your own way.`; }
+    if (!t.length) return `Row ${n} is next. It needs no treadle, so choose Weave the next row.`;
+    if (t.length > 3) return `Row ${n} is next. It needs ${t.length} treadles at once, so choose Weave the next row.`;
+    if (t.length > 1) return `Row ${n} is next: press treadles ${and(t)} together${o.touch ? '' : `, or hold the keys ${and(keys)}`}.`;
+    return `Row ${n} is next: press treadle ${t[0]}.${o.touch ? '' : t[0] < 10 ? ' The number keys work too.' : ` The ${keys[0]} key works too.`}`;
+  }
+
+  /* Rows as short lists, to be kept between visits, and back again. Anything
+     that does not fit the draft gives null. */
+  const threadingKey = d => [d.shafts, d.threading.join('.'), d.warpColors.map(i => d.palette[i]).join('')].join('|');
+  function packRows(d, rows, o) { return Object.assign({ key: threadingKey(d), rows: rows.map(r => [r.treadles, r.lift, r.hex, r.thick, r.mine ? 1 : 0, r.own ? 1 : 0]) }, o); }
+  function readRows(d, kept) {
+    if (!kept || !Array.isArray(kept.rows) || kept.rows.length > 600 || kept.key !== threadingKey(d)) return null;
+    const whole = v => Number.isInteger(v) && v >= 0, good = r => Array.isArray(r) && whole(r[0]) && whole(r[1]) && r[1] < 2 ** d.shafts && r[0] < 2 ** MAX_TREADLES && /^#[0-9a-f]{6}$/i.test(r[2]) && r[3] > 0 && r[3] < 20;
+    if (!kept.rows.every(good) || !whole(kept.dropped)) return null;
+    return { rows: kept.rows.map(r => ({ treadles: r[0], lift: r[1], hex: r[2], thick: r[3], mine: !!r[4], own: !!r[5] })), dropped: kept.dropped, side: kept.side === 1 ? 1 : -1 };
+  }
+
+  const api = { colourName, KEYS, nextRow, packRows, readRows,
     MAX_SHAFTS, MAX_TREADLES, MAX_THREADS, DYES, FIBRES, SETS, dye, mod, clamp, lcm, gcd, maskOf, listOf, count,
     makeDraft, cloneDraft, lift, drawdown, reverseSide, floats, clapham, layers, changedCells, editPart, mirrored, straight, point,
     setShafts, setTreadles, History, yarnPlan, avgRowGap, toWIF, fromWIF, planToTreadles, hexToRgb, rgbToHex
