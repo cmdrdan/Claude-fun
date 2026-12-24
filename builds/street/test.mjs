@@ -34,7 +34,9 @@ function answers(p) {
 const kinds = {}, week = { mon: 1, tue: 9, wed: 10, thu: 1, fri: 1, sat: 2, sun: 2 };
 function look(level, seed) {
   const p = E.make(level, seed), id = `${level} ${seed}`; ok(p, id + ' could be made'); const w = p.world;
-  ok(new Set(p.names.map(x => x.split(' ')[0])).size === p.n, id + ': first names differ'); ok(new Set(w.flats.map(f => f.look.top)).size === p.n, id + ': no two people wear the same top');
+  ok(new Set(p.names.map(x => x.split(' ')[0])).size === p.n, id + ': first names differ'); ok(new Set(p.names.map(x => x[0])).size === p.n, id + ': no two first letters are the same, since a small screen shows only the letter');
+  const said = p.notes.flat().join(' '), known = W.rules(p.clues.flat().map(c => c.kind)).join(' ').toLowerCase(); for (const s of ['next door', 'upstairs', 'downstairs', 'right above', 'right below']) if (said.toLowerCase().includes(s)) ok(known.includes(`“${s}”`), `${id}: "${s}" is explained beside the parcels`);
+  ok(new Set(w.flats.map(f => f.look.top)).size === p.n, id + ': no two people wear the same top');
   p.clues.forEach((l, k) => { ok(l.length > 0 && l.length === p.notes[k].length, id + ': every parcel says something'); l.forEach(c => { kinds[c.kind] = (kinds[c.kind] || 0) + 1; ok(truth(w, c, p.home[k], c.who === undefined ? undefined : p.home[c.who], 1), `${id}: "${c.kind}" is true for ${p.names[k]}`); }); });
   const a = answers(p); ok(a.length === 1, `${id}: ${a.length} answers`); ok(a[0].every((f, k) => f === p.home[k]), id + ': the answer is the right one');
   ok(E.work(p.n, p.clues).done, id + ': can be worked out without guessing'); ok(p.why.length === p.n, id + ': the hints lead to every window');
@@ -45,11 +47,15 @@ function look(level, seed) {
 }
 for (const d in week) look(d, week[d]);
 for (const l of Object.keys(E.LEVELS)) for (let s = 1; s <= 60; s++) look(l, s);
-for (let day = 20446; day < 20446 + 120; day++) look(['small', 'middle', 'large'][day % 3], day);
+/* the evenings of "More evenings", which count up from 101, and the parcels of four hundred days, as the page chooses them */
+for (const l of ['small', 'middle', 'large']) for (let s = 101; s <= 180; s++) look(l, s);
+for (let i = 0; i < 400; i++) { const d = new Date(Date.UTC(2026, 11, 20 + i)), t = E.ofDay(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()); ok(t.seed === 20807 + i, 'one evening a day'); ok(t.level === ['large', 'small', 'small', 'middle', 'middle', 'middle', 'small'][d.getUTCDay()], 'each weekday has its size'); look(t.level, t.seed); }
 { const a = E.make('large', 77), b = E.make('large', 77); ok(JSON.stringify(a.notes) === JSON.stringify(b.notes) && a.home.join() === b.home.join(), 'the same day gives the same parcels to everybody'); }
 ok(Object.keys(kinds).length === 25, `all 25 kinds of clue turn up (${Object.keys(kinds).length})`);
 
 /* words */
+/* a guest comes home from a supper, and a dark window may only mean a supper: whoever writes about coming home must mean the first light of the evening, and whoever writes about the night the last one */
+for (const r of [() => 0, () => .99]) { const names = ['A B', 'C D'], s = (kind, more) => W.say({ kind, ...more }, r, names); for (const t of [s('late', { at: 120 }), s('latest'), s('miss', { ok: 1, who: 1 })]) ok(/work|never home before/.test(t), 'coming home is not coming back from supper: ' + t); for (const t of [s('early', { at: 180 }), s('first'), s('last'), s('miss', { ok: 1, who: 1 })]) ok(/to bed|in bed|asleep|for the night|Lights out/.test(t), 'going to bed is not going to supper: ' + t); }
 for (const s of E.SIGNS) { const x = W.SIGNS[s]; ok(x.inside && x.look && x.seen && x.gift && x.thanks, s + ' has all its words'); }
 for (const s of E.LOUD) ok(W.SIGNS[s].noise, s + ' can be heard through the ceiling');
 /* every activity has a drawing, every present too */

@@ -106,7 +106,9 @@ function make(level, seed) {
     return { level, seed, world: w, n, home, who, clues, names, notes, why: s.why, rounds: s.rounds, gifts };
   } return null;
 }
-const api = { chance, pick, shuffle, bits, STEP, SLOTS, END, SIGNS, MUSIC, LOUD, FILL, PETS, LEVELS, clock, evening, seen, facts, work, ways, make };
+/* the parcels of one day, the same for everybody: six on Monday, Tuesday and Saturday, twelve on Sunday, otherwise nine */
+function ofDay(y, m, d) { const t = Date.UTC(y, m, d), w = new Date(t).getUTCDay(); return { level: w === 0 ? 'large' : w % 6 < 3 ? 'small' : 'middle', seed: Math.floor(t / 864e5) }; }
+const api = { chance, pick, shuffle, bits, STEP, SLOTS, END, SIGNS, MUSIC, LOUD, FILL, PETS, LEVELS, clock, evening, seen, facts, work, ways, make, ofDay };
 root.Evening = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
