@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fugue machine</title>
+<meta name="claude:search" content="Give this page a short tune and it writes a complete fugue on it for three or four voices, then plays it on a small pipe organ or plucked strings. Play the tune on the keys, drag its notes, pick a ready one or type a word. The voices appear as woven ribbons, so you can see the tune pass from one to the next, turn upside down and overlap itself. Every piece is checked against the old rules of counterpoint.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grenze:ital,wght@0,400;0,500;0,600;1,400&family=Grenze+Gotisch:wght@600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="frieze">
+  <h1>Fugue machine</h1>
+  <p id="title"></p>
+</header>
+
+<main>
+  <canvas id="front" aria-hidden="true"></canvas>
+
+  <section class="weave" aria-label="The fugue">
+    <canvas id="cloth" role="img" aria-label="The voices drawn as ribbons across time. The parts of the piece are also listed as buttons under How this one is built."></canvas>
+    <canvas id="strip" role="slider" tabindex="0" aria-label="Place in the piece" aria-valuemin="1"></canvas>
+    <p class="hint">Thick ribbon: the tune. Cord: its companion. Thin thread: free. Tap a thick ribbon to hear it beside the tune, or tap anywhere else to go there.</p>
+  </section>
+
+  <section id="pair" class="pair" aria-label="One entry beside the tune" hidden>
+    <p id="pairsay"></p>
+    <canvas id="lanes" aria-hidden="true"></canvas>
+    <div class="row">
+      <button id="pairplay" type="button" class="plate">Play both again</button>
+      <button id="pairclose" type="button" class="plate">Back to the fugue</button>
+    </div>
+  </section>
+
+  <section class="now" aria-label="Playing">
+    <button id="play" type="button" class="knob big">Play</button>
+    <div class="telling" aria-live="polite">
+      <p id="now"></p>
+      <p id="term"></p>
+    </div>
+    <div class="along">
+      <div class="another">
+        <button id="again" type="button" class="plate">Write another</button>
+        <button id="before" type="button" class="plate" hidden>Go back to no. 1</button>
+      </div>
+      <label class="slide" for="speed"><span>Speed <output id="speedout" for="speed"></output></span>
+        <input id="speed" type="range" min="48" max="144" step="2" value="84"></label>
+    </div>
+  </section>
+
+  <div class="console">
+    <section class="desk" aria-labelledby="tuneh">
+      <h2 id="tuneh">The tune</h2>
+      <div class="ready" id="ready" role="group" aria-label="Ready-made tunes"></div>
+      <div class="gridwrap">
+        <svg id="grid" tabindex="0" role="group" aria-label="The tune as notes. Left and right arrows choose a note, up and down move it, plus and minus change its length, Delete removes it."></svg>
+        <p id="gridsay" class="visually-hidden" aria-live="polite"></p>
+      </div>
+      <div class="row tools" role="group" aria-label="Change the chosen note">
+        <button type="button" class="tool" data-do="up">Higher</button>
+        <button type="button" class="tool" data-do="down">Lower</button>
+        <button type="button" class="tool" data-do="long">Longer</button>
+        <button type="button" class="tool" data-do="short">Shorter</button>
+        <button type="button" class="tool" data-do="add">Add note</button>
+        <button type="button" class="tool" data-do="del">Remove</button>
+        <button type="button" class="tool" data-do="undo">Undo</button>
+        <button type="button" class="tool" data-do="hear">Hear the tune</button>
+      </div>
+      <div id="advice" class="advice"></div>
+
+      <div class="keyhead">
+        <button id="listen" type="button" class="tool" aria-pressed="false">Play in a tune</button>
+        <p id="listensay">or just try the keys. On a computer, the letters on them work too.</p>
+        <span class="octaves"><button id="octdown" type="button" class="tool">Lower keys</button><button id="octup" type="button" class="tool">Higher keys</button></span>
+      </div>
+      <div id="keys" class="keys"></div>
+
+      <form id="wordform" class="wordform">
+        <label for="word">Or type a word and hear what tune it makes</label>
+        <div class="row"><input id="word" type="text" maxlength="14" autocomplete="off" spellcheck="false" placeholder="lantern"><button type="submit" class="tool">Turn into a tune</button></div>
+        <p id="wordsay"></p>
+      </form>
+
+      <div class="write">
+        <fieldset><legend>Voices</legend><div class="pick" id="nv"><button type="button" data-v="3">Three</button><button type="button" data-v="4">Four</button></div></fieldset>
+        <fieldset><legend>Length</legend><div class="pick" id="len"><button type="button" data-v="full">Full</button><button type="button" data-v="short">Short</button></div></fieldset>
+        <fieldset><legend>Beats in a bar</legend><div class="pick" id="beats"><button type="button" data-v="16">Four</button><button type="button" data-v="12">Three</button></div></fieldset>
+        <button id="write" type="button" class="plate go">Write the fugue</button>
+      </div>
+    </section>
+
+    <section class="stops" aria-labelledby="stoph">
+      <h2 id="stoph">The stops</h2>
+      <div id="sounds" class="sounds" role="radiogroup" aria-label="Sound"></div>
+      <div id="voices" class="voices"></div>
+    </section>
+
+    <section class="plan" aria-labelledby="planh">
+      <h2 id="planh">How this one is built</h2>
+      <ol id="parts"></ol>
+    </section>
+
+    <section class="check" aria-labelledby="checkh">
+      <h2 id="checkh">Is it by the rules?</h2>
+      <div id="found" class="found"></div>
+      <div class="row copy">
+        <button id="copy" type="button" class="plate">Copy the notes as text</button>
+        <p id="copysay" aria-live="polite">In ABC, a way of writing music in letters. Paste it into any ABC reader to see and print the score.</p>
+      </div>
+      <textarea id="abcout" class="abcout" readonly hidden aria-label="The notes in ABC"></textarea>
+    </section>
+  </div>
+</main>
+
+<script src="theory.js"></script>
+<script src="subject.js"></script>
+<script src="loom.js"></script>
+<script src="composer.js"></script>
+<script src="checker.js"></script>
+<script src="tell.js"></script>
+<script src="abc.js"></script>
+<script src="opening.js"></script>
+<script src="sound.js"></script>
+<script src="picture.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

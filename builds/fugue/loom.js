@@ -101,7 +101,7 @@
       var end = n.t + n.d;
       var nxt = notes[i + 1];
       /* fill up the last beat of the line */
-      if (!nxt && openEnd !== false) end = Math.ceil(end / 4) * 4;
+      if (!nxt && openEnd !== false && !n.stop) end = Math.ceil(end / 4) * 4;
       if (nxt && end > nxt.t) end = nxt.t;
       n.end = Math.min(end, beats * 4);
       n.gap = nxt ? nxt.t > end : true;
@@ -123,7 +123,7 @@
         var i = c.src[k], n = notes[i], j = i, r = null;
         while (r === null) {
           var nx = notes[j + 1];
-          if (!nx) { r = openEnd === false ? 9 : 0; break; }
+          if (!nx) { r = openEnd === false || notes[j].stop ? 9 : 0; break; }
           if (notes[j].gap && nx.t > notes[j].end) { r = 9; break; }
           if (nx.m === n.m && nx.s === n.s) { j++; continue; }
           r = stepDir(n.s, n.m, nx.s, nx.m);
@@ -820,6 +820,7 @@
   function byCellCost(a, b) { return a.cost - b.cost; }
 
   /* rules between two voices. May add debts (obs) to the partial */
+  var interval = T.interval;
   Loom.prototype.pair = function (p, u, v, st, spec, chord) {
     var a = p.cells[u], b = p.cells[v], cost = 0, i;
     if (a.on === 0 && b.on === 0 && a.m[0] < 0 && b.m[0] < 0) return 0;
@@ -832,9 +833,9 @@
       var am = a.m[i], bm = b.m[i], as = a.s[i], bs = b.s[i];
       var oa = a.on >> i & 1, ob = b.on >> i & 1;
       if (am >= 0 && bm >= 0 && (oa || ob || i === 0)) {
-        var iv = T.interval(as, am, bs, bm);
+        var iv = interval(as, am, bs, bm);
         if (oa && ob && pam >= 0 && pbm >= 0 && pam !== am && pbm !== bm) {
-          var pv = T.interval(pas, pam, pbs, pbm);
+          var pv = interval(pas, pam, pbs, pbm);
           if (iv === pv && (iv === 5 || iv === 8 || inv && iv === 4)) return BAD;
           if (!pedal) {
             if (iv === 5 && pv === 9 && (as + bs - pas - pbs) % 7 === 0) cost += 1.5;
@@ -871,7 +872,7 @@
     /* the same open interval on one beat after another, even with notes between */
     var pa = st.cells[u], pb = st.cells[v];
     if (pa && pb && pa.m[0] >= 0 && pb.m[0] >= 0 && a.m[0] >= 0 && b.m[0] >= 0 && pa.m[0] !== a.m[0] && pb.m[0] !== b.m[0]) {
-      var i0 = T.interval(pa.s[0], pa.m[0], pb.s[0], pb.m[0]), i1 = T.interval(a.s[0], a.m[0], b.s[0], b.m[0]);
+      var i0 = interval(pa.s[0], pa.m[0], pb.s[0], pb.m[0]), i1 = interval(a.s[0], a.m[0], b.s[0], b.m[0]);
       if (i0 === i1 && (i0 === 5 || i0 === 8)) cost += (a.m[0] - pa.m[0]) * (b.m[0] - pb.m[0]) > 0 ? 12 : 4;
     }
     /* rhythm: two voices doing exactly the same thing are one voice */
@@ -928,7 +929,7 @@
     if (pedV < 0) for (i = 0; i < 4; i += 2) {
       var lv = -1, lm = 999, any = 0;
       for (v = 0; v < n; v++) { if (cells[v].m[i] >= 0 && cells[v].m[i] < lm) { lm = cells[v].m[i]; lv = v; } any |= cells[v].on >> i & 1; }
-      if (lv < 0 || !any) continue;
+      if (lv < 0 || !any && i) continue;   // on the beat even held notes are looked at: they may have met off it
       for (v = 0; v < n; v++) {
         if (v === lv || cells[v].m[i] < 0) continue;
         if (T.interval(cells[v].s[i], cells[v].m[i], cells[lv].s[i], cells[lv].m[i]) !== 4) continue;

@@ -240,11 +240,13 @@
   var IV = new Uint8Array(84).fill(9);
   IV[0] = 8; IV[4 * 12 + 7] = 5; IV[3 * 12 + 5] = 4;
   IV[2 * 12 + 3] = 1; IV[2 * 12 + 4] = 1; IV[5 * 12 + 8] = 1; IV[5 * 12 + 9] = 1;
+  /* the same for every pair up to seven octaves apart, so that no division is needed */
+  var WIDE = new Uint8Array(64 * 128).fill(9);
+  for (var wd = 0; wd < 64; wd++) for (var wm = 0; wm < 96; wm++) WIDE[wd * 128 + wm] = IV[(wd % 7) * 12 + (wm % 12)];
   function interval(s1, m1, s2, m2) {
-    var ds, dm;
-    if (m1 >= m2) { ds = s1 - s2; dm = m1 - m2; } else { ds = s2 - s1; dm = m2 - m1; }
-    if (ds < 0) return 9;
-    return IV[(ds % 7) * 12 + (dm % 12)];
+    var ds = s1 - s2, dm = m1 - m2;
+    if (dm < 0) { ds = -ds; dm = -dm; }
+    return ds < 0 ? 9 : WIDE[ds << 7 | dm];
   }
 
   var T = {

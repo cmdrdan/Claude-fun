@@ -20,12 +20,12 @@ class OrderMap {
   /* path: list of orders; open: Set of keys that can be reached next */
   draw(path, open, home) {
     const g = this.g, { w, h, d } = this; if (!w) return; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, w, h); const at = new Map(); for (const [k, v] of this.nodes) at.set(k, this.project(v.p)); this.at = at;
-    const seen = new Map(path.map((o, i) => [O.key(o), i])), here = O.key(path[path.length - 1]), fade = z => this.n === 3 ? 1 : Math.max(.25, Math.min(1, .62 + z * .22));
+    const seen = new Map(path.map((o, i) => [O.key(o), i])), here = O.key(home ? path[0] : path[path.length - 1]), fade = z => this.n === 3 ? 1 : Math.max(.25, Math.min(1, .62 + z * .22));
     g.lineCap = 'round'; for (const r of this.roads) { const a = at.get(r.a), b = at.get(r.b), can = (r.a === here && open.has(r.b)) || (r.b === here && open.has(r.a)); g.globalAlpha = fade((a.z + b.z) / 2) * (can ? 1 : .75); g.strokeStyle = WOOL; g.lineWidth = can ? 4 : r.both ? 1 : 2; g.setLineDash(r.both && !can ? [3, 5] : []); g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
     g.setLineDash([]); const walk = home ? [...path, path[0]] : path; for (let i = 1; i < walk.length; i++) { const a = at.get(O.key(walk[i - 1])), b = at.get(O.key(walk[i])); g.globalAlpha = fade((a.z + b.z) / 2); g.strokeStyle = INK; g.lineWidth = 5.5; g.beginPath(); g.moveTo(a.x, a.y); g.lineTo(b.x, b.y); g.stroke(); }
-    const list = [...at].sort((a, b) => a[1].z - b[1].z), big = this.n === 3, f = big ? 19 : Math.max(11, Math.min(15, Math.min(w, h) * .034));
+    const list = [...at].sort((a, b) => a[1].z - b[1].z), big = this.n === 3, f = big ? 19 : Math.max(11, Math.min(15, Math.min(w, h) * .034)), tight = !big && Math.min(w, h) < 330;
     for (const [k, p] of list) {
-      const rung = seen.has(k), now = k === here, can = open.has(k), rw = f * (big ? 1.35 : 1.42), rh = f * .86; g.globalAlpha = 1; g.beginPath(); g.ellipse(p.x, p.y, rw, rh, 0, 0, 7); g.fillStyle = WALL; g.fill(); g.globalAlpha = now || can ? 1 : fade(p.z); g.fillStyle = rung ? INK : can ? WOOL : '#efc6bb'; g.fill(); if (now || can) { g.lineWidth = now ? 4 : 2; g.strokeStyle = now ? RED : INK; g.stroke(); }
+      const rung = seen.has(k), now = k === here, can = open.has(k), rw = f * (big ? 1.35 : 1.42), rh = f * .86; if (tight && p.z < -.25 && !rung && !now && !can) { /* no room for the far labels */ g.globalAlpha = .55; g.fillStyle = WOOL; g.beginPath(); g.arc(p.x, p.y, 3, 0, 7); g.fill(); continue; } g.globalAlpha = 1; g.beginPath(); g.ellipse(p.x, p.y, rw, rh, 0, 0, 7); g.fillStyle = WALL; g.fill(); g.globalAlpha = now || can ? 1 : fade(p.z); g.fillStyle = rung ? INK : can ? WOOL : '#efc6bb'; g.fill(); if (now || can) { g.lineWidth = now ? 4 : 2; g.strokeStyle = now ? RED : INK; g.stroke(); }
       g.font = `600 ${f}px Laila, Georgia, serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = rung ? '#fff' : INK; g.fillText(k, p.x, p.y + f * .07);
     } g.globalAlpha = 1;
   }

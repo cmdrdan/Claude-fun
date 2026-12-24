@@ -61,7 +61,7 @@ class Tower {
       if (picked) { g.fillStyle = 'rgba(253,243,236,.42)'; g.fillRect(x - G.cell * .46, G.loft + G.beam, G.cell * .92, chamber); }
       g.strokeStyle = C.rope; g.lineWidth = Math.max(2, sw * .22); g.lineCap = 'round'; g.beginPath(); g.moveTo(x, G.axle + size * .8); g.lineTo(x, y + 2); g.moveTo(x, y + sh - 2);
       /* the end of the rope is doubled back and tucked, so it hangs in a loop */
-      const tail = Math.min(h - 4, y + sh + chamber * .34), bend = Math.min(9, (tail - y - sh) * .5); g.lineTo(x, tail - bend); g.arc(x + bend * .45, tail - bend, bend * .45, Math.PI, 0, true); g.lineTo(x + bend * .9, Math.max(y + sh, tail - bend * 2.4)); g.stroke();
+      const tail = Math.min(h - 4, y + sh + chamber * .34), bend = Math.max(0, Math.min(9, (tail - y - sh) * .5)); g.lineTo(x, tail - bend); g.arc(x + bend * .45, tail - bend, bend * .45, Math.PI, 0, true); g.lineTo(x + bend * .9, Math.max(y + sh, tail - bend * 2.4)); g.stroke();
       g.drawImage(S.c, x - S.w / 2, y - S.pad, S.w, S.h);
     }
     /* the floor of the loft, with a number under each bell */

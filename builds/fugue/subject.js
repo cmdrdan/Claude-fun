@@ -371,6 +371,16 @@
         consider(e, 0.35 + (i === 0 ? 0 : 0.15), 'Make the ' + ord(i, notes.length) + ' note ' + (f > 1 ? 'longer.' : 'shorter.'));
       });
     });
+    /* a tune flung over many octaves: fold it into one voice's reach */
+    var folded = 0, near = notes[0].m, mid = near;
+    while (mid > 77) mid -= 12; while (mid < 55) mid += 12;
+    var e3 = notes.map(function (x) {
+      var m = x.m; near = mid;
+      while (m - near > 7) m -= 12; while (near - m > 7) m += 12;
+      if (m !== x.m) folded++;
+      return { t: x.t, d: x.d, m: m };
+    });
+    if (folded) consider(e3, 0.4 + folded * 0.2, 'Move ' + (folded === 1 ? 'one note' : (NUM[folded] || folded) + ' notes') + ' by an octave, so that the whole tune lies within reach of one voice.');
     if (notes.length < 14) {
       var L = notes[notes.length - 1], end = L.t + L.d, home = L.m - T.mod(L.m - st.key.pc, 12);
       if (L.m - home > 6) home += 12;
@@ -395,7 +405,7 @@
   function describePitch(i, n, from, to, key) {
     var a = nameIn(from, key), b = nameIn(to, key);
     if (a === b) return 'Move the ' + ord(i, n) + ' note ' + (to > from ? 'up' : 'down') + ' an octave.';
-    return 'Change the ' + ord(i, n) + ' note from ' + a + ' to ' + b + '.';
+    return 'Change the ' + ord(i, n) + ' note from ' + a + (Math.abs(to - from) > 6 ? (to > from ? ' up' : ' down') : '') + ' to ' + b + '.';
   }
 
   /* ---- words into tunes ----
@@ -403,6 +413,39 @@
    * Vowels are long, other letters short. Then the tune is fitted into the key
    * that suits it, and led home if the word does not end there.
    */
+  /* a tune played freely on the keys: guess the beat, then round every note to it.
+     events: [{m, on, off}] in milliseconds */
+  function fromPlaying(events) {
+    var ev = events.slice().sort(function (a, b) { return a.on - b.on; }), i;
+    /* keys struck together: keep the later one */
+    ev = ev.filter(function (e, k) { return !(ev[k + 1] && ev[k + 1].on - e.on < 45); }).slice(0, 32);
+    if (!ev.length) return null;
+    var gaps = [], best = null;
+    for (i = 1; i < ev.length; i++) gaps.push(ev[i].on - ev[i - 1].on);
+    if (!gaps.length) gaps.push(500);
+    var OK = [1, 2, 3, 4, 6, 8, 12, 16];
+    /* u: milliseconds in one sixteenth */
+    for (var u = 80; u <= 420; u *= 1.015) {
+      var err = 0, sum = 0, odd = 0;
+      for (i = 0; i < gaps.length; i++) {
+        var x = gaps[i] / u, b = OK[0];
+        OK.forEach(function (o) { if (Math.abs(Math.log(x / o)) < Math.abs(Math.log(x / b))) b = o; });
+        err += Math.pow(Math.log(x / b), 2); sum += b; odd += b % 2 ? 1 : 0;
+      }
+      var mean = sum / gaps.length;
+      var c = err / gaps.length * 30 + 0.45 * Math.pow(Math.log2(mean / 3), 2) + 0.35 * odd / gaps.length;
+      if (!best || c < best.c) best = { c: c, u: u };
+    }
+    var notes = [], t = 0;
+    ev.forEach(function (e, k) {
+      var x = (k < gaps.length && ev.length > 1 ? gaps[k] : Math.max(1, e.off - e.on)) / best.u, b = OK[0];
+      if (k === ev.length - 1) x = Math.min(4, Math.max(4, x));
+      OK.forEach(function (o) { if (Math.abs(Math.log(x / o)) < Math.abs(Math.log(x / b))) b = o; });
+      notes.push({ t: t, d: b, m: e.m }); t += b;
+    });
+    var tempo = Math.round(Math.max(56, Math.min(120, 15000 / best.u)));
+    return { bar: 16, tempo: tempo, notes: notes };
+  }
   function fromWord(word) {
     var letters = word.toUpperCase().normalize('NFD').replace(/[^A-Z]/g, '').slice(0, 14).split('');
     if (letters.length < 2) return null;
@@ -451,7 +494,7 @@
     return best.raw;
   }
 
-  var S = { PRESETS: PRESETS, parseTune: parseTune, tuneOf: tuneOf, findKeys: findKeys, spell: spell, study: study, place: place, faithful: faithful, moveAccidental: fixAlter, troubles: troubles, advise: advise, weight: weight, fromWord: fromWord, plain: plain, nameIn: nameIn };
+  var S = { PRESETS: PRESETS, parseTune: parseTune, tuneOf: tuneOf, findKeys: findKeys, spell: spell, study: study, place: place, faithful: faithful, moveAccidental: fixAlter, troubles: troubles, advise: advise, weight: weight, fromWord: fromWord, fromPlaying: fromPlaying, plain: plain, nameIn: nameIn };
   root.FugueSubject = S;
   if (typeof module !== 'undefined') module.exports = S;
 })(typeof self !== 'undefined' ? self : globalThis);

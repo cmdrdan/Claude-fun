@@ -55,6 +55,7 @@ See the table in `README.md`. Artifact slugs are below.
 | night-sky | 7309d67f-f763-49e8-8567-e1f544cd7385 |
 | atlas | 5e6fb324-b5ca-4204-b636-b26e73ee4a21 |
 | one-snip | 0f14a77a-094d-47c6-b083-cec6de43d17b |
+| fugue | d8899b67-c04f-4725-a022-b6a73d1488cd |
 
 ## Ideas not started
 
@@ -75,3 +76,5 @@ See the table in `README.md`. Artifact slugs are below.
 - Dec 24: night-sky finished. Checked against published positions: Sun and planets within about 2 arcseconds since 1901. Credits are in SOURCES.md and on the page.
 - Dec 24: atlas finished. Thirty worlds pass every check (rivers run downhill, names mean what is there, rulers rule one at a time). Its test takes two to three minutes. Still to do: pinch on a real phone.
 - Dec 24: one-snip finished. All 38 shapes were solved with real mouse drags. The snip counts a folded edge as cut, as real paper would, and that showed the first crown and fish did not work.
+- Dec 24: bell-tower reviewed by a sub agent and mended (about 40 points): opens on the simplest pattern, says when it is your turn, a Stop button everywhere, works on a phone held sideways, and the map walks along while the bells ring.
+- Dec 24: fugue finished. 124 test fugues, 55,161 notes, and a separate checker found no broken rule. Its test takes about two minutes (FUGUE_QUICK=1 for a quarter). Still to do: listen to it on a real device.

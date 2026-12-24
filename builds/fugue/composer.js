@@ -314,7 +314,7 @@
     var self = this, n = this.nv, cells = [], v, b, out = [];
     var beats = o.beats;
     for (v = 0; v < n; v++) {
-      var ln = (o.lines[v] || []).map(function (x) { return { t: x.t, d: x.d, s: x.s, a: x.a, tag: x.tag }; });
+      var ln = (o.lines[v] || []).map(function (x) { return { t: x.t, d: x.d, s: x.s, a: x.a, tag: x.tag, stop: x.stop }; });
       /* the last note of an entry that hangs over from the stretch before */
       var c = this.carry[v];
       if (c) {
@@ -345,6 +345,8 @@
           spec.vox.push({ mode: 'fix', cell: cell, prev: prev, inner: inner });
           continue;
         }
+        /* a silence inside the tune is part of the tune */
+        if (silent(cells[v].line, b * 4)) { spec.vox.push({ mode: 'rest' }); continue; }
         var m = o.modes(v, b);
         if (typeof m === 'string') {
           if (m === 'rest') spec.vox.push({ mode: 'rest' });
@@ -355,6 +357,15 @@
     }
     return out;
   };
+  function silent(line, t) {
+    if (!line) return false;
+    for (var i = 0; i < line.length; i++) {
+      var p = line[i], q = line[i + 1];
+      if (p.t + p.d > t || p.hang || p.tag === 'scrap' || p.tag === 'companion') continue;
+      if (q ? q.t > t && q.tag === p.tag : p.stop) return true;
+    }
+    return false;
+  }
   Machine.prototype.warm = function (h) { this.heat = h; this.styles = styles(this.pulse, h); };
   Machine.prototype.styleFor = function (v, o, b) {
     var s = o.style && o.style(v, b);
@@ -369,7 +380,8 @@
       states = loom.step(states, specs[i], width);
       if (states.length && limit !== undefined && states[0].c > limit) { this.lastFail = 'cost'; return null; }
       if (!states.length) { this.lastFail = i; return null; }
-      yield { beat: specs[i].beat };
+      this.steps = (this.steps || 0) + 1;
+      yield { beat: specs[i].beat, machine: this };
     }
     return states;
   };
@@ -390,7 +402,7 @@
     var main = variants.filter(function (x) { return x && !x.fallback; }), spare = variants.filter(function (x) { return x && x.fallback; });
     if (opts.ready) { best = { score: 0, states: [opts.ready], o: main[0], i: 0 }; main = []; }
     var width = opts.width || this.loom.width, scout = [];
-    if (main.length > 2 && !opts.width) {
+    if (main.length > 2 && (!opts.width || opts.scout)) {
       /* a quick look at every idea, then the best two again with care */
       for (i = 0; i < main.length; i++) {
         scout.sort(function (a, b) { return a.score - b.score; });
@@ -424,6 +436,8 @@
   function splitLine(line, ticks) {
     var inn = [], over = [];
     line.forEach(function (n) { (n.t < ticks ? inn : over).push(n); });
+    /* a rest inside the tune just before the end stays a rest */
+    var z = inn[inn.length - 1]; if (z && over.length && over[0].t > z.t + z.d) z.stop = true;
     return { inn: inn, over: over };
   }
   function shiftLine(line, dt, tag) { return line.map(function (n) { return { t: n.t + dt, d: n.d, s: n.s, a: n.a, tag: tag }; }); }
@@ -968,7 +982,7 @@
     eps.forEach(function (e) {
       var inner = e.modes;
       e.modes = function (v, b) {
-        if (v === bass) return { mode: 'ped', cell: L.pedalCell(s5, a5, b === 0) };
+        if (v === bass) return { mode: 'ped', cell: L.pedalCell(s5, a5, b === (self.carry[bass] ? 1 : 0)) };
         return inner(v, b);
       };
       e.pedal = { voice: bass, s: s5, a: a5 };
@@ -1047,8 +1061,10 @@
     var turnAt = this.turnable ? (this.long ? 1 : 0) : -1;
 
     for (var i = 0; i < tour.length; i++) {
-      var ok = yield* this.retry(3, function* (tryNo) { return yield* self.away(tour[i], i === turnAt && tryNo < 2, all); });
-      if (!ok) return false;
+      var before = this.save();
+      var ok = yield* this.retry(this.turn ? 2 : 3, function* (tryNo) { return yield* self.away(tour[i], i === turnAt && tryNo < 2, all); });
+      /* a very awkward tune may have to stay at home for this stop */
+      if (!ok) { if (!this.turn) return false; this.load(before); }
     }
 
     /* home again */
@@ -1119,7 +1135,7 @@
       var bass = n - 1, before = this.closest || 99, ups = this.others([bass]);
       tight = this.strettoVariants(ups, 2, { pedal: true }).filter(function (x) { return x.sx.delay < before && x.sx.delay <= st.span / 2; }).slice(0, 5).map(function (x) {
         var e = self.strettoSpec(x), inner = e.modes, pd = self.pedalNote();
-        e.modes = function (v, b) { return v === bass ? { mode: 'ped', cell: L.pedalCell(pd.s, pd.a, b === 0) } : inner(v, b); };
+        e.modes = function (v, b) { return v === bass ? { mode: 'ped', cell: L.pedalCell(pd.s, pd.a, b === (self.carry[bass] ? 1 : 0)) } : inner(v, b); };
         e.meta.pedal = true;
         return e;
       });
@@ -1127,6 +1143,8 @@
       if (ok && ok.score > 5) ok = null;
     }
     this.didTight = !!ok;
+    /* a tune just ending in the lowest voice needs a moment before that voice can stand still */
+    if (!ok && this.carry[n - 1]) yield* this.stretch('episode', this.bridge(home, -1, st.beats === 3 ? 3 : 2));
     if (!ok) ok = yield* this.stretch('pedal', this.pedal({ enter: topV }));
     if (!ok) { ok = yield* this.stretch('episode', this.bridge(home, topV, 4)); if (!ok) return false; }
     var slow = this.slowVariants(), did = null;
@@ -1138,7 +1156,7 @@
       for (w = 0; w < n && !ok; w++) ok = yield* this.middle('subject', home, w, { full: true });
       if (!ok) return false;
     }
-    return !!(yield* this.stretch('close', this.cadence({}), { width: 16 }));
+    return !!(yield* this.stretch('close', this.cadence({}), { width: 16, scout: true }));
   };
 
   /* plain free writing towards a key, when no sequence can be made to work */
@@ -1170,13 +1188,15 @@
   };
 
   function* composeSteps(raw, opts) {
-    var m, ok = false;
-    for (var turn = 0; turn < 5 && !ok; turn++) {
+    var m, ok = false, spent = 0;
+    /* some tunes cannot be made to work; do not keep anyone waiting for ever */
+    for (var turn = 0; turn < 4 && !ok && spent < 900; turn++) {
       m = new Machine(raw, opts || {});
       m.rng = new Rng(m.seed * 7919 + m.nv * 31 + 17 + turn * 104729);
       m.turn = turn;
       m.setup();
       ok = yield* m.piece();
+      spent += m.steps || 0;
     }
     return finish(m, !!ok);
   }
@@ -1193,7 +1213,10 @@
     return r.value;
   }
 
-  var C = { compose: compose, composeSteps: composeSteps, linesFit: linesFit, findStrettos: findStrettos, Machine: Machine, RANGES: RANGES };
+  /* what is settled so far, for a picture of the piece being written */
+  function peek(m) { return m.beat ? finish(m, false) : null; }
+
+  var C = { peek: peek, compose: compose, composeSteps: composeSteps, linesFit: linesFit, findStrettos: findStrettos, Machine: Machine, RANGES: RANGES };
   root.FugueComposer = C;
   if (typeof module !== 'undefined') module.exports = C;
 })(typeof self !== 'undefined' ? self : globalThis);

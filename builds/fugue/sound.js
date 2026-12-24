@@ -23,11 +23,12 @@
     soft: [['flute', 1, 0.86, 0], ['open', 2, 0.13, 2.6]],
     reed: [['reed', 1, 0.34, 0], ['flute', 1, 0.34, 1.6]],
     plain: [['principal', 1, 0.70, 0], ['open', 2, 0.14, 1.9]],
-    ground: [['principal', 1, 0.56, 0], ['open', 0.5, 0.36, 1.2], ['open', 2, 0.16, -2]]
+    ground: [['principal', 1, 0.60, 0], ['open', 0.5, 0.30, 1.2], ['principal', 2, 0.42, -2], ['open', 4, 0.12, 1.5]],
+    softground: [['flute', 1, 0.80, 0], ['open', 0.5, 0.14, 1.2], ['open', 2, 0.62, -2]]
   };
   var SOUNDS = {
     bright: { name: 'Bright pipes', stops: ['bright', 'bright', 'bright', 'bright'], bass: 'ground', wet: 0.30 },
-    soft: { name: 'Soft pipes', stops: ['soft', 'soft', 'soft', 'soft'], bass: 'soft', wet: 0.34 },
+    soft: { name: 'Soft pipes', stops: ['soft', 'soft', 'softground', 'softground'], bass: 'softground', wet: 0.34 },
     mixed: { name: 'One of each', stops: ['soft', 'reed', 'plain', 'plain'], bass: 'ground', wet: 0.30 },
     strings: { name: 'Plucked strings', wet: 0.17 }
   };
@@ -106,10 +107,11 @@
   Bench.prototype.pipe = function (o) {
     var ctx = this.ctx, S = SOUNDS[this.sound], stop = STOPS[o.bass ? S.bass : S.stops[Math.min(o.voice, 3)]] || STOPS.bright;
     var f = hz(o.m), out = ctx.createGain(), nodes = [], self = this;
-    var peak = 0.115 * o.level * balance(o.m) * (this.sound === 'soft' ? 1.55 : 1);
+    var peak = 0.115 * o.level * balance(o.m) * (this.sound === 'soft' ? 1.25 : 1.12);
     var low = Math.max(0, Math.min(1, (74 - o.m) / 38));
     var att = 0.016 + 0.045 * low, rel = 0.05 + 0.05 * low;
     var t0 = o.when, t1 = Math.max(t0 + att + 0.02, o.when + o.dur);
+    out.gain.value = 0;
     out.gain.setValueAtTime(0, t0);
     out.gain.linearRampToValueAtTime(peak * 0.86, t0 + att);
     out.gain.linearRampToValueAtTime(peak, t0 + att + 0.09);
@@ -134,7 +136,7 @@
       var n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
       n.buffer = this.air; bp.type = 'bandpass'; bp.frequency.value = Math.min(6000, f * 3); bp.Q.value = 2.2;
       var cl = peak * (this.sound === 'soft' ? 0.55 : 0.42), len = 0.035 + 0.03 * low;
-      ng.gain.setValueAtTime(0, t0); ng.gain.linearRampToValueAtTime(cl, t0 + 0.006); ng.gain.linearRampToValueAtTime(0, t0 + len);
+      ng.gain.value = 0; ng.gain.setValueAtTime(0, t0); ng.gain.linearRampToValueAtTime(cl, t0 + 0.006); ng.gain.linearRampToValueAtTime(0, t0 + len);
       n.connect(bp); bp.connect(ng); ng.connect(this.strips[o.voice].gain);
       n.start(t0, ((o.m * 7919) % 97) / 97 * 0.4); n.stop(t0 + len + 0.01);
       nodes.push(n);
@@ -146,7 +148,7 @@
   Bench.prototype.pluck = function (o) {
     var ctx = this.ctx, src = ctx.createBufferSource(), out = ctx.createGain();
     src.buffer = this.string(o.m);
-    var peak = 0.62 * o.level * balance(o.m), t1 = o.when + o.dur, rel = 0.075;
+    var peak = 0.46 * o.level * balance(o.m), t1 = o.when + o.dur, rel = 0.075;
     out.gain.setValueAtTime(peak, o.when);
     out.gain.setValueAtTime(peak, t1);
     out.gain.linearRampToValueAtTime(0, t1 + rel);
@@ -270,7 +272,7 @@
   Player.prototype.now = function () {
     if (!this.playing) return this.pos;
     var lat = this.ctx.outputLatency || this.ctx.baseLatency || 0;
-    return Math.max(0, Math.min(this.perf.length, this.pos + (this.ctx.currentTime - lat - this.anchor) * this.rate));
+    return Math.max(this.pos, Math.min(this.perf.length, this.pos + (this.ctx.currentTime - lat - this.anchor) * this.rate));
   };
   Player.prototype.play = function () {
     if (this.playing || !this.perf) return;
