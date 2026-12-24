@@ -3,6 +3,7 @@
 const link = id => 'https://claude.ai/artifact/' + id;
 export const GROUPS = [
   { name: 'Games', about: 'Something to win, or at least to finish.', builds: [
+    { dir: 'grain', title: 'The Grain', open: link('VB8Uemn6sjD4k13UJDtE5i'), text: 'A first-person game, drawn like a wood engraving. An old locksmith is shut in his workshop with a machine that takes his skill away. There are four ways in: pick the lock, break the door, go over the roof, or see what nobody else can see. You get better only at what you do, and your hands change with it. About twenty minutes.' },
     { dir: 'hut', title: 'The listening hut', open: link('7iaFKH5A5Sg3FBM2qa1WKm'), text: 'Secret messages reach a small hut on the coast, and you break them yourself: slide a paper strip, guess a word, drag columns, turn the wheels of a machine. Twelve nights, each with one new idea, and then hidden messages to send to a friend.' },
     { dir: 'lost-property', title: 'Lost property', open: link('X4C7bAARvUVa1P15LGBtiS'), text: 'A short story game. You run a railway lost property office for its last seven nights. People come to the hatch, you ask them questions, and you give them their things back.' },
     { dir: 'street', title: 'Across the street', open: link('1bLCvsKZWjundGEDvFx5To'), text: 'The post left the neighbours’ parcels at your house, with names but no windows. Watch the house opposite from six to midnight, work out who lives where, and carry the parcels over. A week of evenings, then as many more as you like.' },

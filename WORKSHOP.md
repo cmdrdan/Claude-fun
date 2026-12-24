@@ -63,6 +63,7 @@ See the table in `README.md`. Artifact slugs are below.
 | knots | 3114fd0d-f37f-4c2f-88e6-b9bd351d0ab5 |
 | snow | 02d55c3b-9ef3-4586-9e02-287c752155ba |
 | wind-tunnel | 7cedd891-0007-4940-9f3b-1174f96f8739 |
+| grain | e429ed8a-0efb-48fb-9156-eefb058f75fd |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -107,3 +108,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Is it knotted?: a rope table; built by a sub agent, checked by hand, 58 s of tests.
 - A letter from the sky: every letter chosen by growing all its wrong guesses first; the closest wrong guess still differs by 11 in a hundred.
 - Ink wind tunnel: built by a sub agent; the air is checked against published numbers for a round post.
+- Dec 24: The Grain finished: a yard, a sealed workshop, four ways in, three endings, five practices with rules of their own. Reviewed twice by sub agents and mended (39 points). All four ways were played through by script with only what a player earns. Unproven: real phones, real graphics cards, the sound by ear, a real person playing it through.

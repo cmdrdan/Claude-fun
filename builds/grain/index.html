@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The Grain</title>
+<meta name="claude:search" content="The Grain, a first-person role-playing game slice in the browser, drawn like a coloured wood engraving. A yard, a sealed workshop and four ways in. You become whatever you do: practise locks, the sword, climbing, the forge or grain-sight, and your hands and body change with it.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Public+Sans:wght@400;600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="outside">
+<canvas id="view" tabindex="0" aria-label="The yard. Walk with W A S D or the arrow keys, look with the mouse or J, L, I and K, use things with E."></canvas>
+<canvas id="over" hidden aria-hidden="true"></canvas>
+<div id="dot" aria-hidden="true"></div>
+<p id="help" hidden role="status"></p>
+<div id="foot">
+  <button id="prompt" type="button" hidden><span id="promptText"></span><kbd id="promptKey">E</kbd></button>
+  <div id="say" hidden role="status"><b id="who"></b><p id="line"></p></div>
+  <div id="asks" hidden tabindex="-1" role="group" aria-label="Your answers"></div>
+</div>
+<div id="thumbs"><div id="stick" aria-hidden="true"><i></i></div><button id="seeB" type="button">See the grain</button><button id="actB" type="button" hidden></button></div>
+<button id="menuB" type="button">Menu</button>
+<div id="panel" hidden role="dialog" aria-modal="true"><div id="sheet" class="sheet"></div></div>
+<div id="dark" aria-hidden="true"></div>
+<div id="cover"><div class="title"><h1>The Grain</h1><p>Practice leaves a mark.</p><div id="tones"></div><button id="begin" type="button" class="btn big">Go into the yard</button><p id="loading" role="status">Cutting the blocks</p></div></div>
+<script src="three.min.js"></script>
+<script src="rules.js"></script>
+<script src="ink.js"></script>
+<script src="clay.js"></script>
+<script src="yard.js"></script>
+<script src="hands.js"></script>
+<script src="ui.js"></script>
+<script src="game.js"></script>
+<script src="sound.js"></script>
+<script src="folk.js"></script>
+<script src="inside.js"></script>
+<script src="locks.js"></script>
+<script src="sword.js"></script>
+<script src="climb.js"></script>
+<script src="forge.js"></script>
+<script src="sight.js"></script>
+<script src="story.js"></script>
+<script src="teach.js"></script>
+</body>
+</html>
