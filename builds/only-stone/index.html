@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Only stone</title>
+<meta name="claude:search" content="Build stone bridges with no mortar and no glue. Shape an arch over a wooden frame, then take the wood away and see whether the loose stones hold each other up. A red band shows the way the push takes through the stone. Ten bridges, from six geese to an elephant, and what stands or falls is worked out for real.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cagliostro&family=Quintessential&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-phase="lay">
+<canvas id="paper" role="img" aria-label="A chalk drawing of a stone bridge over a river"></canvas>
+<div id="grips"></div>
+<main>
+  <header id="words">
+    <h1 id="name"></h1>
+    <p id="note" aria-live="polite"></p>
+  </header>
+  <nav id="corner">
+    <button type="button" id="list">All bridges</button>
+    <button type="button" id="sound" aria-pressed="false">Sound</button>
+  </nav>
+  <footer id="foot">
+    <div id="tally"><b id="tonnes"></b><span id="goal"></span></div>
+    <div id="acts">
+      <button type="button" id="chain" hidden>Hang a chain</button>
+      <button type="button" id="again" hidden>Use less stone</button>
+      <button type="button" id="go">Take the wood away</button>
+    </div>
+  </footer>
+</main>
+<dialog id="book" aria-labelledby="booktitle">
+  <h2 id="booktitle">All bridges</h2>
+  <ol id="rows"></ol>
+  <div id="how"></div>
+  <button type="button" id="shut">Back to the river</button>
+</dialog>
+<script src="stone.js"></script>
+<script src="works.js"></script>
+<script src="fall.js"></script>
+<script src="chalk.js"></script>
+<script src="scene.js"></script>
+<script src="walkers.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
