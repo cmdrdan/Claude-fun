@@ -21,7 +21,7 @@
     this.inputs = {}; for (const p in this.panel.pins) if (this.panel.pins[p].io === 'in') this.inputs[p] = 0;
     (this.ch.numbers || []).forEach(n => n.pins.forEach((p, i) => { this.inputs[p] = n.start >> i & 1; }));
     this.drag = null; this.pick = null; this.hot = null; this.chosen = null; this.flash = 0; this.time = 0; this.lastWave = 0;
-    this.arms = {};
+    this.arms = {}; this.queue = []; this.sent = {}; this.auto = false; this.autoAt = 0;
     this.build(); this.setup(); this.apply(this.wires, true); this.layout();
     this.report();
   }
@@ -76,7 +76,7 @@
     this.over.append(this.cut);
     this.terms.forEach(t => {
       const b = el('button', 'term'); b.type = 'button'; t.el = b;
-      b.setAttribute('aria-label', this.nameOf(t.ref));
+      b.setAttribute('aria-label', this.nameOf(t.ref)); b.title = this.nameOf(t.ref);
       b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); this.byHand = true; b.focus({ preventScroll: true }); this.byHand = false; this.grab(this.nearest(e, 60) || t, e); });
       b.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.tap(t); }
@@ -133,10 +133,12 @@
   B.setInput = function (p, v) {
     this.inputs[p] = v;
     if (this.keys[p]) this.keys[p].setAttribute('aria-checked', v ? 'true' : 'false');
-    if (!this.switchy) this.live.b.inputs[p].forEach((w, i) => this.live.c.set(w, v >> i & 1));
+    if ((this.ch.momentary || []).includes(p)) this.queue.push([p, v]);        // a press waits until the last one has worked its way through
+    else if (!this.switchy) this.send(p, v);
     if (this.o.onInput) this.o.onInput(this.inputs);
     (this.ch.numbers || []).forEach(n => n.show && n.show());
   };
+  B.send = function (p, v) { this.sent[p] = v; this.live.b.inputs[p].forEach((w, i) => this.live.c.set(w, v >> i & 1)); };
   B.setInputs = function (set) { for (const p in set) this.setInput(p, set[p]); };
 
   /* Put a set of wires on the live circuit, keeping whatever it remembers. */
@@ -144,7 +146,7 @@
     this.shown = wires;
     if (this.switchy) return;
     const defs = Challenges.panelWith(this.o.defs, this.ch, wires), b = Blocks.build(defs, this.ch.panel, { keepAll: true }), c = new Sim.Circuit(b.inA, b.inB), old = this.live;
-    for (const p in b.inputs) b.inputs[p].forEach((w, i) => { c.val[w] = this.inputs[p] >> i & 1; });
+    for (const p in b.inputs) b.inputs[p].forEach((w, i) => { c.val[w] = (this.sent[p] === undefined ? this.inputs[p] : this.sent[p]) >> i & 1; });
     if (old && old.b.order.length === b.order.length) { b.order.forEach((w, i) => { c.val[w] = old.c.val[old.b.order[i]] ^ old.c.mark[old.b.order[i]]; }); c.recheck(); }
     else c.powerOn(b.order);
     const glow = new Float32Array(b.inA.length);
@@ -194,8 +196,15 @@
   B.report = function () {
     const r = Challenges.check(this.ch.id, this.wires, this.o.defs);
     this.result = r;
+    if (r.ok && this.ch.counts && !this.zeroed) this.zero(); else if (!r.ok) this.zeroed = false;
     if (r.message) this.say(r.message);
     if (this.o.onChange) this.o.onChange(this.wires, r);
+  };
+  /* A counter that has just been finished starts at 0, wherever it woke up. */
+  B.zero = function () {
+    this.zeroed = true; const L = this.live, p = this.ch.momentary[0], out = () => L.b.outputs.out.reduce((n, w, i) => n + (L.c.val[w] << i), 0);
+    for (let i = 0; i < 17 && out() !== 0; i++) { this.send(p, 1); if (L.c.settle(600) < 0) break; this.send(p, 0); if (L.c.settle(600) < 0) break; }
+    this.queue = []; L.glow.set(L.c.val);
   };
   B.say = function (t) { this.said.textContent = t; };
   /* Do one step for the reader. */
@@ -293,7 +302,7 @@
     const W = this.host.clientWidth; if (!W) return;
     const P = this.panel, long = this.ch.inputs.some(p => ((this.ch.labels && this.ch.labels[p]) || p).length > 2);
     const top = this.ch.inputs.length ? (long ? 92 : 76) : this.ch.numbers ? 20 : 20, bottom = (this.ch.outputs || []).some(p => P.pins[p].bits > 1) ? 86 : 74, side = 14;
-    const room = Math.max(300, Math.min(window.innerWidth < 760 ? window.innerHeight * 0.66 : window.innerHeight - 270 - (this.ch.numbers ? 56 : 0), 700)) - top - bottom;
+    const room = Math.max(300, Math.min(window.innerWidth < 760 ? window.innerHeight * 0.66 : window.innerHeight - 335 - (this.ch.numbers ? 56 : 0), 700)) - top - bottom;
     const k = Math.min((W - 2 * side) / P.w, room / P.h, 1.7);
     this.k = k; this.top = top; this.W = W; this.H = Math.round(top + P.h * k + bottom);
     this.ox = (W - P.w * k) / 2; this.oy = top;
@@ -316,7 +325,12 @@
     const dt = Math.min(100, now - (this.time || now)); this.time = now;
     if (!this.switchy) {
       const c = this.live.c, pace = this.ch.pace || (this.ch.numbers ? 34 : 60);
-      if (now - this.lastWave > pace) { if (c.pending) c.wave(); this.lastWave = now; }
+      if (now - this.lastWave > pace) {
+        if (c.pending) c.wave();
+        else if (this.queue.length) this.send(...this.queue.shift());
+        else if (this.auto && this.result.ok && now - this.autoAt > 330) { this.autoAt = now; const p = this.ch.momentary[0]; this.setInput(p, this.inputs[p] ? 0 : 1); }
+        this.lastWave = now;
+      }
       const g = this.live.glow, a = 1 - Math.exp(-dt / 45); for (let i = 0; i < g.length; i++) g[i] += (c.val[i] - g[i]) * a;
     }
     this.paint(now);
@@ -350,14 +364,14 @@
     }
     this.fitting(on, lampOf);
     wires.forEach(q => this.lead(this.curve(q), this.colorOf(q), on(q[0]), now, q === this.chosen, this.glowWire && this.glowWire.w === q && now < this.glowWire.until, this.byRef[q[0]].bits, q));
-    this.springs(on);
+    this.springs(on); this.tags();
     const d = this.drag;
     if (d && d.moved && !this.hot) {
       const a = this.px(d.from), dir = d.from.dir, to = d.at, m = Math.max(30, Math.hypot(to[0] - a[0], to[1] - a[1]) * 0.35);
       this.lead([a[0], a[1], a[0] + dir[0] * m, a[1] + dir[1] * m, to[0], to[1] - 10, to[0], to[1]], d.pulled ? this.colorOf(d.pulled) : '#ffffff', on(d.from.ref), now, true, false, d.from.bits, null);
     }
     if (this.flash) { const t = (now - this.flash) / 900; if (t > 1) this.flash = 0; else { c.strokeStyle = 'rgba(255,216,74,' + (1 - t) + ')'; c.lineWidth = 3 + 14 * t; c.beginPath(); c.roundRect(x - 6 * t, y - 6 * t, w + 12 * t, h + 12 * t, 14); c.stroke(); } }
-    if (this.answer) { const n = (p) => this.numberOf(p), A = this.ch.numbers, s = this.ch.answer.reduce((t, p, i) => t + (lampOf(p) > 0.5 ? 1 << i : 0), 0); this.answer.textContent = n(A[0].pins) + (this.inputs.sub ? ' − ' : ' + ') + n(A[1].pins) + ' = ' + s; }
+    if (this.answer) { const n = (p) => this.numberOf(p), A = this.ch.numbers, s = this.ch.answer.reduce((t, p, i) => t + (lampOf(p) > 0.5 ? 1 << i : 0), 0); const a = n(A[0].pins), b = n(A[1].pins), take = this.inputs.sub, full = take ? a - b : a + b, right = this.ch.id === 'sub4' ? (full & 15) === s : full === s, t = a + (take ? ' − ' : ' + ') + b + (!right ? ': the lamps say ' + s : full === s ? ' = ' + s : ' goes round to ' + s); if (this.answer.textContent !== t) { this.answer.textContent = t; this.answer.classList.toggle('no', !right); } }
   };
   // wires that come ready printed on the board
   B.fixedLines = function (list) {
@@ -398,6 +412,18 @@
       if (from && !can && t !== from) { c.beginPath(); c.arc(p[0], p[1], r + 1, 0, 7); c.fillStyle = 'rgba(29,91,138,.6)'; c.fill(); }
     });
   };
+  // what each terminal of a part is for, where that is not plain from its place
+  const TAG = { control: 'control', one: 'contact', two: 'contact', carry: 'carry', sum: 'sum', data: 'data', write: 'write', pick: 'pick', c: 'carry in' };
+  B.tags = function () {
+    const c = this.ctx, size = Math.max(12, Math.min(14, 13 * this.k)); c.font = '700 ' + size + 'px ' + FONT; c.textBaseline = 'middle'; c.lineJoin = 'round';
+    this.terms.forEach(t => {
+      const [part, pin] = t.ref.split('.'), word = pin && TAG[pin]; if (!word) return;
+      const type = this.panel.parts.find(x => x.id === part), p = this.px(t); if (this.switchy && this.panel === Blocks.SWITCHES.nand) return;
+      const side = Math.abs(t.dir[0]) > 0.5, x = p[0] + (side ? t.dir[0] * 17 : 0), y = p[1] + (side ? -17 : -t.dir[1] * 20), half = c.measureText(word).width / 2;
+      c.textAlign = side ? (t.dir[0] > 0 ? 'left' : 'right') : 'center'; const X = side ? x : Math.max(half + 2, Math.min(this.W - half - 2, x));
+      c.strokeStyle = 'rgba(9,36,56,.9)'; c.lineWidth = 4.5; c.strokeText(word, X, y); c.fillStyle = '#fff'; c.fillText(word, X, y);
+    });
+  };
   // push buttons above the board, lamps below it
   B.fitting = function (on, lampOf) {
     const c = this.ctx, P = this.panel, k = this.k;
@@ -419,8 +445,8 @@
         c.strokeStyle = WIRE[Math.round(v * (LEVELS - 1))]; c.lineWidth = bits > 1 ? 3 : 5; c.beginPath(); c.moveTo(this.ox + q[0] * k, this.top + P.h * k); c.lineTo(x, y); c.stroke();
         this.bulb(x, y, bits > 1 ? 11 : Math.min(17, (this.ch.numbers ? 13 : 17)), v);
       }
-      const label = (this.ch.labels && this.ch.labels[p]) || (p === 'out' || p === 'lamp' ? '' : p);
-      if (label && !/^s\d$/.test(label) && label !== 'c') { c.font = '700 14px ' + FONT; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(label, this.ox + pin.x * k, y + 34); }
+      const label = (this.ch.labels && this.ch.labels[p]) || (this.ch.numbers ? String(1 << (p === 'c' ? 4 : +p[1])) : p === 'out' ? '' : p);
+      if (label) { c.font = '700 14px ' + FONT; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(label, this.ox + pin.x * k, y + 34); }
       if (bits > 1) { let n = 0; for (let i = 0; i < bits; i++) if (lampOf(p, i) > 0.5) n |= 1 << i; c.font = '24px ' + Draw.HEAD; c.fillStyle = INK.on; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), this.ox + pin.x * k, y + 32); }
     });
   };

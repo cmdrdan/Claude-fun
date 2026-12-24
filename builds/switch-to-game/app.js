@@ -3,6 +3,10 @@
   'use strict';
   const { Blocks, Challenges, Computer, Assembler, Programs, Draw, Look, Panels, Steps, Bench, Engine } = window;
   const h = Panels.h, $ = s => document.querySelector(s), KEY = 'switch-to-game';
+  /* Words with sums kept in one piece, and {a} for the name of a wire. */
+  function rich(tag, attrs, text) {
+    const e = h(tag, attrs); text.replace(/(\d) ([+−=]) (?=\d)/g, '$1\u00a0$2\u00a0').replace(/\b0 and 1\b/g, '0\u00a0and\u00a01').split(/\{(\w)\}/).forEach((t, i) => { if (t) e.append(i % 2 ? h('b', { class: 'wire', text: t }) : t); }); return e;
+  }
   const nf = n => String(n).replace(/\B(?=(\d{3})+$)/g, ',');
 
   /* ---------- what the page remembers ---------- */
@@ -84,17 +88,21 @@
     const b = h('button', { type: 'button', class: 'big ' + (cls || ''), text: label, 'aria-label': label });
     b.addEventListener('pointerdown', e => { e.preventDefault(); b.setPointerCapture(e.pointerId); b.classList.add('down'); pushButton(name, 1); });
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => b.addEventListener(t, () => { b.classList.remove('down'); pushButton(name, 0); }));
-    b.addEventListener('contextmenu', e => e.preventDefault());
+    b.addEventListener('contextmenu', e => e.preventDefault()); b.dataset.push = name;
+    b.addEventListener('click', e => { if (e.detail === 0) { pushButton(name, 1); setTimeout(() => pushButton(name, 0), 90); } });      // a screen reader or a voice only sends a click
     return b;
   }
+  const heldKeys = {};
   const KEYS = { ' ': 'drop', ArrowDown: 'drop', Enter: 'drop', ArrowLeft: 'left', ArrowRight: 'right' };
   window.addEventListener('keydown', e => {
     if (!view || !view.plays || e.ctrlKey || e.metaKey || e.altKey) return;
-    const k = KEYS[e.key], t = e.target; if (!k || /^(INPUT|TEXTAREA|SUMMARY)$/.test(t.tagName) || (t.tagName === 'CANVAS' && e.key !== ' ')) return;
+    const t = e.target, own = (e.key === ' ' || e.key === 'Enter') && t.dataset && t.dataset.push, k = own || KEYS[e.key]; if (!k || /^(INPUT|TEXTAREA|SUMMARY)$/.test(t.tagName) || (t.tagName === 'CANVAS' && e.key !== ' ')) return;
     if ((e.key === 'Enter' || e.key === ' ') && /^(BUTTON|A)$/.test(t.tagName) && !t.classList.contains('big')) return;
-    e.preventDefault(); if (!e.repeat) pushButton(k, 1);
+    e.preventDefault(); if (!e.repeat) { heldKeys[e.key] = k; pushButton(k, 1); }
   });
-  window.addEventListener('keyup', e => { const k = KEYS[e.key]; if (k && down & BIT[k]) pushButton(k, 0); });
+  window.addEventListener('keyup', e => { const k = heldKeys[e.key]; delete heldKeys[e.key]; if (k && down & BIT[k]) pushButton(k, 0); });
+  // after a click on a button that is not for playing, the space bar goes back to the game
+  document.addEventListener('click', e => { const f = document.activeElement; if (e.detail && view && view.plays && f && f.tagName === 'BUTTON' && !f.classList.contains('big')) f.blur(); });
   window.addEventListener('blur', () => { if (down) { down = 0; if (engine) engine.press(0); } });
 
   /* ---------- the frame ---------- */
@@ -109,15 +117,20 @@
     const places = $('#places'); places.innerHTML = '';
     places.append(h('a', { href: '#game', class: current === 'game' ? 'here' : '', text: 'Game' }), h('a', { href: '#look', class: current === 'look' ? 'here' : '', text: 'Look inside' }));
     const here = list.querySelector('.here'); if (here && list.scrollWidth > list.clientWidth) list.scrollLeft = here.offsetLeft - list.clientWidth / 2 + 20;
+    moreSteps();
   }
 
+  function moreSteps() { const l = $('#steps'); l.classList.toggle('more', l.scrollLeft + l.clientWidth < l.scrollWidth - 6); }
+  $('#steps').addEventListener('scroll', moreSteps, { passive: true }); window.addEventListener('resize', moreSteps);
+  let was = '';
   function open(name) {
+    const from = was; was = name;
     if (view && view.leave) view.leave();
     beep(0); down = 0; if (engine) { engine.press(0); engine.onTick = null; }
     main.innerHTML = ''; document.body.className = ''; window.scrollTo(0, 0);
     const n = parseInt(name, 10);
     if (n >= 1 && n <= Steps.STEPS.length) view = stepView(n - 1);
-    else if (name === 'game') view = gameView();
+    else if (name === 'game') { if (engine && from !== 'game' && from.slice(0, 4) !== 'look') engine.playing = null; view = gameView(); }
     else if (name.slice(0, 4) === 'look') view = lookView(name.slice(5));
     else view = homeView();
     ask();
@@ -140,7 +153,7 @@
         h('p', { class: 'lead', text: 'This is a whole computer, and it is playing a game. The windows look closer and closer into it, down to one pair of switches.' }),
         h('p', { class: 'go' }, h('a', { class: 'cta', href: next < 14 ? '#' + (next + 1) : '#game', text: next === 0 ? 'Start with one switch' : next < 14 ? 'Carry on with step ' + (next + 1) : 'Play and change the game' }))),
       box,
-      h('div', { class: 'about' }, h('p', { text: 'It is made of ' + total + ' gates, all of one kind, and every one of them is worked out as you watch. In fourteen short steps you can build it yourself, starting with a single switch.' }), list)));
+      h('div', { class: 'about' }, h('p', { text: 'It is made of ' + total + ' copies of one small part, called a gate, and every copy is worked out as you watch. In fourteen short steps you can build it yourself. You start with a single switch, and in step 2 you make the gate.' }), list)));
     const tower = new Look.Tower(canvas, E);
     let W = 0, HH = 0;
     const layout = () => {
@@ -176,8 +189,8 @@
     const markDone = id => { if (!store.done[id]) { store.done[id] = true; save(); refresh(); } };
 
     S.items.forEach(item => {
-      if (item.p) { holdText.push(h('p', { text: item.p })); return; }
-      if (item.after) { page.append(h('div', { class: 'after' }, h('p', { text: item.after }))); return; }
+      if (item.p) { holdText.push(rich('p', {}, item.p)); return; }
+      if (item.after) { page.append(h('div', { class: 'after' }, rich('p', {}, item.after))); return; }
       const side = h('div', { class: 'side' }, holdText), stage = h('div', { class: 'stage' }), sec = h('section', { class: 'part' }, side, stage); holdText = [];
       if (item.task && extra(item.task)) {
         const more = h('details', { class: 'puzzle' }, h('summary', { text: 'A puzzle: ' + (Challenges.BY_ID[item.task].name) + ' from four NANDs' }), sec);
@@ -198,20 +211,24 @@
     function board(item, side, stage) {
       const ch = Challenges.BY_ID[item.task], id = ch.id, table = h('div', { class: 'table' }), result = h('p', { class: 'result', role: 'status' });
       const tools = h('div', { class: 'controls' }), hint = h('p', { class: 'hinttext', hidden: true });
-      side.append(h('p', { class: 'ask', text: item.ask }), table);
+      let wheel = null;
+      side.append(rich('p', { class: 'ask' }, item.ask)); if (id === 'sub4') { const w = Wheel(); wheel = w.show; side.append(w.el); }
+      if (id === 'switch') side.append(h('p', { class: 'key', text: 'The page tries every press for you and fills in the last column. The yellow row is what the board shows now. Tap a row to see it on the board.' }));
+      side.append(table);
       let bench = null, k = 0, solved = !!store.user[id], rows = [];
-      const entry = { id, visible: true, make, tick: t => bench && bench.tick(t) };
+      const entry = { id, visible: true, make, tick: t => { if (!bench) return; bench.tick(t); if (wheel) wheel(bench.numberOf(ch.numbers[0].pins), bench.numberOf(ch.numbers[1].pins), bench.inputs.sub); } };
+      const cell = id === 'switch' ? v => '<i class="' + (v ? 'on' : '') + '">' + (v ? 'on' : 'off') + '</i>' : lampCell;
       const names = p => (ch.labels && ch.labels[p]) || p;
       if (ch.rows) {
-        const outs = ch.outputs, one = outs.length === 1, t = h('table', { class: outs.length > 2 ? 'tight' : '' });
+        const outs = ch.outputs, one = outs.length === 1, t = h('table', { class: outs.length > 2 ? 'tight' : id === 'switch' ? 'words' : '' });
         t.innerHTML = '<thead><tr>' + ch.inputs.map(p => '<th>' + names(p) + '</th>').join('') + outs.map(o => '<th class="want">' + (one ? 'it should be' : names(o)) + '</th>').join('') + '<th class="yours">yours</th></tr></thead>';
         const body = h('tbody', {});
-        ch.rows.forEach(r => { const tr = h('tr', { tabindex: '0', 'aria-label': 'Try: ' + ch.inputs.map(p => names(p) + ' ' + (r.set[p] ? 'on' : 'off')).join(', '), onclick: () => bench.setInputs(r.set), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bench.setInputs(r.set); } } }); tr.innerHTML = ch.inputs.map(p => '<td>' + lampCell(r.set[p]) + '</td>').join('') + outs.map(o => '<td class="want">' + lampCell(r.want[o]) + '</td>').join('') + '<td class="yours"></td>'; body.append(tr); rows.push({ tr, yours: tr.lastChild }); });
+        ch.rows.forEach(r => { const tr = h('tr', { tabindex: '0', 'aria-label': 'Try: ' + ch.inputs.map(p => names(p) + ' ' + (r.set[p] ? 'on' : 'off')).join(', '), onclick: () => bench.setInputs(r.set), onkeydown: e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); bench.setInputs(r.set); } } }); tr.innerHTML = ch.inputs.map(p => '<td>' + cell(r.set[p]) + '</td>').join('') + outs.map(o => '<td class="want">' + cell(r.want[o]) + '</td>').join('') + '<td class="yours"></td>'; body.append(tr); rows.push({ tr, yours: tr.lastChild }); });
         t.append(body); table.append(t);
       } else { const g = Panels.Goals((ch.trials || ch.script).map(x => x.say)); rows = g; table.append(g.el); }
       const changed = (wires, r) => {
         store.wires[id] = wires.map(w => w.slice()); save();
-        if (ch.rows) r.rows.forEach((q, n) => { rows[n].yours.innerHTML = q.restless ? 'restless' : ch.outputs.map(o => lampCell(q.got[o])).join(''); rows[n].tr.classList.toggle('ok', q.ok); });
+        if (ch.rows) r.rows.forEach((q, n) => { rows[n].yours.innerHTML = q.restless ? 'restless' : ch.outputs.map(o => cell(q.got[o])).join(''); rows[n].tr.classList.toggle('ok', q.ok); });
         else r.rows.forEach((q, n) => rows.set(n, q.ok));
         if (r.ok) {
           const fresh = !store.user[id] || JSON.stringify(store.user[id]) !== JSON.stringify(wires);
@@ -225,8 +242,9 @@
       };
       const undo = h('button', { type: 'button', text: 'Undo', onclick: () => bench.undo() }), redo = h('button', { type: 'button', text: 'Redo', onclick: () => bench.redo() }), clear = h('button', { type: 'button', text: 'Clear', 'aria-label': 'Take all the wires out', onclick: () => bench.clear() });
       const help = h('button', { type: 'button', text: 'Hint', onclick: () => { hint.hidden = false; if (k < ch.hints.length) { hint.textContent = ch.hints[k++]; } else bench.help(); buttons(); } });
-      function buttons() { undo.disabled = !bench.past.length; redo.disabled = !bench.future.length; clear.disabled = bench.wires.length === (ch.given || []).length; help.textContent = k < ch.hints.length ? (k ? 'Another hint' : 'Hint') : 'Put one wire in for me'; help.disabled = solved; }
-      tools.append(undo, redo, clear, help);
+      function buttons() { undo.disabled = !bench.past.length; redo.disabled = !bench.future.length; clear.disabled = bench.wires.length === (ch.given || []).length; help.textContent = k < ch.hints.length ? (k ? 'Another hint' : 'Hint') : 'Put one wire in for me'; help.disabled = solved; if (blinker) { blinker.hidden = !solved; blinker.textContent = bench.auto ? 'Tick it yourself' : 'Let a blinker do the ticking'; } }
+      const blinker = ch.counts ? h('button', { type: 'button', hidden: true, onclick: () => { bench.auto = !bench.auto; if (!bench.auto && bench.inputs.tick) bench.setInput('tick', 0); buttons(); } }) : null;
+      tools.append(undo, redo, clear, help); if (blinker) tools.append(blinker);
       const holder = h('div', {}); stage.append(holder, tools, hint, result);
       function make() {
         const wires = bench ? bench.wires : store.wires[id] || store.user[id] || null, inputs = bench ? Object.assign({}, bench.inputs) : null, past = bench ? bench.past : null; if (bench) bench.destroy();
@@ -246,13 +264,27 @@
       leave() { live.forEach(e => e.bench && e.bench.destroy()); if (panel && panel.leave) panel.leave(); if (engine) { engine.playing = null; engine.onTick = null; } }
     };
   }
+  /* The numbers 0 to 15 on a wheel, and the two ways round it to the same place. */
+  function Wheel() {
+    const C = 110, at = (n, r) => { const t = n / 16 * Math.PI * 2 - Math.PI / 2; return [C + Math.cos(t) * r, C + Math.sin(t) * r]; }, f = v => v.toFixed(1);
+    const el = h('div', { class: 'wheel' }), way = (a, n, r) => { let d = ''; const k = Math.max(1, Math.abs(n) * 4); for (let i = 0; i <= k; i++) { const p = at(a + n * i / k, r); d += (i ? 'L' : 'M') + f(p[0]) + ' ' + f(p[1]); } return d; };
+    const head = (a, n, r) => { const p = at(a + n, r), t = (a + n) / 16 * 360 + (n < 0 ? 180 : 0); return '<path d="M-7 -7L4 0L-7 7z" transform="translate(' + f(p[0]) + ' ' + f(p[1]) + ') rotate(' + f(t) + ')"/>'; };
+    let key = '';
+    return { el, show(a, b, take) {
+      const k = a + ',' + b + ',' + take; if (k === key) return; key = k; const to = take ? (a - b + 16) % 16 : (a + b) % 16; let s = '';
+      for (let n = 0; n < 16; n++) { const p = at(n, 92), on = n === a || n === to; s += '<circle cx="' + f(p[0]) + '" cy="' + f(p[1]) + '" r="13" class="' + (n === to ? 'to' : n === a ? 'from' : '') + '"/><text x="' + f(p[0]) + '" y="' + f(p[1] + 5) + '"' + (on ? ' class="lit"' : '') + '>' + n + '</text>'; }
+      if (b) { s += '<g class="way"><path class="line" d="' + way(a, take ? -b : b, 66) + '"/>' + head(a, take ? -b : b, 66) + '</g>'; if (take && b < 16) s += '<g class="other"><path class="line" d="' + way(a, 16 - b, 48) + '"/>' + head(a, 16 - b, 48) + '</g>'; }
+      const words = !b ? 'Stay at ' + a + '.' : take ? 'From ' + a + ', back ' + b + ' is ' + to + '. Forward ' + (16 - b) + ' is ' + to + ' too.' : 'From ' + a + ', forward ' + b + ' is ' + to + '.';
+      el.innerHTML = '<svg viewBox="0 0 220 220" aria-hidden="true">' + s + '</svg><p>' + words + '</p>';
+    } };
+  }
   function valid(ch, defs, wires) {
     if (!wires) return null;
     try { const ref = ch.kind === 'switches' ? Draw.switchTerms(Blocks.SWITCHES[ch.panel]).names : null; wires.forEach(w => { if (ref) { if (!ref.includes(w[0]) || !ref.includes(w[1])) throw 0; } else { Blocks.refAt(defs, defs[ch.panel], w[0], 0); Blocks.refAt(defs, defs[ch.panel], w[1], 0); } }); Challenges.check(ch.id, wires, defs); return wires; } catch (e) { return null; }
   }
   function praise(ch) {
     if (ch.id === 'xor4' || ch.id === 'chooser4') { const E = getEngine(); return 'It works, with four NANDs. Your whole computer now needs ' + nf(E.machine.nands) + '.'; }
-    return { switch: 'It works. One wire is now controlling another.', nand: 'It works. This is your NAND, and every gate from here on is made of it.', add4: 'It adds. Try a few numbers of your own above the board.', sub4: 'It adds and takes away. Try it with the button on and off.', loop: 'It remembers. Try to turn it off.', blink: 'It will go on like this for as long as there is power.', counter: 'It counts. Keep pressing tick.', pick2: 'It works. One number in, one line on.' }[ch.id] || 'It works. The ' + ch.name + ' is in your drawer.';
+    return { switch: 'It works. One wire is now controlling another.', nand: 'It works. This is your NAND, and every gate from here on is made of it.', add4: 'It adds. Try a few numbers of your own above the board.', sub4: 'It adds and takes away. Try it with the button on and off.', loop: 'It remembers. Try to turn it off.', blink: 'It will go on like this for as long as there is power.', counter: 'It counts. Press tick as often as you like. It starts at 0, and after 15 it goes round to 0 again.', pick2: 'It works. One number in, one line on.' }[ch.id] || 'It works. The ' + ch.name + ' is in your drawer.';
   }
 
   /* ---------- the magnifier ---------- */
@@ -269,8 +301,12 @@
     const scr = Panels.ScreenView(E, { max: 132 }), pads = GAMES[playing].buttons.map(b => gameButton(b[0], b[1], 'small')), speed = speedBar(E);
     const card = h('div', { class: 'card' }, name, about, now, count, h('div', { class: 'controls' }, out, dive)), foot = h('div', { class: 'foot' }, speed.el), play = h('div', { class: 'play' }, h('div', { class: 'screenbox' }, scr.el), h('div', { class: 'pads' }, pads));
     const wrap = h('div', { class: 'lens' }, canvas, card, play, foot); main.append(wrap);
-    const lens = new Look.Lens(canvas, E); let W = 0, H = 0, here = null;
-    const layout = () => { const w = wrap.clientWidth, hh = wrap.clientHeight; if (w === W && hh === H || !w) return; const first = !W; W = w; H = hh; const wide = w > 900; lens.layout(w, hh, wide ? { t: 14, b: 92, l: 330, r: 176, below: { t: Math.max(card.offsetHeight, 240) + 40, b: 92, l: 16, r: 16 } } : { t: 176, b: foot.offsetHeight + 160, l: 8, r: 8, narrow: true }); if (first) { lens.jump(''); if (path) { let ok = true; try { Look.area(E.machine.root, path); } catch (e) { ok = false; } if (ok) setTimeout(() => lens.fly(path), 350); } } else lens.jump(lens.aim || lens.path || ''); };
+    const lens = new Look.Lens(canvas, E); let W = 0, H = 0, here = null, soon = 6;
+    const room = (w, hh) => w > 900 && hh >= 500 ? { t: 14, b: 92, l: 330, r: 176, below: { t: Math.max(card.offsetHeight, 240) + 40, b: 92, l: 16, r: 16 } } : hh < 500 && w > 560 ? { t: 10, b: foot.offsetHeight + 18, l: card.offsetWidth + 18, r: play.offsetWidth + 18 } : { t: card.offsetHeight + 20, b: foot.offsetHeight + 160, l: 8, r: 8, narrow: true };
+    const layout = () => {
+      const w = wrap.clientWidth, hh = wrap.clientHeight; if (!w) return;
+      if (w === W && hh === H) { lens.pad = room(w, hh); if (soon && !lens.flight && !lens.tour && lens.aim !== undefined) { soon--; lens.jump(lens.aim); } return; }     // the card and the screen find their own size in the first moments
+      const first = !W; W = w; H = hh; soon = 6; lens.layout(w, hh, room(w, hh)); if (first) { lens.jump(''); if (path) { let ok = true; try { Look.area(E.machine.root, path); } catch (e) { ok = false; } if (ok) setTimeout(() => lens.fly(path), 350); } } else lens.jump(lens.aim || lens.path || ''); };
     lens.onHere = (p, inst) => {
       here = { p, inst }; const id = inst.c.id, part = inst.part;
       name.textContent = cap((part && part.label) || inst.c.def.name); about.textContent = Steps.PLACES[p] || Steps.ABOUT[id] || '';
@@ -299,7 +335,7 @@
     const E = loadGame(false), G = GAMES[playing], id = playing, scr = Panels.ScreenView(E, { get max() { return window.innerWidth > 900 ? Math.max(250, Math.min(430, window.innerHeight - 545)) : Math.min(430, window.innerHeight * 0.55); } }), points = h('b', {}), best = h('b', {}), tip = h('p', { class: 'says', 'aria-live': 'polite' });
     lookView.mine = true; E.auto = false;
     const keep = t => { if (t === G.text) delete store.text[id]; else store.text[id] = t; save(); };
-    const ed = Panels.Editor({ label: 'the program of the game', onEdit: (a, t) => { keep(t); if (a.ok) { reload(); changed.textContent = 'Your change is in. The machine has started again.'; } else changed.textContent = 'The machine is still running the last version that made sense.'; } });
+    const ed = Panels.Editor({ label: 'the program of the game', onEdit: (a, t) => { keep(t); if (a.ok) { reload(); changed.textContent = 'Your change is in. The machine has started again.' + (t === G.text ? '' : ' The best score is only kept for the original.'); } else changed.textContent = 'The machine is still running the last version that made sense.'; } });
     const changed = h('p', { class: 'says', role: 'status' }), watch = Panels.Watch(E), speed = speedBar(E);
     const reload = () => { const was = E.speed; E.playing = null; loadGame(false); E.speed = was; watch.set(ed.asm()); };
     const reset = h('button', { type: 'button', text: 'Put the original back', onclick: () => { const old = ed.get(); ed.set(G.text); keep(G.text); reload(); changed.textContent = ''; if (old === G.text) { changed.textContent = 'This is the original.'; return; } changed.append('The original is back. ', h('button', { type: 'button', class: 'quiet', text: 'No, give me mine', onclick: () => { ed.set(old); keep(old); reload(); changed.textContent = 'Yours is back.'; } })); } });
@@ -310,14 +346,15 @@
       h('div', { class: 'cabinet' }, h('div', { class: 'top' }, h('h1', { text: G.name }), choose), h('div', { class: 'scores' }, h('span', {}, G.counts + ' ', points), h('span', {}, 'Best ', best)), h('div', { class: 'screenbox' }, scr.el), h('div', { class: 'pad' }, G.buttons.map(b => gameButton(b[0], b[1], G.buttons.length > 1 ? 'mid' : ''))), tip, h('div', { class: 'controls' }, soundButton(), h('a', { class: 'quiet', href: '#look', text: 'Look inside while it runs' })), speed.el),
       h('div', { class: 'program' },
         h('p', { text: 'You know every part of this. ' + G.about + ' ' + used + ' numbers in memory, obeyed one at a time by ' + nf(E.machine.nands) + ' NANDs. ' + (E.ownPieces ? 'The gates in them are the ones you wired. ' : '') + 'Choose the other game and only the numbers change.' }),
-        h('p', { text: 'Here is the program. Change a line and the game changes at once. The grey column shows each row and the number in it.' }),
+        nextStep() >= 14 ? h('p', { class: 'ending', text: nf(E.machine.nands * 2) + ' switches are working for you now. You began with one.' }) : null,
+        h('p', { text: 'Here is the program. Change a line and the game changes at once. The grey column shows each row and the number in it. One thing in it is new to you, the finger: “point” aims it at a row, and “there” means the row it points at.' }),
         ed.el, ed.problems, h('div', { class: 'controls' }, reset, h('a', { class: 'quiet', href: '#look/cpu', text: 'Watch the processor run it' })), changed,
         h('h2', { text: 'Things to try' }), h('ul', { class: 'try' }, G.tries.map(find)),
         h('h2', { text: 'Numbers the program is keeping' }), watch.el, Panels.Reference())));
     ed.set(gameText()); watch.set(ed.asm()); if (E.speed !== 'full') { E.speed = 'full'; speed.show(); }
     return { plays: true, sounds: true, pressed() { }, frame(t) {
       E.frame(t); scr.frame(); watchBest(); watch.frame(); const s = score(); const a = s === null ? '' : String(s), b = String(store.best[id] || 0); if (points.textContent !== a) points.textContent = a; if (best.textContent !== b) best.textContent = b;
-      const w = E.machine.stopped() ? 'The program has stopped.' : lost() ? G.over : G.tip; if (tip.textContent !== w) tip.textContent = w;
+      const w = E.machine.stopped() ? 'The program has stopped.' : E.speed === 0 && !E.askTick ? 'The clock is stopped, so nothing moves. Choose Full to play.' : lost() ? G.over : G.tip; if (tip.textContent !== w) tip.textContent = w;
       if (E.speed !== 'full') { const q = E.machine.state(); ed.mark(q.turn ? q.place + 255 & 255 : q.place, true); } else ed.mark(-1);
     } };
   }

@@ -88,7 +88,7 @@
     const root = engine.machine.root, all = Look.area(root, 'cpu'), p = new Draw.Painter(c, engine.defs, engine.glow); p.val = engine.machine.circuit.val;
     return { el: cv, frame() {
       const w = cv.parentNode.clientWidth; if (!w) return;
-      const part = w < 620 ? 0.42 : 0.58, hh = Math.round(w * all.h / (all.w * part));
+      const part = w < 620 ? 0.42 : 0.7, hh = Math.round(w * all.h / (all.w * part));
       if (w !== W) { W = w; H = hh; const d = Math.min(2, devicePixelRatio || 1); cv.width = W * d; cv.height = H * d; cv.style.width = '100%'; cv.style.height = H + 'px'; cv.d = d; }
       const m = engine.machine, z = H / all.h, doing = m.number(m.wires.turn), want = part === 1 ? all.x + all.w / 2 : doing ? all.x + all.w * (1 - part / 2) : all.x + all.w * part / 2;
       x = x === null || calm.matches ? want : x + (want - x) * 0.09;
@@ -107,20 +107,20 @@
     const rowsOf = () => { const a = new Array(256).fill(0); for (const k in now) a[k] = now[k]; return a; };
     let now = Object.assign({}, start), running = false, said = '', queue = 0;
     E.auto = false; E.speed = 0;
-    const load = () => { E.load({ rows: rowsOf(), names: {} }); queue = 0; tell('The place is 0. The next tick reads row 0.'); };
+    const load = () => { E.load({ rows: rowsOf(), names: {} }); queue = 0; tell('Place is 0. The next tick reads row 0.'); };
     const say = h('p', { class: 'says', 'aria-live': 'polite' }), tell = t => { if (t !== said) { said = t; say.textContent = t; } };
     const goals = Goals(['Tick through the program once and see 14 arrive in row 22', 'Change one number so that row 22 ends up holding 4']);
     const VERB = { 0: 'stop', 1: 'get', 2: 'put', 3: 'add', 4: 'sub' }, EASY = { 0: 'stop', 1: 'copy row {r} into the hand', 2: 'copy the hand into row {r}', 3: 'add row {r} to the hand', 4: 'take row {r} away from the hand' };
     const list = h('div', { class: 'rows' }), lines = {};
     const words = w => (EASY[w >> 12] || Assembler.explain(w)).replace('{r}', w & 255);
     Object.keys(start).map(Number).forEach(r => {
-      const order = r < 4, l = lamps(16, order ? [11, 7] : null), num = h('span', { class: 'num' }), text = h('span', { class: 'words' }), line = h('div', { class: 'row' }, h('b', { text: 'row ' + r }), l.el, num);
+      const order = r < 4, l = lamps(16, order ? [11, 7] : null), num = h('span', { class: 'num' }), text = h('span', { class: 'words' }), line = h('div', { class: order ? 'row' : 'row value' }, h('b', { text: 'row ' + r }), l.el, num);
       const set = v => { now[r] = v; m.writeRow(r, v); show(); };
       let a, b;
       if (order) {
-        a = stepper('order', () => now[r] >> 12, v => set(v << 12 | now[r] & 4095), 0, 4); b = stepper('row', () => now[r] & 255, v => set(now[r] & ~255 | v), 0, 255);
+        a = stepper('what to do', () => now[r] >> 12, v => set(v << 12 | now[r] & 4095), 0, 4); b = stepper('row', () => now[r] & 255, v => set(now[r] & ~255 | v), 0, 255);
         line.append(text, h('span', { class: 'edit' }, a.el, b.el));
-      } else { a = stepper('', () => now[r], v => set(v), 0, 99); line.append(h('span', { class: 'words', text: r === 22 ? 'the answer goes here' : 'a number' }), h('span', { class: 'edit' }, a.el)); }
+      } else { a = stepper('', () => now[r], v => set(v), 0, 99); line.append(h('span', { class: 'words', text: r === 22 ? 'the answer' : 'a number' }), h('span', { class: 'edit' }, a.el)); }
       const show = () => { const v = now[r]; l.show(v); num.textContent = v; if (order) text.textContent = words(v); a.show(); if (b) b.show(); };
       lines[r] = { line, show, was: now[r] }; list.append(line); show();
     });
@@ -128,12 +128,12 @@
     const tick = h('button', { type: 'button', class: 'press', text: 'Tick', onclick: () => { if (running) go(false); if (!m.stopped() && queue < 2) { queue++; E.step(); } } });
     const run = h('button', { type: 'button', text: 'Run', onclick: () => go(!running) }), go = v => { running = v; run.textContent = v ? 'Pause' : 'Run'; E.speed = v ? 1 : 0; };
     host.append(h('div', { class: 'board proc' }, h('div', { class: 'viewbox' }, view.el), regs.el, say, h('div', { class: 'controls' }, tick, run, h('button', { type: 'button', text: 'Back to the start', onclick: () => { go(false); load(); } }), h('button', { type: 'button', text: 'Put the numbers back', onclick: () => { go(false); now = Object.assign({}, start); Object.values(lines).forEach(l => l.show()); load(); } })), list));
-    ctx.side.append(h('p', { class: 'ask', text: 'Press Tick and watch one half of an instruction happen. Then try the second task.' }), goals.el, h('p', { class: 'key', html: 'The first four digits are the order:<br><b>0</b> stop, <b>1</b> get, <b>2</b> put, <b>3</b> add, <b>4</b> sub (take away)' }));
+    ctx.side.append(h('p', { class: 'ask', text: 'Press Tick and watch one half of an instruction happen. Then try the second task.' }), goals.el, h('p', { class: 'key', html: 'The first four digits say what to do:<br><b>0</b> stop, <b>1</b> get, <b>2</b> put, <b>3</b> add, <b>4</b> sub (take away)' }));
     load();
     E.onTick = () => {
       queue = Math.max(0, queue - 1);
       const s = m.state(), i = s.instruction;
-      if (s.turn) { const r = s.place + 255 & 255; tell('Read: row ' + r + ' went into instruction, and place moved on to ' + s.place + '. The order is: ' + words(i) + '.' + (m.stopped() ? ' So the machine stops here.' : '')); }
+      if (s.turn) { const r = s.place + 255 & 255; tell('Read: row ' + r + ' went into instruction, and place moved on to ' + s.place + '. It says: ' + words(i) + '.' + (m.stopped() ? ' So the machine stops here.' : '')); }
       else { const o = i >> 12; tell('Done: ' + words(i) + '. ' + (o === 2 ? 'Row ' + (i & 255) + ' now holds ' + s.hand + '.' : o === 0 ? '' : 'The hand holds ' + s.hand + '.') + ' Next, read row ' + s.place + '.'); }
       [20, 21, 22].forEach(r => { const v = m.row(r); if (now[r] !== v) { now[r] = v; lines[r].show(); } });
       if (m.stopped()) { go(false); if (m.row(22) === 14) goals.set(0, true); if (m.row(22) === 4 && m.row(20) === 9 && m.row(21) === 5) goals.set(1, true); if (goals.has(1)) ctx.done(); }
@@ -158,7 +158,7 @@
       }).join('\n') + '\n';
       gut.textContent = asm.lines.map((l, i) => at[i] ? String(at[i].row).padStart(3) + String(at[i].word).padStart(6) : '').join('\n') + '\n';
       problems.innerHTML = ''; problems.hidden = !asm.errors.length;
-      asm.errors.slice(0, 3).forEach(e => problems.append(h('button', { type: 'button', onclick: () => goTo(e.line) }, h('b', { text: 'Line ' + (e.line + 1) + '. ' }), e.message)));
+      asm.errors.slice(0, 3).forEach(e => problems.append(h('button', { type: 'button', onclick: () => goTo(e.line) }, h('b', { text: at[e.line] ? 'Row ' + at[e.line].row + '. ' : 'The pink line. ' }), e.message)));
       lineOf = {}; asm.map.forEach(x => { lineOf[x.row] = x.line; });
     };
     const read = () => { asm = Assembler.assemble(area.value); paint(); return asm; };
@@ -198,7 +198,7 @@
     const one = h('button', { type: 'button', text: 'One tick', onclick: () => { go(false); E.step(); } }), back = h('button', { type: 'button', text: 'Back to the start', onclick: () => { go(false); const a = ed.asm(); if (a.ok) load(a); } }), fresh = h('button', { type: 'button', text: 'Undo all my changes', onclick: () => { go(false); ed.set(Programs.TIMES); ctx.keep(null); load(ed.asm()); } });
     host.append(h('div', { class: 'board prog' }, ed.el, ed.problems, h('div', { class: 'controls' }, run, one, back, fresh), note, watch.el, regs.el));
     const hint = h('p', { class: 'hinttext', hidden: true }), hints = ['Each time round, the machine has to take one away from turns. To do that it must get turns, take away 1, and put the result back.', 'Above “sub 1”, write: get turns. Below it, write: put turns.']; let k = 0;
-    ctx.side.append(h('p', { class: 'ask', text: 'This program should work out 6 times 7 by adding 6 again and again. The part that counts the turns has two lines missing.' }), goals.el, h('button', { type: 'button', class: 'quiet', text: 'Hint', onclick: () => { hint.hidden = false; hint.textContent = hints[Math.min(k++, 1)]; } }), hint, Reference());
+    ctx.side.append(h('p', { class: 'ask', text: 'This program should work out 6 times 7 by adding 6 again and again. The part that counts the turns has two lines missing. Click in the program and type them.' }), goals.el, h('button', { type: 'button', class: 'quiet', text: 'Hint', onclick: () => { hint.hidden = false; hint.textContent = hints[Math.min(k++, 1)]; } }), hint, Reference());
     ed.set(ctx.saved() || Programs.TIMES); if (ed.asm().ok) load(ed.asm());
     E.onTick = () => {
       const n = ed.asm().names;
@@ -219,9 +219,9 @@
   /* ---------- the lamps of the screen ---------- */
   function ScreenView(engine, o) {
     o = o || {}; const cv = h('canvas', { class: 'screen', role: 'img', 'aria-label': 'the screen: sixteen rows of sixteen lamps' }), c = cv.getContext('2d'); let S = 0;
-    const size = () => { const s = Math.floor(Math.min(o.max || 420, cv.parentNode.clientWidth)); if (s === S || s < 40) return; S = s; const d = Math.min(2, devicePixelRatio || 1); cv.width = S * d; cv.height = S * d; cv.style.width = S + 'px'; cv.style.height = S + 'px'; c.setTransform(d, 0, 0, d, 0, 0); };
-    const dot = e => { const r = cv.getBoundingClientRect(), p = (r.width) / 16.6; return [Math.max(0, Math.min(15, Math.floor((e.clientX - r.left - p * 0.3) / p))), Math.max(0, Math.min(15, Math.floor((e.clientY - r.top - p * 0.3) / p)))]; };
-    return { el: cv, dot, frame() { size(); if (!S) return; c.clearRect(0, 0, S, S); const p = S / 16.6; Look.screen(c, engine, p * 0.3, p * 0.3, p * 16); } };
+    const size = () => { const s = Math.floor(Math.min(o.max || 420, cv.parentNode.clientWidth)); if (s === S || s < 40) return; S = s; const d = Math.min(2, devicePixelRatio || 1); const q = o.edge || 0; cv.width = S * d; cv.height = (S - q) * d; cv.style.width = S + 'px'; cv.style.height = S - q + 'px'; c.setTransform(d, 0, 0, d, 0, 0); };
+    const dot = e => { const r = cv.getBoundingClientRect(), q = o.edge || 0, p = (r.width - q) / 16.6; return [Math.max(0, Math.min(15, Math.floor((e.clientX - r.left - q - p * 0.3) / p))), Math.max(0, Math.min(15, Math.floor((e.clientY - r.top - p * 0.3) / p)))]; };
+    return { el: cv, dot, frame() { size(); if (!S) return; c.clearRect(0, 0, S, S); const q = o.edge || 0, p = (S - q) / 16.6; if (q) { c.font = '600 12.5px ' + Draw.FONT; c.fillStyle = '#fff'; c.textAlign = 'right'; c.textBaseline = 'middle'; for (let r = 0; r < 16; r++) c.fillText(240 + r, q - 5, p * (r + 0.85)); } Look.screen(c, engine, q + p * 0.3, p * 0.3, p * 16); } };
   }
 
   /* ---------- step 14 ---------- */
@@ -229,13 +229,13 @@
     const E = ctx.engine, m = E.machine; let row = 247, running = false, seen = [], painting = null;
     E.auto = false; E.speed = 'full'; E.load(Assembler.assemble('stop'));
     const goals = Goals(['Draw something', 'Put one number in row 242 so that only its leftmost and rightmost dots are on', 'Change one word in the program, and the dot slides left']);
-    const scr = ScreenView(E, { max: 420 }), readout = h('p', { class: 'says', 'aria-live': 'polite' });
+    const scr = ScreenView(E, { max: 450, edge: 34 }), readout = h('p', { class: 'says', 'aria-live': 'polite' });
     let dots = 0;
     const show = () => { const v = m.row(row); readout.textContent = 'Row ' + row + ' holds ' + v + '.'; rs.show(); if (document.activeElement !== field) field.value = v; if (m.row(242) === 32769) goals.set(1, true); check(); };
-    const flip = e => { const [x, y] = scr.dot(e), r = 240 + y, bit = 1 << 15 - x, v = m.row(r); if (painting === null) painting = v & bit ? 0 : 1; const nv = painting ? v | bit : v & ~bit; if (nv !== v) { m.writeRow(r, nv); dots++; } row = r; show(); if (dots > 5) goals.set(0, true); };
+    const flip = e => { const [x, y] = scr.dot(e), r = 240 + y, bit = 1 << 15 - x, v = m.row(r); if (painting === null) painting = v & bit ? 0 : 1; const nv = painting ? v | bit : v & ~bit; if (nv !== v) { m.writeRow(r, nv); dots++; } row = r; show(); if (dots) goals.set(0, true); };
     scr.el.style.touchAction = 'none';
     scr.el.addEventListener('pointerdown', e => { painting = null; scr.el.setPointerCapture(e.pointerId); flip(e); }); scr.el.addEventListener('pointermove', e => { if (painting !== null && e.buttons) flip(e); }); ['pointerup', 'pointercancel'].forEach(t => scr.el.addEventListener(t, () => { painting = null; }));
-    const field = h('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'number for this row' }), put = () => { const n = parseInt(field.value, 10); if (!(n >= 0 && n <= 65535)) { readout.textContent = 'A row can hold a number from 0 to 65535.'; return; } m.writeRow(row, n); field.blur(); show(); };
+    const field = h('input', { type: 'text', inputmode: 'numeric', 'aria-label': 'number for this row' }), put = () => { const n = parseInt(field.value, 10); if (!(n >= 0 && n <= 65535)) { readout.textContent = 'A row can hold a number from 0 to 65,535.'; return; } m.writeRow(row, n); field.blur(); show(); };
     field.addEventListener('keydown', e => { if (e.key === 'Enter') put(); });
     const rs = stepper('row', () => row, v => { row = v; show(); }, 240, 255);
     const check = () => { if (goals.all()) ctx.done(); };
@@ -243,7 +243,7 @@
     const begin = () => { const a = ed.asm(); if (!a.ok) return; running = true; seen = []; E.load(a); run.textContent = 'Stop'; };
     const run = h('button', { type: 'button', class: 'press', text: 'Run', onclick: () => { if (running) { running = false; run.textContent = 'Run'; E.load(Assembler.assemble('stop')); show(); } else begin(); } });
     host.append(h('div', { class: 'board paint' }, h('div', { class: 'screenbox' }, scr.el), readout, h('div', { class: 'controls' }, rs.el, h('span', { class: 'typed' }, field, h('button', { type: 'button', text: 'Put it in', onclick: put })), h('button', { type: 'button', text: 'Clear', onclick: () => { for (let r = 240; r < 256; r++) m.writeRow(r, 0); show(); } })), ed.el, ed.problems, h('div', { class: 'controls' }, run, h('button', { type: 'button', text: 'Undo all my changes', onclick: () => { ed.set(Programs.SLIDE); ctx.keep(null); if (running) begin(); } }))));
-    ctx.side.append(h('p', { class: 'ask', text: 'Tap or draw on the screen, then work down this list.' }), goals.el, h('p', { text: 'The leftmost dot of a row is worth 32768. Each dot to its right is worth half as much, down to 1.' }), h('p', { text: 'The program under the screen slides a dot along row 250. “Wait” makes the machine rest until the next beat. There are 60 beats a second.' }), Reference());
+    ctx.side.append(h('p', { class: 'ask', text: 'Tap or draw on the screen, then work down this list.' }), goals.el, h('p', { text: 'The leftmost dot of a row is worth 32,768. Each dot to its right is worth half as much, down to 1.' }), h('p', { text: 'The program under the screen slides a dot along row 250. “Wait” makes the machine rest until the next beat. There are 60 beats a second. In its last line the row named dot is drawn as a picture: # is on and . is off.' }), Reference());
     ed.set(ctx.saved() || Programs.SLIDE); show();
     E.onTick = () => { if (!running) return; const v = m.row(250); if (v && v !== seen[seen.length - 1]) { seen.push(v); const n = seen.length; if (n > 4 && [1, 2, 3].every(i => seen[n - i] === seen[n - i - 1] * 2)) { goals.set(2, true); check(); } if (n > 40) seen.shift(); } };
     return { frame() { scr.frame(); if (running) { const s = m.state(); ed.mark(s.turn ? s.place + 255 & 255 : s.place, false); } }, leave() { E.onTick = null; } };

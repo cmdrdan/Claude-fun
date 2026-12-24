@@ -59,7 +59,7 @@
         if (!/^[a-z][a-z0-9_-]*$/.test(name)) fail(i, 'A name starts with a letter and has only letters and digits. “' + m[1] + '” does not.');
         else if (OP[name] || WORDS.has(name)) fail(i, '“' + name + '” already means something to the machine. Pick another name for this row.');
         else if (name in BUILT_IN) fail(i, '“' + name + '” is already the name of row ' + BUILT_IN[name] + '. Pick another name for this row.');
-        else if (nameLine[name] !== undefined) fail(i, 'Two rows are both named “' + name + '”. The first is on line ' + (nameLine[name] + 1) + '.');
+        else if (nameLine[name] !== undefined) fail(i, 'Two rows are both named “' + name + '”. Give one of them another name.');
         else { names[name] = row; nameLine[name] = i; }
       }
       if (!s) return;

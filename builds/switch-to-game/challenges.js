@@ -16,13 +16,15 @@
       id: 'switch', panel: 'switch', kind: 'switches', name: 'electric switch',
       rows: table(['button'], ['lamp'], s => s.button),
       inputs: ['button'], outputs: ['lamp'],
-      extraCheck: (wires, run) => run({ button: 1 }).used ? null : 'The lamp lights, but the electric switch is doing nothing. Send the button’s wire to the switch’s control, and let the switch feed the lamp.',
+      extraCheck: (wires, run) => run({ button: 1 }).used ? null : 'The lamp would light, but the electric switch would be doing nothing. Send the button’s wire to the switch’s control, and let the switch feed the lamp.',
+      explain: got => got[0].lamp && got[1].lamp ? 'The lamp is lit, but the button cannot turn it off. Let the electric switch stand between + and the lamp.' : null,
       hints: ['The lamp should get its electricity from +, by way of the switch. The button should only work the switch.', 'Three wires do it. One goes from the button to the control at the top left of the switch. The other two put the switch between + and the lamp.']
     },
     {
       id: 'nand', panel: 'nand', kind: 'switches', name: 'NAND',
       rows: table(['a', 'b'], ['out'], s => !(s.a && s.b)),
       inputs: ['a', 'b'], outputs: ['out'], swap: [['a', 'b']],
+      explain: got => { const g = got.map(x => x.out).join(''); return g === '1000' ? 'Now either button is enough to turn the lamp off. Put the switches one after the other, so that the path needs both.' : g === '0000' ? 'The lamp’s wire is joined to − all the time, so no button matters.' : g === '1100' || g === '1010' ? 'Only one of the two buttons matters now. The path to − has to go through both switches.' : null; },
       hints: ['The lamp’s wire is held on by the weak link. It goes off only when a strong path joins it to −.', 'Make one path from the lamp’s wire to − that goes through both switches, one after the other. Then the path is complete only when both are closed.']
     },
     {
@@ -77,9 +79,9 @@
     {
       id: 'loop', panel: 'loop', name: 'loop', inputs: ['press'], labels: { press: 'button' }, outputs: ['out'],
       script: [
-        { say: 'before you press, the lamp is off', set: { press: 0 }, want: { out: 0 } },
-        { say: 'press the button: the lamp lights', set: { press: 1 }, want: { out: 1 } },
-        { say: 'let go: the lamp stays on', set: { press: 0 }, want: { out: 1 } }],
+        { say: 'at first the button is off, and so is the lamp', set: { press: 0 }, want: { out: 0 } },
+        { say: 'the button goes on: the lamp lights', set: { press: 1 }, want: { out: 1 } },
+        { say: 'the button goes off: the lamp stays on', set: { press: 0 }, want: { out: 1 } }],
       hints: ['An OR is on if either input is on. What if one of its inputs were its own answer?', 'Run a second wire from the bottom of the OR back up to its free input.']
     },
     {
@@ -115,7 +117,7 @@
       hints: ['Data goes into the first cell. What the first cell remembers goes into the second.', 'The two cells must never listen at the same time. So the clock works the first one’s “write”, and NOT the clock works the second one’s.']
     },
     {
-      id: 'counter', panel: 'counter', name: 'counter', inputs: ['tick'], momentary: ['tick'], labels: { tick: 'tick' }, outputs: ['out'], counts: true,
+      id: 'counter', panel: 'counter', name: 'counter', inputs: ['tick'], momentary: ['tick'], labels: { tick: 'tick' }, outputs: ['out'], counts: true, pace: 24,
       script: [{ say: 'one tick adds one', count: 1 }, { say: 'the next tick adds one more', count: 1 }, { say: 'after 15 it goes back to 0', count: 16 }],
       hints: ['On each tick, the register should take in its own number plus one.', 'The adder adds two numbers. One is the 1. The other should be what the register holds now.', 'The adder’s answer goes into the register. What comes out of the register goes back up to the adder.']
     },
@@ -209,6 +211,7 @@
     let message = null;
     const rows = ch.rows.map(r => { const s = run(r.set), got = {}; ch.outputs.forEach(o => { got[o] = s.state[o]; }); if (s.short) message = 'That joins + straight to −, with nothing in the way. It is called a short circuit, and a real battery would get hot. Take one of those wires out.'; return { ok: !s.short && ch.outputs.every(o => got[o] === r.want[o]), got }; });
     let ok = rows.every(r => r.ok);
+    if (!ok && !message && ch.explain) message = ch.explain(rows.map(r => r.got));
     if (ok && ch.extraCheck) { const m = ch.extraCheck(wires, run); if (m) { ok = false; message = m; } }
     return { ok, rows, message };
   }

@@ -501,9 +501,11 @@ again:   get answer    ; add 6 to the answer
          add six
          put answer
 
-                       ; one turn done, so
+         ; one turn is done. Type a line here:
+         
          sub 1         ; turns goes down by 1
-
+         ; and type another line here:
+         
          jumpzero done ; no turns left?
          jump again
 done:    stop
@@ -512,7 +514,7 @@ six:     6
 turns:   7
 answer:  0
 `;
-  const TIMES_DONE = TIMES.replace('                       ; one turn done, so', '         get turns     ; one turn done, so').replace('turns goes down by 1\n', 'turns goes down by 1\n         put turns\n');
+  const TIMES_DONE = TIMES.replace('here:\n         \n         sub', 'here:\n         get turns\n         sub').replace('here:\n         \n         jumpzero', 'here:\n         put turns\n         jumpzero');
 
   // Step 14
   const SLIDE = `; one dot on row 250, sliding to the right

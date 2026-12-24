@@ -187,7 +187,7 @@ check('numbers to words and back again', () => {
 check('mistakes get a kind and useful answer', () => {
   const says = (text, line, part) => { const a = Assembler.assemble(text); must(!a.ok, 'accepted: ' + text); same(a.errors[0].line, line, 'line for ' + text); must(a.errors[0].message.includes(part), '“' + text + '” said: ' + a.errors[0].message); };
   says('get 1\njmp a\na: 1', 1, '“jump”'); says('get totl\ntotal: 5', 0, '“total”'); says('add 300', 0, '255'); says('add -4', 0, 'sub 4'); says('x: 70000', 0, '65535'); says('x: ..##..', 0, '16 marks');
-  says('a: 1\na: 2', 1, 'line 1'); says('put 5', 0, 'needs a name'); says('jump', 0, 'where to go'); says('wait 5', 0, 'nothing after'); says('get: 5', 0, 'another name'); says(Array(240).fill('wait').join('\n'), 238, 'too long'); says('get 1 2', 0, 'One thing');
+  says('a: 1\na: 2', 1, 'both named'); says('put 5', 0, 'needs a name'); says('jump', 0, 'where to go'); says('wait 5', 0, 'nothing after'); says('get: 5', 0, 'another name'); says(Array(240).fill('wait').join('\n'), 238, 'too long'); says('get 1 2', 0, 'One thing');
 });
 
 /* ---------- the programs ---------- */
@@ -285,6 +285,18 @@ check('a wiring that never settles, and a short circuit, are explained', () => {
   must(/tail/.test(Challenges.check('not', [['a', 'n.a'], ['n.out', 'n.b'], ['n.out', 'out']], D).message || ''), 'a loop goes unexplained');
   must(/short circuit/.test(Challenges.check('nand', [['a', 'minus.end']], D).message || ''), 'a short circuit goes unexplained');
   must(!Challenges.check('switch', [['button', 'lamp']], D).ok, 'feeding the lamp straight from the button is accepted');
+  const told = (id, wires, part) => { const m = Challenges.check(id, wires, D).message || ''; must(m.includes(part), id + ' ' + JSON.stringify(wires) + ' said: ' + m); };
+  told('switch', [['button', 'lamp']], 'would light'); told('switch', [['plus.end', 'lamp']], 'cannot turn it off'); told('switch', [['plus.end', 'lamp'], ['button', 's.control']], 'cannot turn it off');
+  const a = [['a', 's1.control'], ['b', 's2.control']], down = n => [['minus.end', n + '.one'], [n + '.two', 'weak.end']];
+  told('nand', a.concat(down('s1'), down('s2')), 'either button'); told('nand', a.concat(down('s1')), 'Only one of the two'); told('nand', [['minus.end', 'weak.end']], 'no button matters');
+});
+
+check('a press that waits for the last one to settle never upsets the counter', () => {
+  const D = Blocks.makeDefs(), ch = Challenges.BY_ID.counter, all = Challenges.panelWith(D, ch, Challenges.solution('counter', D)), b = Blocks.build(all, ch.panel, { keepAll: true }), c = new Sim.Circuit(b.inA, b.inB);
+  c.powerOn(b.order); const read = () => b.outputs.out.reduce((n, w, i) => n + (c.val[w] << i), 0); let most = 0;
+  const send = v => { b.inputs.tick.forEach(w => c.set(w, v)); let k = 0; while (c.pending) { c.wave(); must(++k < 200, 'it never settles'); } most = Math.max(most, k); };
+  let n = read(); for (let i = 0; i < 200; i++) { send(1); send(0); n = n + 1 & 15; same(read(), n, 'press ' + i); }
+  return '200 quick presses, at most ' + most + ' waves each';
 });
 
 /* ---------- the page ---------- */

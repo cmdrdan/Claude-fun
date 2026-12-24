@@ -139,7 +139,7 @@
   L.fly = function (path, ms) {
     this.aim = path;
     const to = this.camFor(path), from = this.cam || this.camFor('');
-    if (calm.matches) { this.cam = to; this.flight = null; return; }
+    if (calm.matches) { this.cam = to; this.flight = null; this.rest = 1800; return; }
     const legs = [], span = c => ({ x0: c.x - this.W / 2 / c.z, x1: c.x + this.W / 2 / c.z, y0: c.y - this.H / 2 / c.z, y1: c.y + this.H / 2 / c.z });
     const a = span(from), b = span(to), inside = (p, q) => p.x0 >= q.x0 - 1e-6 && p.x1 <= q.x1 + 1e-6 && p.y0 >= q.y0 - 1e-6 && p.y1 <= q.y1 + 1e-6;
     if (inside(b, a) || inside(a, b)) legs.push([from, to]);
