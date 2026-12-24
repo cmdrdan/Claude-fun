@@ -57,6 +57,7 @@ See the table in `README.md`. Artifact slugs are below.
 | one-snip | 0f14a77a-094d-47c6-b083-cec6de43d17b |
 | fugue | d8899b67-c04f-4725-a022-b6a73d1488cd |
 | moths | 4c657454-fb35-44a8-8964-7636681ef834 |
+| street | 04cb1fc4-97b9-46d0-8499-85343c8348ba |
 
 ## Ideas not started
 
@@ -82,3 +83,4 @@ See the table in `README.md`. Artifact slugs are below.
 - Dec 24: You are the bird finished. 28 inherited numbers per moth, six barks painted from scratch, a simulated bird that hunts a hundred days. The test shows hunted moths hide (stand out 74, then 20 on birch) and moths left to luck do not (66). Phone, keys, reload, resize, smoke and photo all tried. Unproven: a real phone, the sound by ear.
 - Dec 24: first-plough reviewed by a sub agent and mended (13 points): a tap near a far corner no longer drives twice, the goal is told in the first sentence, a Numbers button shows the fuel of every street, a night left half done is still there after a reload, Undo brings back a drive cleared by Start again, and at the end you see what the village looks like from high up.
 - Dec 24: switch-to-game reviewed by a sub agent and mended (about 40 points): quick presses can no longer upset the counter, Look inside works on a phone held sideways, terminals carry their names, wrong wirings that light the lamp are explained, a wheel shows why taking away works, and a blinker can drive the counter.
+- Dec 24: Across the street built (cut paper rooms, 25 kinds of clue, 43,427 checks that read every clue again from the raw evening and count the answers). The check found clues that were true by only five minutes for somebody else; the maker now uses the widest fair reading.

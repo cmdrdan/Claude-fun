@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Across the street</title>
+<meta name="claude:search" content="A cut-paper puzzle game. The post left the neighbours' parcels at your house, with names but no flat numbers. Watch the lit windows across the street from six to midnight, work out who lives where, and carry the parcels over. A week of evenings, a new one every day, and as many more as you like, each solvable by reasoning alone.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Allerta&family=Allerta+Stencil&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-show="intro">
+<header id="head">
+  <h1>Across the street</h1><p id="title">Monday</p>
+  <div class="tools"><button type="button" id="hint">Hint</button><button type="button" id="sound" aria-pressed="false">Sound off</button><button type="button" id="menu" aria-expanded="false">The week</button></div>
+</header>
+<main id="stage" aria-label="The house across the street">
+  <canvas id="street" aria-hidden="true"></canvas>
+  <div id="flats"></div>
+  <output id="time" for="slide" aria-live="off">6:40</output>
+  <section id="close" hidden aria-label="Up close">
+    <div class="words"><h2 id="where"></h2><p id="doing"></p><div class="line" aria-hidden="true"><canvas id="strip" width="72" height="1"></canvas><i id="now"></i></div><p id="log"></p></div>
+    <div class="row"><button type="button" id="leave" class="main">Step back</button><button type="button" id="back" class="plain" hidden></button></div>
+  </section>
+</main>
+<section id="clock" aria-label="The clock">
+  <button type="button" id="play" aria-label="Let the evening run"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="p" d="M8 5l11 7-11 7z"/><path class="s" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+  <button type="button" id="less" aria-label="Five minutes back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.500h14v3H5z"/></svg></button>
+  <div class="slide"><input type="range" id="slide" min="0" max="355" step="5" value="40" aria-label="Time of the evening"><div class="hours" aria-hidden="true"><span>6</span><span>7</span><span>8</span><span>9</span><span>10</span><span>11</span><span>12</span></div></div>
+  <button type="button" id="moreT" aria-label="Five minutes on"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 10.500h5.500V5h3v5.500H19v3h-5.500V19h-3v-5.500H5z"/></svg></button>
+</section>
+<aside id="panel" aria-label="Your kitchen table">
+  <section id="intro" class="sheet" hidden></section>
+  <section id="table" hidden><div class="bar"><p id="say" role="status"></p><button type="button" id="go" class="main">Take them across</button></div><ul id="parcels"></ul></section>
+  <section id="result" class="sheet" hidden></section>
+  <section id="week" class="sheet" hidden></section>
+</aside>
+<script src="words.js"></script>
+<script src="evening.js"></script>
+<script src="rooms.js"></script>
+<script src="house.js"></script>
+<script src="gifts.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
