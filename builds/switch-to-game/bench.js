@@ -77,12 +77,19 @@
     this.terms.forEach(t => {
       const b = el('button', 'term'); b.type = 'button'; t.el = b;
       b.setAttribute('aria-label', this.nameOf(t.ref));
-      b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); b.focus({ preventScroll: true }); this.grab(this.nearest(e, 60) || t, e); });
+      b.addEventListener('pointerdown', e => { if (e.button) return; e.preventDefault(); this.byHand = true; b.focus({ preventScroll: true }); this.byHand = false; this.grab(this.nearest(e, 60) || t, e); });
       b.addEventListener('keydown', e => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); this.tap(t); }
         if (e.key === 'Escape') { this.pick = null; this.say(''); }
+        const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+        if (way) {      // to the nearest terminal that way
+          e.preventDefault(); const mid = x => { const r = x.el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }, here = mid(t); let best = null, far = Infinity;
+          this.terms.forEach(x => { if (x === t) return; const m = mid(x), dx = m[0] - here[0], dy = m[1] - here[1], along = dx * way[0] + dy * way[1], off = Math.abs(dx * way[1]) + Math.abs(dy * way[0]); if (along < 4 || off > along * 3) return; const d = along + off * 1.5; if (d < far) { far = d; best = x; } });
+          if (best) best.el.focus();
+        }
         if (e.key === 'Delete' || e.key === 'Backspace') { const left = this.wires.filter(w => w[0] !== t.ref && w[1] !== t.ref); if (left.length < this.wires.length) this.change(left); }
       });
+      b.addEventListener('focus', () => { if (this.told || this.byHand || this.pick || !b.matches(':focus-visible')) return; this.told = true; this.say('Arrow keys go from terminal to terminal. Enter picks up a wire, and Enter again puts it down.'); });
       this.over.append(b);
     });
     this.keys = {};
@@ -223,7 +230,8 @@
   B.follow = function (e) {
     const d = this.drag; if (!d) return;
     d.at = this.at(e);
-    if (!d.moved && Math.hypot(d.at[0] - d.start[0], d.at[1] - d.start[1]) > 9) {
+    const gone = Math.hypot(d.at[0] - d.start[0], d.at[1] - d.start[1]);
+    if (!d.moved && (gone > 9 || (gone > 4 && this.nearest(d.at, 40) !== this.nearest(d.start, 40)))) {      // two terminals can be very close on a phone
       d.moved = true; this.pick = null;
       if (d.maybe) {        // pull the end of a wire out of an input and carry it off
         const w = d.maybe; d.from = this.byRef[w[0] === d.tapped.ref ? w[1] : w[0]]; d.pulled = w; d.wires = this.wires.filter(x => x !== w); this.apply(d.wires);

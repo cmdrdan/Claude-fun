@@ -91,7 +91,7 @@
         { task: 'double', ask: 'Join two cells so that they are never both open at once.' },
         { p: 'This is a double cell. A row of them, sharing one clock, is a register. A register holds one number, and the number can change only on a tick.' },
         { task: 'counter', ask: 'Build a counter from a register and an adder. The thick wires here are four wires side by side.' },
-        { after: 'You have just made something that moves on by itself, one tick at a time. The rest of the machine is built round this same loop.' }]
+        { after: 'You have just made something that moves one step on at every tick and never loses its place. The rest of the machine is built round this same loop.' }]
     },
     {
       title: 'Many rows, and picking one',

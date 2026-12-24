@@ -130,7 +130,7 @@
     const r = area(this.root, path); let best = null;
     // there may be two clear areas: beside the card, or below it for long flat pieces
     [this.pad].concat(this.pad.below || []).forEach(p => {
-      const w = this.W - p.l - p.r, h = this.H - p.t - p.b, z = Math.min(w / r.w, h / r.h) * (path === '' ? 1 : 0.94);
+      const w = this.W - p.l - p.r, h = this.H - p.t - p.b, long = p.narrow && r.w / r.h > 3.2 ? Math.min(2.1, 1.2 * h / w * r.w / r.h) : 1, z = Math.min(w / r.w * long, h / r.h) * (path === '' ? 1 : 0.94);     // on a phone, show the middle of a long flat piece
       if (h > 60 && (!best || z > best.z * 1.02)) best = { x: r.x + r.w / 2 - ((p.l - p.r) / 2) / z, y: r.y + r.h / 2 - ((p.t - p.b) / 2) / z, z };
     });
     return best;

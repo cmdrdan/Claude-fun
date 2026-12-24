@@ -169,7 +169,11 @@ p.key { position: static; width: auto; height: auto; margin: 14px 0 0; }
 }
 @media (max-width: 900px) {
   .gamegrid { grid-template-columns: 1fr; gap: 18px; } .part .stage, .cabinet { position: static; }
-  .part { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin-bottom: 44px; } .part > .side { display: contents; } .part > .side > * { order: 3; } .part > .side > p { order: 1; } .part > .side > p.key, .part > .side > p.hinttext { order: 3; } .part > .stage { order: 2; } .ask { margin: 10px 0 16px; } .table { margin-top: 12px; }
+  .part { display: flex; flex-direction: column; align-items: stretch; gap: 0; margin-bottom: 44px; } .part > .side { display: contents; } .part > .side > * { order: 3; } .part > .side > p { order: 1; } .part > .side > p.key, .part > .side > p.hinttext { order: 3; } .part > .stage { order: 2; } .part > .side > button { align-self: flex-start; } .ask { margin: 10px 0 16px; } .table { margin-top: 12px; }
+}
+@media (max-width: 900px) {
+  .card { left: 8px; right: 8px; top: 8px; width: auto; padding: 9px 12px; } .card h1 { font-size: 19px; margin-bottom: 2px; } .card p { margin: 0 0 3px; font-size: 15px; } .card .size { display: none; } .card .controls { margin-top: 6px; }
+  .play { top: auto; bottom: 88px; right: 8px; left: 8px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; } .play > * { pointer-events: auto; } .foot { left: 8px; right: 8px; bottom: 8px; } .foot .speed { padding: 6px 8px; gap: 6px; } .foot .speed span { display: none; } .speed button { padding: 0 9px; }
 }
 @media (max-width: 620px) {
   body { font-size: 16.5px; } #top { padding: 0 10px 4px; gap: 0; } .brand { font-size: 14px; padding: 10px 2px; } #places a { padding: 0 9px; }
@@ -178,8 +182,7 @@ p.key { position: static; width: auto; height: auto; margin: 14px 0 0; }
   th { font-size: 13.5px; padding: 3px 5px 5px; } td { padding: 3px 5px; height: 32px; } td i { width: 23px; height: 23px; margin: 0 1px; font-size: 14px; } td.yours { min-width: 70px; } tr.ok td.yours::after { margin-left: 6px; width: 7px; height: 13px; }
   .gamegrid { padding: 12px 12px 40px; } .cabinet { padding: 13px 12px 16px; } .huge { font-size: 58px; }
   .row { grid-template-columns: 54px auto 1fr; padding: 8px 10px; } .row .words { grid-column: 2 / 4; } .row .edit { grid-column: 1 / 4; grid-row: 3; justify-content: space-between; gap: 4px; } .row .stepper b { margin-right: 3px; }
-  .registers { padding: 12px 14px 0; gap: 2px; } .registers .reg { grid-template-columns: 78px auto 1fr; width: 100%; align-items: center; gap: 0 6px; } .reg .lamps { grid-column: 2; gap: 1.5px; } .registers .reg .lamps i { width: 9px; height: 9px; } .registers .reg .lamps i.gap { margin-left: 4px; } .registers .reg b { font-size: 17px; min-width: 0; } .row .lamps { gap: 2px; } .row .lamps i { width: 10px; height: 10px; }
-  .card { left: 8px; right: 8px; top: 8px; width: auto; padding: 9px 12px; } .card h1 { font-size: 19px; margin-bottom: 2px; } .card p { margin: 0 0 3px; font-size: 15px; } .card .size { display: none; } .card .controls { margin-top: 6px; }
-  .play { top: auto; bottom: 88px; right: 8px; left: 8px; display: flex; justify-content: space-between; align-items: flex-end; pointer-events: none; } .play > * { pointer-events: auto; } .foot { left: 8px; right: 8px; bottom: 8px; } .foot .speed { padding: 6px 8px; gap: 6px; } .foot .speed span { display: none; } .speed button { padding: 0 9px; }
+  .registers { padding: 12px 14px 10px; gap: 2px; } .registers .reg { grid-template-columns: 78px auto 1fr; width: 100%; align-items: center; gap: 0 6px; } .reg .lamps { grid-column: 2; gap: 1.5px; } .registers .reg .lamps i { width: 9px; height: 9px; } .registers .reg .lamps i.gap { margin-left: 4px; } .registers .reg b { font-size: 17px; min-width: 0; } .row .lamps { gap: 2px; } .row .lamps i { width: 10px; height: 10px; }
   .editor pre, .editor textarea { font-size: 13.5px; }
 }
+@media (max-width: 380px) { table.tight th, table.tight td { padding-left: 3px; padding-right: 3px; } table.tight td i { width: 21px; height: 21px; } .brand { font-size: 12.5px; } #top { padding: 0 7px 4px; } #places a { padding: 0 7px; } }

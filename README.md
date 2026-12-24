@@ -10,6 +10,8 @@ To open one, go into its folder and double-click `index.html`. Nothing needs ins
 | [How to read a cryptic](builds/cryptic) | Learn to solve cryptic crossword clues from nothing. You cut each clue in two, watch the letters move, then solve four crosswords and write a clue of your own. |
 | [Three shadows](builds/three-shadows) | Pick any three letters and carve one wooden block that throws all three as shadows. Then forty puzzles with small cubes. |
 | [Bell tower](builds/bell-tower) | English church bells ring numbers, not tunes. Listen, take a rope and ring in time, find all 24 orders of four bells, and find the eleven patterns that ringers have named. |
+| [First plough out](builds/first-plough) | Drive the snowplough through a sleeping village and clear every street on the least fuel. Thirty-six villages, a new one each day, and a board to draw your own. |
+| [From switch to game](builds/switch-to-game) | Start with one electric switch, wire up gates, memory and a processor, and end by playing a game on the computer you built: 41,408 gates, every one simulated. |
 
 More are on the way. The working notes are in [WORKSHOP.md](WORKSHOP.md).
 

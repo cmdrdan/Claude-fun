@@ -70,6 +70,7 @@ h2{font:600 clamp(24px,3vw,32px)/1.15 var(--slab);margin:clamp(40px,6vw,64px) 0 
 .no{animation:no .32s}
 @keyframes no{25%{transform:translateX(-7px)}60%{transform:translateX(6px)}}
 .run-s,.run-p{padding:.02em .16em .08em;margin:0 -.16em;-webkit-box-decoration-break:clone;box-decoration-break:clone}
+.run-p+.run-p{margin-left:0;border-left:3px solid var(--paper)}.isdef .run-p+.run-p{border-color:var(--def)}
 .run-s{background:var(--sig)}.run-p{background:var(--part)}
 .len{white-space:nowrap;color:var(--soft)}.isdef .len{color:var(--ink)}
 .tie{white-space:nowrap}
@@ -92,14 +93,14 @@ h2{font:600 clamp(24px,3vw,32px)/1.15 var(--slab);margin:clamp(40px,6vw,64px) 0 
 .said{min-height:1.55em;margin-top:14px;max-width:62ch}
 .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
 .btn{min-height:46px;padding:9px 18px 11px;border:0;background:var(--paper);color:var(--ink);font-weight:600;box-shadow:0 3px 0 rgba(0,0,0,.28);text-align:left}
-.btn:hover{background:#fff;transform:translateY(-1px);box-shadow:0 4px 0 rgba(0,0,0,.28)}
+.btn:hover{background:#fff}
 .btn:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(0,0,0,.28)}
 .btn.quiet{background:none;color:#f4f8ea;box-shadow:inset 0 0 0 2px rgba(222,238,170,.55)}
 .btn.quiet:hover{background:var(--mat2)}
 
 /* squares to write in */
-.slots{display:flex;flex-wrap:wrap;gap:0;margin-top:22px;width:max-content;max-width:100%;background:var(--ink);padding:2px;box-shadow:0 3px 0 rgba(0,0,0,.24)}
-.slots button{width:min(48px,calc((100vw - 36px)/var(--n)));aspect-ratio:1;border:0;margin:1px;background:var(--paper);color:var(--ink);font:700 clamp(18px,6vw,29px)/1 var(--slab);padding:0}
+.slots{display:flex;gap:0;margin-top:22px;width:max-content;max-width:100%;background:var(--ink);padding:2px;box-shadow:0 3px 0 rgba(0,0,0,.24)}
+.slots button{width:min(48px,calc((100vw - 38px)/var(--n) - 2px));aspect-ratio:1;border:0;margin:1px;background:var(--paper);color:var(--ink);font:700 clamp(18px,6vw,29px)/1 var(--slab);padding:0}
 .slots .on{background:var(--cell)}.slots.won button{background:var(--def)}
 .slots button:focus-visible{outline-offset:-4px;outline-color:var(--ink)}
 
@@ -122,7 +123,8 @@ h2{font:600 clamp(24px,3vw,32px)/1.15 var(--slab);margin:clamp(40px,6vw,64px) 0 
 .sq.word{background:var(--here)}.sq.on{background:var(--cell)}
 .sq.bad{color:#b3260e;text-decoration:line-through 3px}
 .sq:focus-visible{outline:3px solid var(--ink);outline-offset:-4px;z-index:1}
-.sheet.won .sq{background:var(--def)}
+.sheet.won .sq{background:var(--def)}.sheet.won .sq.word{background:#fff3bd}
+.typing{margin-top:12px;font-size:16px;color:#c9dbc9}.touch .typing,.done .typing{display:none}
 .side .strip{font-size:clamp(21px,2.1vw,27px)}
 .side .clue{margin-top:0}
 .which{font:600 20px/1.3 var(--slab);margin-bottom:10px;display:flex;align-items:center;gap:6px}
