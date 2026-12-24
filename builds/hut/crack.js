@@ -36,6 +36,8 @@ const turned=(a,n)=>{if(!n){n=strips(a);let best=null;for(let d=1;d<=n;d++)if(n%
 /* shuffled columns: which full grids are possible, and the best order of the columns in one of them */
 const widths=(len,most=14)=>{const o=[];for(let n=2;n<=Math.min(most,len/2);n++)if(len%n===0)o.push(n);return o};
 const pairs=(()=>{let t=null;return()=>{if(t)return t;t=new Float64Array(676);for(let i=0;i<676;i++){let s=0;for(let k=0;k<26;k++)s+=10**T[i*26+k];t[i]=Math.log10(s)}return t}})();
+/* how well column y of the letters a, in columns of h, goes to the right of column x: the rows that get a stitch, more of them for a better pair */
+const stitches=(a,h,x,y)=>{const P=pairs(),v=Array.from({length:h},(_,r)=>P[a[x*h+r]*26+a[y*h+r]]),k=Math.round(Math.max(0,Math.min(1,(v.reduce((s,q)=>s+q)/h+3)/.75))*h);return v.map((q,r)=>[q,r]).sort((p,q)=>q[0]-p[0]).slice(0,k).map(q=>q[1])};
 const ordered=(a,n)=>{const h=a.length/n,P=pairs(),J=Array.from({length:n},(_,x)=>Array.from({length:n},(_,y)=>{let s=0;for(let r=0;r<h;r++)s+=P[a[x*h+r]*26+a[y*h+r]];return s/h}));
   let beam=Array.from({length:n},(_,i)=>({at:[i],s:0}));for(let d=1;d<n;d++){const next=[];for(const b of beam)for(let y=0;y<n;y++)if(!b.at.includes(y))next.push({at:b.at.concat(y),s:b.s+J[b.at[d-1]][y]});next.sort((x,y)=>y.s-x.s);beam=next.slice(0,600)}
   let best=null;for(const b of beam.slice(0,300)){const plain=C.grid(a,b.at),s=E.score(plain);if(!best||s>best.s)best={at:b.at,plain,s}}
@@ -70,6 +72,6 @@ const solve=(m,sure)=>{const a=m.sent,ok=(kind,r)=>r&&(!sure||sure(r.plain))?Obj
     for(const [x,y] of pairs2){swap(x,y);if(hit=test())return hit;swap(x,y)}
     for(let i=0;i<pairs2.length;i++)for(let j=0;j<pairs2.length;j++){if(i===j)continue;swap(...pairs2[i]);swap(...pairs2[j]);if(hit=test())return hit;swap(...pairs2[j]);swap(...pairs2[i])}}
   return null};
-const api={miss,fit,slid,mixed,strips,turned,widths,ordered,gridded,paired,stops,wheeled,ORDERS,solve,pairs};
+const api={miss,fit,slid,mixed,strips,turned,widths,ordered,gridded,paired,stops,wheeled,ORDERS,solve,pairs,stitches};
 if(node)module.exports=api;root.Crack=api;
 })(typeof self!=='undefined'?self:globalThis);

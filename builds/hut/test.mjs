@@ -48,6 +48,8 @@ const truth={
   divides:c=>c.gap%c.n===0,strips:(c,p)=>p.key.key.length===c.n,
   key:(c,p)=>p.key.key[c.c%p.key.key.length]===c.l,keyMaps:(c,p)=>C.mod(c.l-p.key.key[c.c%p.key.key.length],26)===c.x,
   keyFace:(c,p,s)=>c.w===s.key.map(k=>k==null?'?':A(k)).join('')&&[...c.w].every((l,i)=>l==='?'||l===p.key.word[i]),
+  lies:(c,p,s)=>s.key[c.c]==null&&p.key.key[c.c%p.key.key.length]===0,
+  largest:(c,p)=>{const g=C.repeats(p.sent).slice(0,5).map(r=>r.gap),f=[2,3,4,5,6,7,8,9,10].filter(k=>g.every(x=>x%k===0));return f.length>1&&Math.max(...f)===c.k&&c.k%p.key.key.length===0},
   offKey:(c,p,s)=>s.key[c.c]!=null&&s.key[c.c]!==p.key.key[c.c%p.key.key.length],unset:(c,p,s)=>s.key[c.c]==null,
   tallestIn:(c,p)=>{const t=C.tally(p.sent.filter((_,i)=>i%c.n===c.c));return t.every((n,i)=>i===c.l||n<t[c.l])},countIn:(c,p)=>C.tally(p.sent.filter((_,i)=>i%c.n===c.c))[c.l]===c.k,
   length:(c,p)=>p.sent.length===c.n,widths:(c,p)=>c.list.includes(p.key.order.length)&&c.list.every(n=>p.sent.length%n===0)&&[4,5,6,7,8,9,10].every(n=>c.list.includes(n)===(p.sent.length%n===0)),cols:(c,p)=>p.key.order.length===c.n,
@@ -59,7 +61,9 @@ const truth={
   wheelAt:(c,p)=>same(C.wheels(p.sent,{order:p.key.set.order,at:c.at}),p.plain),wheelIn:(c,p)=>p.key.set.order[c.slot]===c.w,order:(c,p)=>same(c.order,p.key.set.order),orderWrong:(c,p,s)=>!same(s.order,p.key.set.order),orderRight:(c,p,s)=>same(s.order,p.key.set.order)};
 const seen={};
 const tested=(p,s,where)=>{const h=H.hint(p,s);is(h.lines.length>=1&&h.lines.length<=3,`${where}: one to three lines`);
-  for(const l of h.lines){for(const c of l.claims){seen[c.is]=1;is(truth[c.is]&&truth[c.is](c,p,s),`${where}: “${l.say}” (${c.is})`)}is(!/undefined|NaN|null|\bno times\b/.test(l.say),`${where}: ${l.say}`);is(l.look.every(i=>i>=0&&i<p.sent.length),`${where}: points at the message`)}return h};
+  for(const l of h.lines){for(const c of l.claims){seen[c.is]=1;is(truth[c.is]&&truth[c.is](c,p,s),`${where}: “${l.say}” (${c.is})`)}is(!/undefined|NaN|null|\bno times\b/.test(l.say),`${where}: ${l.say}`);is(l.look.every(i=>i>=0&&i<p.sent.length),`${where}: points at the message`);
+    /* a strip that lies at A until it is set cannot be slid there: the hint has to name the button instead */
+    const c=l.claims.find(c=>c.is==='key'&&s.key[c.c]==null&&c.l===0);if(c)is(!l.say.startsWith('Slide')&&l.say.includes(`Strip ${c.c+1} `)&&l.say.includes('“Set it at A”'),`${where}: nobody is told to slide a strip to where it lies: “${l.say}”`)}return h};
 /* does what the last line says, by its claim */
 const obey=(p,s,h)=>{const l=h.lines[h.lines.length-1],c=l.claims.find(c=>['slide','maps','wrong','has','strips','key','cols','after','spanWrong','hasIn','letterIn','order','wheelAt'].includes(c.is));if(!c)return false;s.tool=h.tool;
   if(c.is==='slide')s.k=c.k;if(c.is==='maps')M.write(s,c.c,c.x);if(c.is==='wrong')M.write(s,c.c,null);
@@ -99,7 +103,9 @@ lap('story hints');
   /* columns */
   for(const id of ['m7','m8']){const p=by(id),n=p.key.order.length,k=K.fit(p.sent).k;is(k===(p.key.k||0),`${id}: the bars show the slide`);const a=C.slide(p.sent,-k),r=K.gridded(a,14);is(same(r.plain,p.plain)&&r.n===n,`${id}: broken by dragging columns`);
     /* one order against all the others with this number of columns: swap, move and turn over */
-    let close=-9;for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!==j){const v=E.score(C.grid(a,M.shift(r.at,i,j)));if(v>close)close=v}is(r.s-close>.05,`${id}: moving any one column makes it worse`)}
+    let close=-9;for(let i=0;i<n;i++)for(let j=0;j<n;j++)if(i!==j){const v=E.score(C.grid(a,M.shift(r.at,i,j)));if(v>close)close=v}is(r.s-close>.05,`${id}: moving any one column makes it worse`);
+    /* the stitches: next to its right neighbour a column has as many as next to any other, or more */
+    const h=a.length/n,sew=(x,y)=>K.stitches(a,h,x,y).length;for(let j=0;j<n-1;j++){const x=r.at[j],y=r.at[j+1];is(Array.from({length:n},(_,z)=>z).every(z=>z===x||z===y||sew(x,z)<=sew(x,y)),`${id}: column ${x+1} has the most stitches beside column ${y+1}`)}}
   is(K.widths(by('m7').sent.length).join()==='2,7,14','m7: only 2, 7 or 14 columns make a full grid');
   /* the sheet used twice */
   {const p=by('m9'),n=p.sent.length;is(p.sent2.length===n&&same(p.sent.slice(-6),p.sent2.slice(-6)),'m9: both end in the same six letters');is(C.lumps(p.sent)<1.35&&C.lumps(p.sent2)<1.35,'m9: each alone is flat');
@@ -112,7 +118,7 @@ lap('story hints');
     let at=15,most=0,steps=0;while(at<n-6){const o=[0,1].map(r=>{const w=W[r].filter(w=>w.i<=at).pop();return{r,w,have:at-w.i}}).filter(x=>x.have<x.w.n).sort((a,b)=>b.have-a.have)[0],q=[0,1].find(r=>r!==o.r),qw=W[q].filter(w=>w.i<=at).pop(),begun=T[o.r].slice(o.w.i,at),beside=T[q].slice(qw.i,at);is(o.have>0,`m9: a word is begun at letter ${at+1}`);
       let k=0,right=false;for(const w of V.keys())if(w.length>begun.length&&w.startsWith(begun)&&at+w.length-begun.length<=n){const run=[...w.slice(begun.length)].map((c,j)=>A(o.r?M.partner(p,at+j,C.num(c),1):M.partner(p,at+j,C.num(c),0))).join('');if(can(beside,run)){k++;if(w===T[o.r].slice(o.w.i,o.w.i+o.w.n))right=true}}
       is(right,`m9: the right word fits at letter ${at+1}`);most=Math.max(most,k);steps++;at=o.w.i+o.w.n}
-    is(most<=80,`m9: never more than 80 of ${V.size} words can finish a begun word (most was ${most})`);console.log(`The old sheet: ${steps} words to guess, never more than ${most} of ${V.size} known words fit`)}
+    is(n<=80&&steps<=25,`m9: not too long (${n} letters each, ${steps} words to guess)`);is(most<=80,`m9: never more than 80 of ${V.size} words can finish a begun word (most was ${most})`);console.log(`The old sheet: ${steps} words to guess, never more than ${most} of ${V.size} known words fit`)}
   /* wheels */
   {const p=by('m10'),v=Array.from({length:26},(_,k)=>C.text(C.wheels(p.sent,{order:[0],at:[k]}).slice(-6)));is(v.filter(x=>x==='PEPPER').length===1&&v[p.key.set.at[0]]==='PEPPER','m10: one place on the wheel ends in PEPPER')}
   for(const id of ['m11','m12']){const p=by(id);let all=[];for(const o of K.ORDERS){const f=K.stops(p.sent,p.word,o);all=all.concat(f)}const right=all.filter(f=>same(C.wheels(p.sent,{order:f.order,at:f.at}),p.plain));is(right.length===1&&all.length===1,`${id}: ${p.word} stops the machine once in all six orders (${all.length})`);

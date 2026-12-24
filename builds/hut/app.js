@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 const C=Codes,M=Moves,H=Hints,el=Desk.el,$=id=>document.getElementById(id),KEY='hut.v1',ALL=Story.MESSAGES,main=$('page');
-let S={page:'story',at:'m1',read:{},work:{},prac:{id:null,n:{},done:{},work:null},write:{text:'',text2:'',way:'slide',k:7,word:'KETTLE',cols:'LANTERN',seed:11,at:[4,11,8],order:[0,1,2],gaps:true,tell:true,give:null},friend:{text:'',work:null,read:false}};
+let S={v:2,page:'story',at:'m1',read:{},work:{},prac:{id:null,n:{},done:{},work:null},write:{text:'',text2:'',way:'slide',k:7,word:'KETTLE',cols:'LANTERN',seed:11,at:[4,11,8],order:[0,1,2],gaps:true,tell:true,give:null},friend:{text:'',work:null,read:false}};
 let timer=0;const save=()=>{clearTimeout(timer);timer=setTimeout(keep,150)},keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){/* works without it */}};
 let desk=null;const clear=()=>{if(desk){desk.destroy();desk=null}main.innerHTML='';main.className=''};
 const para=(cls,t)=>{const p=el('p',cls);p.textContent=t;return p},btn=(cls,t,f)=>{const b=el('button',cls,t);b.onclick=f;return b};
@@ -102,7 +102,7 @@ document.querySelectorAll('[data-page]').forEach(b=>b.onclick=()=>go(b.dataset.p
 document.addEventListener('visibilitychange',()=>{document.body.classList.toggle('asleep',document.hidden);if(document.hidden)keep()});addEventListener('pagehide',keep);
 
 const start=d=>{if(!d)try{d=JSON.parse(localStorage.getItem(KEY))}catch(e){d=null}
-  if(d&&typeof d==='object'&&d.read){for(const k of Object.keys(S))if(d[k]!=null&&typeof d[k]===typeof S[k])S[k]=typeof S[k]==='object'&&!Array.isArray(S[k])?Object.assign(S[k],d[k]):d[k]}
+  if(d&&typeof d==='object'&&d.read){if(!(d.v>=2)&&d.work)delete d.work.m9;/* the old sheet has had other words since then */for(const k of Object.keys(S))if(d[k]!=null&&typeof d[k]===typeof S[k])S[k]=typeof S[k]==='object'&&!Array.isArray(S[k])?Object.assign(S[k],d[k]):d[k]}
   if(!ALL.some(m=>m.id===S.at)||!here(S.at)&&S.at!=='m9')S.at=(ALL.find(m=>!S.read[m.id])||ALL[0]).id;go(S.page)};
 self.claude?.hot?.snapshot?.(()=>S);
 if(self.claude?.hot?.ready)self.claude.hot.ready(start);else start(self.claude?.hot?.data);

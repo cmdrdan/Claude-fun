@@ -54,17 +54,18 @@ const alphabet=(p,s)=>{const plain=p.plain,truth={};p.sent.forEach((c,i)=>truth[
 
 /* ---- strips taking turns ---- */
 const turning=(p,s)=>{const key=p.key.key,n=key.length;
-  if(!s.n||s.n%n){const reps=C.repeats(p.sent),good=reps.filter(r=>r.gap%n===0).sort((a,b)=>b.chunk.length-a.chunk.length)[0],out=[];
-    out.push(line(good?'Look at the chunks that come twice. How far apart are they? The number of strips has to go into that distance a whole number of times.':'Try a few numbers of strips, and look for the one that makes the bars lumpy.'));
+  if(!s.n||s.n%n){const reps=C.repeats(p.sent),good=reps.filter(r=>r.gap%n===0).sort((a,b)=>b.chunk.length-a.chunk.length)[0],fit=range(2,9).filter(k=>reps.slice(0,5).every(r=>r.gap%k===0)),big=fit.length>1&&fit[fit.length-1]%n===0,out=[];
+    out.push(line(good?'Look at the chunks that come twice. How far apart are they? The number of strips has to go into that distance a whole number of times.'+(big?' More than one number fits every distance here, so take the largest.':''):'Try a few numbers of strips, and look for the one that makes the bars lumpy.',good&&big?[{is:'largest',k:fit[fit.length-1]}]:[]));
     if(good)out.push(line(`${good.chunk} comes twice, ${good.gap} letters apart. So ${n} strips would do: ${good.gap} is ${n} times ${good.gap/n}.`,[{is:'chunk',w:good.chunk,at:good.at,gap:good.gap},{is:'divides',n,gap:good.gap}],good.at.flatMap(i=>range(i,good.chunk.length))));
     out.push(line(`Set the number of strips to ${n}.`,[{is:'strips',n}]));return out}
   const want=c=>key[c%n],off=range(0,s.n).filter(c=>s.key[c]!=null&&s.key[c]!==want(c)),un=range(0,s.n).filter(c=>s.key[c]==null),right=s.n-off.length-un.length;
-  const c=off.length?off[0]:un[0],col=p.sent.filter((_,i)=>i%s.n===c),t=C.tally(col),big=top(t),e=C.mod(4+want(c),26),out=[],every=`every ${nth(s.n)} letter`;
+  const c=off.length?off[0]:un[0],col=p.sent.filter((_,i)=>i%s.n===c),t=C.tally(col),big=top(t),e=C.mod(4+want(c),26),lies=!off.length&&!want(c),out=[],every=`every ${nth(s.n)} letter`;
   if(!off.length&&s.n===n&&right>=n/2&&right<n&&p.key.word){const f=range(0,n).map(j=>s.key[j]==null?'?':A(s.key[j])).join('');out.push(line(`Look at the letters above A. So far they spell ${f}. It is a word. Which one?`,[{is:'keyFace',w:f}]))}
-  else out.push(line(off.length?`Strip ${c+1} is not in the right place yet. It reads ${every}, and those letters do not look like English.`:`Strip ${c+1} reads ${every}. Slide it until its bars match the bars of ordinary English.`,off.length?[{is:'offKey',c}]:[{is:'unset',c}],p.sent.flatMap((_,i)=>i%s.n===c?[i]:[])));
-  if(big===e&&t.filter(v=>v===t[big]).length===1)out.push(line(`The tallest bar of strip ${c+1} is ${A(big)}, and it is E.`,[{is:'tallestIn',n:s.n,c,l:big},{is:'keyMaps',c,l:big,x:4}]));
-  else out.push(line(`E is not the tallest bar of strip ${c+1}. There, E is hidden as ${A(e)}, which comes ${times(t[e]).replace('no times','not at all')}.`,[{is:'keyMaps',c,l:e,x:4},{is:'countIn',n:s.n,c,l:e,k:t[e]}]));
-  out.push(line(`Slide strip ${c+1} until A sits under ${A(want(c))}.`,[{is:'key',c,l:want(c)}]));return out};
+  else out.push(line(off.length?`Strip ${c+1} is not in the right place yet. It reads ${every}, and those letters do not look like English.`:lies?`Strip ${c+1} reads ${every}. Compare its bars with the bars of ordinary English before you slide it.`:`Strip ${c+1} reads ${every}. Slide it until its bars match the bars of ordinary English.`,off.length?[{is:'offKey',c}]:[{is:'unset',c}],p.sent.flatMap((_,i)=>i%s.n===c?[i]:[])));
+  if(big===e&&t.filter(v=>v===t[big]).length===1)out.push(line(e===4?`The tallest bar of strip ${c+1} is E, and it stands for itself.`:`The tallest bar of strip ${c+1} is ${A(big)}, and it is E.`,[{is:'tallestIn',n:s.n,c,l:big},{is:'keyMaps',c,l:big,x:4}]));
+  else out.push(line(`E is not the tallest bar of strip ${c+1}. There, ${e===4?'E stands for itself and comes':`E is hidden as ${A(e)}, which comes`} ${times(t[e]).replace('no times','not at all')}.`,[{is:'keyMaps',c,l:e,x:4},{is:'countIn',n:s.n,c,l:e,k:t[e]}]));
+  /* a strip whose letter is A has nowhere to slide to: it only has to be set */
+  out.push(line(lies?`Strip ${c+1} already lies in the right place, with A under A. Press “Set it at A”.`:`Slide strip ${c+1} until A sits under ${A(want(c))}.`,[{is:'key',c,l:want(c)}].concat(lies?[{is:'lies',c}]:[])));return out};
 
 /* ---- the column grid ---- */
 const GOOD='TH HE IN ER AN RE ON AT EN ND TI ES OR TE OF ED IS IT AL AR ST TO NT NG SE HA OU LE VE ME LL'.split(' ');
