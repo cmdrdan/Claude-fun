@@ -67,6 +67,7 @@ See the table in `README.md`. Artifact slugs are below.
 | sunlight | 877a682d-7c30-4fd1-ba85-1dc7a9cb7b70 |
 | lamp-boat | d0c5ca4a-5ff4-492e-b60a-9fa6d98cab1a |
 | only-stone | ee8aa87a-1ba8-4724-b8e0-a5f795527637 |
+| clay | 4d2f0520-fccc-41a2-a6a4-abcf1efbb4cf |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -119,3 +120,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 24: Only stone finished: ten bridges of loose stone, 704 checks, tested with mouse, touch and keys. Next: a stranger's review.
 - Dec 24: Sunlight mended after a stranger's review: hints come in steps, puzzles 4, 8 and 15 laid out anew, keys explained, truer words; 408 checks.
 - Dec 24: Only stone had a stranger's review. A dead end on The two arches is gone, the advice after a fall is now worked out by trying every ring, white crosses show where a bridge gives way, and rings move more finely on phones.
+- Dec 24: What the clay says landed. A made-up language for every island, a solver that proves each dig has one answer, real lamp light on clay and a low sun over the field (50,371 checks). Next: a stranger's review.

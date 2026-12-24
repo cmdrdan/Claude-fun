@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>What the clay says</title>
+<meta name="claude:search" content="Decipher a lost writing. The people of an empty island left pieces of clay behind; move a lamp over them, compare the signs with the pictures, pencil in what you think they mean, and dig where the signs tell you to. Every island has its own invented language, and every one of them can be worked out from the pieces on your table.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Delius&family=Proza+Libre:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-view="table">
+<main>
+  <section id="stage" tabindex="0" aria-label="The table">
+    <canvas id="light"></canvas>
+    <svg id="cord" aria-hidden="true"></svg>
+    <div id="marks" aria-hidden="true"></div>
+    <div id="spots"></div>
+    <div id="peg" hidden><svg viewBox="0 0 40 56" width="40" height="56" aria-hidden="true"><path d="M14 4h12l-3 40-3 8-3-8z" fill="#a8321f" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 6h20" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M10 6h20" stroke="#a8321f" stroke-width="3.6" stroke-linecap="round"/></svg><b id="steps"></b></div>
+    <div id="tray" role="group" aria-label="The pieces on the table"></div>
+    <label id="day"><span>Morning</span><input id="sun" type="range" min="0" max="100" step="1" value="36" aria-label="Where the sun stands, from morning to evening"><span>Evening</span></label>
+  </section>
+  <section id="book">
+    <header><h1 id="name"></h1><nav><button type="button" id="b-list">Islands</button><button type="button" id="b-sound" aria-pressed="true">Sound</button></nav></header>
+    <div id="talk"><p id="found"></p><p id="ask"></p><p id="tip" hidden></p></div>
+    <div id="acts"></div>
+    <div id="walk" hidden><p id="where" aria-live="polite"></p><div id="pad" role="group" aria-label="Walk with the peg"><button type="button" data-w="hill" aria-label="One step toward the hill"></button><button type="button" data-w="sunset" aria-label="One step toward the sunset"></button><button type="button" data-w="sea" aria-label="One step toward the sea"></button><button type="button" data-w="sunrise" aria-label="One step toward the sunrise"></button></div></div>
+    <div id="page"></div>
+  </section>
+</main>
+<dialog id="more" aria-labelledby="more-h"><h2 id="more-h">Islands</h2><div id="isles"></div><div id="about"></div><button type="button" id="b-shut" class="main">Back</button></dialog>
+<p id="live" class="off" aria-live="polite"></p>
+<script src="lang.js"></script><script src="signs.js"></script><script src="pics.js"></script><script src="solve.js"></script><script src="island.js"></script><script src="pieces.js"></script><script src="clay.js"></script><script src="field.js"></script><script src="tale.js"></script><script src="sound.js"></script><script src="app.js"></script>
+</body>
+</html>
