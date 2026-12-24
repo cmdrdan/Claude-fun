@@ -141,7 +141,7 @@
       corners: 'n 1.75 0, k 1.5 1.75, s 1.75 3.5, e 4 1.75',
       streets: 'nk(0.75#1 kn(0.75#1 sk(0.75#1 ks(0.75#1 ne(-0.75#1 ke#1 se(0.75#1', depot: 's',
       rivers: [[[-3, 0.6], [-1, 0.9], [0.6, 0.92], [1.6, 0.85], [2.75, 0.8], [3.6, 0.7], [5, 0.45], [8, 0.6]], [[-3, 2.9], [-1, 2.75], [0.6, 2.58], [1.65, 2.62], [2.75, 2.7], [3.6, 2.85], [5, 3.1], [8, 3]], [[2.75, 0.8], [2.65, 1.3], [2.8, 1.75], [2.68, 2.2], [2.75, 2.7]]],
-      note: 'People once tried to cross all seven and get home without crossing any twice. In 1736 Leonhard Euler proved nobody ever will.' },
+      note: 'Can you cross all seven, and none of them twice? In 1736 Leonhard Euler proved that nobody can.' },
     { name: 'The Comb', new: 'Cleared roads',
       corners: 'a 0 0.75, b 1 0.5, c 2 0.25, d 3 0.5, e 4 0.75, f 0 2.25, g 1 2.5, h 2 2.5, i 3 2.5, j 4 2.25',
       streets: 'ab bc cd de- af bg ch di- ej fg ij', depot: 'f',

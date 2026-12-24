@@ -42,7 +42,7 @@
   function open(v, how) {
     G.v = v; G.kind = how || (v.id ? 'village' : v.date ? 'day' : 'code');
     G.key = v.id ? 'v' + v.id : v.date ? 'd' + v.date : 'c' + Core.hash(Core.encode(v)).toString(36);
-    G.states = [Core.start(v)]; G.moves = []; G.seen = 0; G.over = false; G.plan = null; G.best = v.best || null; G.lanes = []; G.history = [G.states[0]]; G.slots = null; G.fox = null; G.answer = null;
+    G.states = [Core.start(v)]; G.moves = []; G.seen = 0; G.over = false; G.plan = null; G.best = v.best || null; G.bestBroken = 0; G.lanes = []; G.history = [G.states[0]]; G.slots = null; G.fox = null; G.answer = null;
     jobs.forEach(j => { j.dead = true; });
     show('');
     $('book').classList.remove('done');
@@ -50,15 +50,17 @@
     $('number').textContent = v.id ? v.id : v.date ? +v.date.slice(8) : '\u2744\uFE0E';
     $('title').textContent = v.name || 'A village of your own';
     $('sub').textContent = v.id ? (v.new ? 'New: ' + v.new[0].toLowerCase() + v.new.slice(1) : v.id + ' of ' + Villages.length) : v.date ? 'The village of ' + dayWords(v.date) : 'From a village code';
-    if (v.id) { store.data.last = v.id; store.save(); }
-    stage.open(v, seedOf(v));
+    fitTitle(); if (v.id) { store.data.last = v.id; store.save(); }
+    G.ready = false; const sheet = ++turnings;
     const first = think(v, null, a => { if (G.v !== v) return; if (a) { G.best = a.fuel; G.bestBroken = a.broken; G.plan = { at: 0, answer: a }; } else G.best = null; meter(); });
     G.first = first;
-    G.shownState = G.states[0]; G.fuelShown = 0; G.partly = null;
-    say(v.note || intro(v));
-    refresh(); tags(); meter(); sound.morning(false);
-    fresh = 0;
+    G.shownState = G.states[0]; G.fuelShown = 0;
+    say(v.note || intro(v)); meter(); sound.morning(false); $('exits').innerHTML = $('tags').innerHTML = ''; $('undo').disabled = $('again').disabled = true;
+    // Printing a new village takes a moment: show the bare sheet and the new name first.
+    const print = () => { if (sheet !== turnings) return; stage.open(v, seedOf(v)); canvas.style.opacity = ''; G.ready = true; refresh(); tags(); fresh = 0; };
+    if (G.sync) print(); else { canvas.style.opacity = 0; requestAnimationFrame(() => setTimeout(print, 0)); if (document.hidden) print(); }
   }
+  let turnings = 0;
 
   /* One sentence for a village that did not come with one. */
   function intro(v) {
@@ -74,8 +76,7 @@
     if (k.has('clear')) bits.push('some streets are clear already');
     if (v.depots.length > 1) bits.push('finish at either depot');
     if (!bits.length) return 'Clear every street and come home to the depot on the least fuel you can.';
-    const s = bits.length > 1 ? bits.slice(0, -1).join(', ') + ' and ' + bits[bits.length - 1] : bits[0];
-    return s[0].toUpperCase() + s.slice(1) + '.';
+    return bits.slice(-3).map(s => s[0].toUpperCase() + s.slice(1) + '.').join(' ');
   }
 
   function openNumber(n) { open(Villages[clamp(n, 1, Villages.length) - 1]); }
@@ -88,7 +89,7 @@
     return done[0].side * (forward ? 1 : -1) * -1;
   }
   function drive(street) {
-    if (G.over || G.page) return false;
+    if (G.over || G.page || !G.ready) return false;
     const s = state(), t = Core.move(G.v, s, street);
     if (!t) { refuse(); return false; }
     const exit = Core.exits(G.v, s).find(e => e.street === street), lane = laneFor(street, exit.forward), refills = [];
@@ -109,7 +110,7 @@
   function refuse() { sound.no(); picture.classList.remove('shake'); void picture.offsetWidth; picture.classList.add('shake'); }
 
   function undo() {
-    if (G.moves.length === 0 || G.page) return false;
+    if (G.moves.length === 0 || G.page || !G.ready) return false;
     const wasOver = G.over;
     G.states.pop(); G.moves.pop(); G.lanes.pop(); G.over = false; G.plan = null;
     stage.undo();
@@ -165,6 +166,7 @@
   ];
   function gradeOf(fuel, broken) { return broken === 0 && G.best && fuel <= G.best ? 2 : broken === 0 && G.best && fuel <= G.best * 1.12 + 1 ? 1 : 0; }
   function finish(s) {
+    if (!G.best && G.first && !G.first.dead && G.first.slice) G.first.slice(1500);        // a very quick driver on a very slow machine
     const broken = Core.brokenCount(s), grade = G.best && G.bestBroken ? (broken <= G.bestBroken && s.fuel <= G.best ? 2 : 0) : gradeOf(s.fuel, broken), old = store.data.done[G.key];
     G.over = true;
     if (!old || grade > old.g || (grade === old.g && s.fuel < old.f)) { store.data.done[G.key] = { g: grade, f: s.fuel }; store.save(); }
@@ -186,20 +188,22 @@
     else lines.push(s.fuel + ' fuel, as few as it takes.');
     if (broken) { const names = G.v.promises.filter((_, i) => s.broken[i]).map(p => (p.type === 'bakery' ? 'the baker had to dig herself out' : p.type === 'bus' ? 'the bus left late' : 'the snowman is gone')); lines.push('But ' + names.join(' and ') + '.'); }
     $('finish-text').textContent = lines.join(' ');
-    $('finish').hidden = false; $('book').classList.add('done'); $('stamp').style.marginBottom = Math.max(0, $('finish').offsetHeight - $('finish').parentNode.offsetHeight) + 'px';
+    $('finish').hidden = false; $('book').classList.add('done');
     const next = $('next'); next.textContent = G.kind === 'village' ? (G.v.id < Villages.length ? 'Next village' : 'All villages') : G.kind === 'draft' ? 'Back to the drawing board' : 'All villages';
     $('costly').hidden = true; $('why-open').hidden = !G.best;
-    $('stamp').innerHTML = seal(grade); $('stamp').className = 'on g' + grade; sound.stamp();
+    seat(); $('stamp').innerHTML = seal(grade); $('stamp').className = 'on g' + grade; sound.stamp();
     layout();
     if (document.activeElement === document.body || picture.contains(document.activeElement) || document.activeElement === picture || pad.used) next.focus({ preventScroll: true });
     say('');
     if (grade < 2 && G.best) turning(s);
   }
+  /* Keeps the seal clear of the words under it, however many lines they take. */
+  function seat() { $('stamp').style.marginBottom = Math.max(0, $('finish').offsetHeight - $('finish').parentNode.offsetHeight) + 'px'; }
   /* Where was the last place from which the best was still possible? */
   function turning(s) {
     const v = G.v, states = G.states.slice(), best = G.best, bb = G.bestBroken || 0; let lo = 0, hi = states.length - 1;      // it was possible at lo, and is not at hi
     const next = () => {
-      if (hi - lo <= 1) { G.turn = lo; $('costly').hidden = false; $('finish-text').textContent += ' Up to your ' + nth(lo + 1) + ' street the best was still open to you.'; layout(); return; }
+      if (hi - lo <= 1) { G.turn = lo; $('costly').hidden = false; $('finish-text').textContent += ' Up to your ' + nth(lo + 1) + ' street the best was still open to you.'; seat(); layout(); return; }
       const mid = (lo + hi) >> 1; think(v, states[mid], a => { if (G.v !== v || state() !== s) return; if (!a) return; if (a.fuel <= best && a.broken <= bb) lo = mid; else hi = mid; next(); });
     };
     next();
@@ -220,6 +224,15 @@
   const lengthOf = l => { let n = 0; for (let i = 1; i < l.length; i++) n += Math.hypot(l[i].x - l[i - 1].x, l[i].y - l[i - 1].y); return n; };
   const WAY = ['right', 'lower right', 'below', 'lower left', 'left', 'upper left', 'above', 'upper right'];
 
+  /* Where the direction buttons go at a corner: along each street, and off each other. */
+  function placeExits(s) {
+    const S = stage.scene.view.S, at = stage.scene.toScreen(G.v.nodes[s.at].x, G.v.nodes[s.at].y);
+    const list = Core.exits(G.v, s).map(e => { const line = screenLine(e.street, e.forward), len = lengthOf(line), p = alongLine(line, Math.min(S * 0.42, len * 0.8)); return Object.assign(e, { line, len, d: clamp(S * 0.56, 38, len * 0.5), angle: Math.atan2(p.y - at.y, p.x - at.x) }); });
+    // keep the buttons off each other
+    const spot = e => alongLine(e.line, e.d);
+    for (let round = 0; round < 12; round++) for (const a of list) for (const b of list) if (a !== b) { const p = spot(a), q = spot(b); if (Math.hypot(p.x - q.x, p.y - q.y) < 45) { const c = a.d / a.len < b.d / b.len ? a : b; if (c.d < c.len * 0.62) c.d += 4; } }
+    return list;
+  }
   function refresh() {
     const box = $('exits'), s = state();
     const had = box.contains(document.activeElement);
@@ -227,15 +240,11 @@
     G.exits = [];
     $('undo').disabled = $('again').disabled = !G.moves.length;
     $('hint').disabled = G.over;
-    if (G.over || !stage.scene) return;
-    const S = stage.scene.view.S, at = stage.scene.toScreen(G.v.nodes[s.at].x, G.v.nodes[s.at].y);
-    G.exits = Core.exits(G.v, s).map(e => { const line = screenLine(e.street, e.forward), len = lengthOf(line), p = alongLine(line, Math.min(S * 0.42, len * 0.8)); return Object.assign(e, { line, len, d: clamp(S * 0.56, 38, len * 0.5), angle: Math.atan2(p.y - at.y, p.x - at.x) }); });
-    // keep the buttons off each other
-    const spot = e => alongLine(e.line, e.d);
-    for (let round = 0; round < 12; round++) for (const a of G.exits) for (const b of G.exits) if (a !== b) { const p = spot(a), q = spot(b); if (Math.hypot(p.x - q.x, p.y - q.y) < 45) { const c = a.d / a.len < b.d / b.len ? a : b; if (c.d < c.len * 0.62) c.d += 4; } }
+    if (G.over || !stage.scene || !G.ready) return;
+    G.exits = placeExits(s);
     giveKeys(G.exits);
     for (const e of G.exits) {
-      const p = spot(e), b = document.createElement('button'), snowy = s.left[e.street] > 0;
+      const p = alongLine(e.line, e.d), b = document.createElement('button'), snowy = s.left[e.street] > 0;
       b.type = 'button'; b.className = 'exit' + (snowy ? '' : ' again') + (G.fox && G.fox.street === e.street ? ' fox' : ''); b.style.left = p.x + 'px'; b.style.top = p.y + 'px';
       const ahead = alongLine(e.line, e.d + 6), turn = Math.atan2(ahead.y - p.y, ahead.x - p.x);
       b.innerHTML = '<svg viewBox="-26 -26 52 52" aria-hidden="true"><g transform="rotate(' + (turn * 57.296).toFixed(1) + ')"><path d="M23 0L10 -12.500Q3 -16 -4 -15 -14 -12 -14.500 0 -14 12 -4 15 3 16 10 12.500z"/></g></svg><span>' + e.cost + '</span><kbd>' + e.label + '</kbd>';
@@ -243,6 +252,7 @@
       b.addEventListener('click', ev => { ev.stopPropagation(); if (ev.detail === 0) G.byKey = true; drive(e.street); if (G.byKey && !G.over) { G.byKey = false; const f = $('exits').querySelector('button'); if (f) f.focus({ preventScroll: true }); } });
       e.button = b; box.appendChild(b);
     }
+    tags();
     if (had && !box.contains(document.activeElement)) picture.focus({ preventScroll: true });
   }
   const KIND_WORD = { oneway: 'one-way street', hill: 'hill', wide: 'wide road', bakery: 'the baker\'s street', bus: 'bus route', drift: 'windy road', bridge: 'old bridge', snowman: 'the snowman\'s street', clear: 'cleared before you came' };
@@ -265,7 +275,7 @@
 
   /* ---------- paper slips beside the special streets ---------- */
   function tags() {
-    const box = $('tags'); if (!stage.scene) return;
+    const box = $('tags'); if (!stage.scene || !G.ready) return;
     const s = G.shownState, v = G.v, S = stage.scene.view.S, list = [];
     const busDone = v.promises.some((p, i) => p.type === 'bus' && s.broken[i]);
     let busTag = -1; { let l = -1; v.streets.forEach((q, i) => { if (q.kind === 'bus' && s.left[i] > 0 && q.cost > l) { l = q.cost; busTag = i; } }); }
@@ -283,28 +293,33 @@
     // find each slip a place beside its street, off the roads and away from the others
     G.slots = G.slots && G.slots.key === G.key + stage.W + 'x' + stage.H ? G.slots : { key: G.key + stage.W + 'x' + stage.H };
     const placed = Object.values(G.slots).filter(p => p && p.x), discs = [];
-    if (list.some(t => !G.slots[t.i])) v.streets.forEach((_, i) => { for (const fw of [true, false]) { const l = screenLine(i, fw), n = lengthOf(l); discs.push(alongLine(l, clamp(S * 0.56, 38, n * 0.5))); } });
-    for (const t of list) {
-      if (G.slots[t.i]) continue;
-      let best = null; const w = t.w = 42 + t.text.length * 8.3, h = 28;
-      for (const f of [0.5, 0.38, 0.62, 0.28, 0.72]) for (const side of [1, -1]) for (const far of [0.36, 0.5, 0.66]) {
+    if (list.some(t => !G.slots[t.i])) v.nodes.forEach((_, at) => { for (const e of placeExits(Object.assign({}, G.states[0], { at, done: false }))) discs.push(alongLine(e.line, e.d)); });
+    const covers = (k, x, y, w, h) => Math.hypot(Math.max(Math.abs(k.x - x) - w / 2, 0), Math.max(Math.abs(k.y - y) - h / 2, 0)) < 17;
+    const place = (t, w, discs, placed, cost) => {
+      let best = null; const h = 28;
+      for (const f of [0.5, 0.42, 0.58, 0.34, 0.66, 0.26, 0.74, 0.16, 0.84]) for (const side of [1, -1]) for (const far of cost > 5 ? [0.36, 0.5, 0.66, 0.84, 1.05, 1.3, 1.6, 2] : [0.36, 0.5, 0.66, 0.84, 1.05]) {
         const l = stage.scene.lines[t.i], q = f * (l.length - 1), a = Math.min(l.length - 2, Math.floor(q)), r = q - a, dx = l[a + 1].x - l[a].x, dy = l[a + 1].y - l[a].y, n = Math.hypot(dx, dy) || 1;
         const o = side * (far + (v.streets[t.i].kind === 'wide' ? 0.12 : 0)), p = stage.scene.toScreen(l[a].x + dx * r - dy / n * o, l[a].y + dy * r + dx / n * o);
         let bad = Math.abs(f - 0.5) * 1.2 + far;
         for (const [ex, ey] of [[0, 0], [-0.4, 0], [0.4, 0], [0, -0.45], [0, 0.45]]) { const c = stage.scene.toWorld(p.x + ex * w, p.y + ey * h); if (stage.scene.roadAt(c.x, c.y) < 0.02) bad += 1.4; }
         for (const it of stage.items) if (it.kind === 'snowman' || it.kind === 'bakery') { const c = stage.scene.toScreen(it.x, it.y, it.kind === 'bakery' ? 0.16 : 0.08); if (Math.abs(c.x - p.x) < w / 2 + 10 && Math.abs(c.y - p.y) < h / 2 + 14) bad += 1.3; }
-        for (const k of discs) if (Math.abs(k.x - p.x) < w / 2 + 16 && Math.abs(k.y - p.y) < h / 2 + 16) bad += 0.9;
+        for (const k of discs) if (covers(k, p.x, p.y, w, h)) bad += cost;
         for (const k of placed) if (Math.abs(k.x - p.x) < (w + (k.w || w)) / 2 + 3 && Math.abs(k.y - p.y) < h + 2) bad += 3;
         const d = v.nodes[v.depots[0]], dp = stage.scene.toScreen(d.x, d.y); if (Math.hypot(dp.x - p.x, dp.y - p.y) < S * 0.6) bad += 1;
         if (p.x < w / 2 + 4 || p.x > stage.W - w / 2 - 4 || p.y < 30 || p.y > stage.H - 20) bad += 4;
         for (const it of stage.items) if (it.r > 0.19 && Math.hypot(...(c => [c.x - it.x, c.y - it.y + 0.12])(stage.scene.toWorld(p.x, p.y))) < 0.3) bad += 0.35;
         if (!best || bad < best.bad) best = { bad, w, x: p.x, y: p.y, to: stage.scene.toScreen(l[a].x + dx * r, l[a].y + dy * r) };
       }
-      G.slots[t.i] = best; placed.push(best);
-    }
+      return best;
+    };
+    for (const t of list) if (!G.slots[t.i]) placed.push(G.slots[t.i] = place(t, 42 + t.text.length * 8.3, discs, placed, 2.4));
+    // a slip that a direction button would cover steps aside until the plough has moved on
+    const fit = q => { q.x = clamp(q.x, q.w / 2 + 5, stage.W - q.w / 2 - 5); return q; }, now = G.over ? [] : G.exits.map(e => alongLine(e.line, e.d)), at = {};
+    for (const t of list) at[t.i] = fit(G.slots[t.i]);
+    for (const t of list) { const q = at[t.i]; if (now.some(k => covers(k, q.x, q.y, q.w, 28))) at[t.i] = fit(place(t, q.w, now, list.filter(o => o !== t).map(o => at[o.i]), 9)); }
     let strings = '';
-    for (const t of list) { const q = G.slots[t.i], x = q.x = clamp(q.x, q.w / 2 + 5, stage.W - q.w / 2 - 5); strings += '<path d="M' + x.toFixed(1) + ' ' + q.y.toFixed(1) + 'L' + q.to.x.toFixed(1) + ' ' + q.to.y.toFixed(1) + '"/><circle cx="' + q.to.x.toFixed(1) + '" cy="' + q.to.y.toFixed(1) + '" r="3.500"/>'; }
-    box.innerHTML = '<svg width="' + stage.W + '" height="' + stage.H + '" aria-hidden="true">' + strings + '</svg>' + list.map(t => '<div class="slip ' + t.cls + '" style="left:' + G.slots[t.i].x.toFixed(1) + 'px;top:' + G.slots[t.i].y.toFixed(1) + 'px">' + Plan.icon(t.kind, 20) + '<span>' + t.text + '</span></div>').join('');
+    for (const t of list) { const q = at[t.i], x = q.x; strings += '<path d="M' + x.toFixed(1) + ' ' + q.y.toFixed(1) + 'L' + q.to.x.toFixed(1) + ' ' + q.to.y.toFixed(1) + '"/><circle cx="' + q.to.x.toFixed(1) + '" cy="' + q.to.y.toFixed(1) + '" r="3.500"/>'; }
+    box.innerHTML = '<svg width="' + stage.W + '" height="' + stage.H + '" aria-hidden="true">' + strings + '</svg>' + list.map(t => '<div class="slip ' + t.cls + '" style="left:' + at[t.i].x.toFixed(1) + 'px;top:' + at[t.i].y.toFixed(1) + 'px">' + Plan.icon(t.kind, 20) + '<span>' + t.text + '</span></div>').join('');
   }
 
   /* ---------- the fuel strip ---------- */
@@ -326,7 +341,7 @@
 
   /* ---------- the fox ---------- */
   function hint() {
-    if (G.over || G.page) return;
+    if (G.over || G.page || !G.ready) return;
     const s = state(), v = G.v, k = G.moves.length;
     const show = a => {
       if (G.v !== v || state() !== s || G.over) return;
@@ -528,10 +543,13 @@
 
   /* ---------- size, and the clock ---------- */
   let ratio = Math.min(2, globalThis.devicePixelRatio || 1), slow = 0, fresh = 0, first = true;
+  /* Long names on small screens are set a little smaller. */
+  function fitTitle() { const t = $('title'); t.style.fontSize = ''; let n = parseFloat(getComputedStyle(t).fontSize); while (t.scrollWidth > t.parentNode.clientWidth && n > 14) t.style.fontSize = --n + 'px'; }
   function layout() {
+    fitTitle();
     const r = picture.getBoundingClientRect(), W0 = Math.round(r.width), H0 = Math.round(r.height);
     if (W0 < 40 || H0 < 40) return;
-    if (W0 === stage.W && H0 === stage.H && ratio === stage.dpr) return;
+    if (!G.ready || (W0 === stage.W && H0 === stage.H && ratio === stage.dpr)) return;
     stage.resize(W0, H0, ratio); if (G.v) { G.slots = null; refresh(); tags(); }
   }
   let wait = 0; const later = () => { clearTimeout(wait); wait = setTimeout(layout, stage.busy ? 260 : 120); };
@@ -546,7 +564,7 @@
     const dt = Math.min(0.05, Math.max(0, (t - last) / 1000)); last = t;
     work(); if (making) making.step(); pads(dt);
     if (G.page) { if (G.page === 'why') whyTick(dt); sound.drive(0, 0, 0, false, true); return; }
-    if (!stage.scene || G.lost) return;
+    if (!stage.scene || G.lost || !G.ready) return;
     stage.tick(dt); stage.paint();
     if (G.meterDirty) { G.meterDirty = false; needle(); }
     const now = stage.items.reduce((n, i) => n + (i.wakes > 0 && i.lit > 0.5 ? 1 : 0), 0); if (now > lit && !stage.over && fresh > 60) sound.lamp(now); lit = now;
@@ -562,7 +580,8 @@
     const r = picture.getBoundingClientRect(); stage.resize(Math.round(r.width), Math.round(r.height), ratio);
     openNumber(store.data.last); requestAnimationFrame(frame);
   }
-  if (document.fonts && document.fonts.ready) begin(); else begin();
+  begin();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTitle);
 
-  globalThis.PloughGame = { G, stage, sound, open, openNumber, drive, undo, again, hint, openList, openWhy, openBuilder, village, think, state, store };
+  globalThis.PloughGame = { G, stage, sound, refresh, open, openNumber, drive, undo, again, hint, openList, openWhy, openBuilder, village, think, state, store };
 })();
