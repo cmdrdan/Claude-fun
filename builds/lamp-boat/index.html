@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The lamp boat</title>
+<meta name="claude:search" content="A sailing game that looks like a colour woodblock print. An old lamp keeper hands you her small boat over ten evenings: you steer, hold the rope, zigzag against the wind, ride a stream and find your way by coloured lights in the dark. Each lamp you light brings a fishing boat home. The wind on the sail is worked out for real, so what you learn here holds on water too.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Gabriela&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-phase="load">
+<canvas id="sea" aria-label="The sea, seen from behind the boat"></canvas>
+<div id="marks" aria-hidden="true"></div>
+<main>
+  <section id="slip" aria-live="polite">
+    <p id="where"><span id="evening"></span><span id="next"></span></p>
+    <p id="say"></p>
+  </section>
+  <section id="card" aria-labelledby="cardname">
+    <h1 id="title">The lamp boat</h1>
+    <h2 id="cardname"></h2>
+    <p id="cardwords"></p>
+    <p id="cardmore"></p>
+    <div class="row"><button id="go" class="main"></button><button id="other" hidden></button></div>
+  </section>
+  <button id="chart" aria-label="Open the chart"><canvas id="small"></canvas></button>
+  <button id="pause">Pause</button>
+  <div id="steer" class="ctl" role="slider" tabindex="0" aria-label="Steer" aria-valuemin="-100" aria-valuemax="100" aria-valuenow="0"><span>Left</span><i></i><span>Right</span></div>
+  <div id="dial" class="ctl"><canvas id="rose" role="img" aria-label="The boat from above, with the wind"></canvas></div>
+  <div id="rope" class="ctl" role="slider" tabindex="0" aria-label="Rope" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span>Let out</span><i></i><span>Pull in</span></div>
+  <div id="help" class="ctl"><button id="row" aria-pressed="false">Row</button><button id="fold" aria-pressed="false">Smaller sail</button></div>
+</main>
+<dialog id="menu" aria-labelledby="menuname">
+  <h2 id="menuname">Evenings</h2>
+  <ol id="list"></ol>
+  <div class="opts"><button id="anyone">Any evening you like</button><button id="sound" aria-pressed="false">Sound on</button><button id="helper" aria-pressed="false">Let the rope mind itself</button><button id="quick" aria-pressed="false">Quicker time</button></div>
+  <p class="keys">Keys: left and right steer, up lets the rope out, down pulls it in. Hold the space bar to row, F folds the sail, C opens the chart. Drag the sea to look round.</p>
+  <div class="row"><button id="back" class="main">Back to the boat</button></div>
+</dialog>
+<dialog id="big" aria-labelledby="bigname"><h2 id="bigname">The chart</h2><canvas id="large" role="img" aria-label="A chart of the islands, the lamps and your boat"></canvas><div class="row"><button id="shut" class="main">Back to the boat</button></div></dialog>
+<noscript>This game needs JavaScript.</noscript>
+<script src="three.min.js"></script><script src="sail.js"></script><script src="world.js"></script><script src="evenings.js"></script><script src="hue.js"></script><script src="print.js"></script><script src="shapes.js"></script><script src="stage.js"></script><script src="sound.js"></script><script src="chart.js"></script><script src="app.js"></script>
+</body>
+</html>

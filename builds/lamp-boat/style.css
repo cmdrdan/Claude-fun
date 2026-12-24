@@ -1,0 +1,81 @@
+:root { --ink: #16304a; --paper: #eef3ea; --red: #c23a26; --lamp: #f2b632; --sea: #1f5f80; }
+* { box-sizing: border-box; margin: 0; }
+html, body { height: 100%; overflow: hidden; background: #14506f; overscroll-behavior: none; }
+body { font-family: Gabriela, Georgia, serif; font-size: 18px; line-height: 1.42; color: var(--ink); -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; }
+#sea { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+main { position: fixed; inset: 0; pointer-events: none; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+main > * { pointer-events: auto; }
+button { font: inherit; font-size: 17px; line-height: 1.2; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-radius: 3px; min-height: 46px; padding: 8px 18px 9px; cursor: pointer; touch-action: manipulation; }
+button:hover { background: #fff; }
+button.main { background: var(--lamp); } button.main:hover { background: #ffca55; }
+button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+:focus-visible { outline: 3px solid var(--lamp); outline-offset: 2px; box-shadow: 0 0 0 2px var(--ink); }
+[hidden] { display: none !important; }
+
+/* words on a slip of paper, with the name of the evening printed on the red edge */
+#slip { position: absolute; left: 20px; top: 20px; width: min(390px, 40vw); background: var(--paper); border: 2px solid var(--ink); pointer-events: none; transition: opacity .5s; }
+#where { background: var(--red); color: #fff; padding: 5px 14px 6px; display: flex; justify-content: space-between; gap: 14px; font-size: 16px; }
+#next { text-align: right; }
+#say { padding: 9px 14px 12px; font-size: 19px; min-height: 2.6em; text-wrap: pretty; }
+#slip.quiet #say { display: none; }
+#slip.note #say { background: #ffe9ae; }
+
+#card { position: absolute; left: clamp(20px, 5vw, 76px); bottom: clamp(20px, 7vh, 72px); width: min(500px, calc(100% - 40px)); background: var(--paper); border: 2px solid var(--ink); padding: 20px 26px 24px; box-shadow: 9px 9px 0 var(--red); }
+#title { font-weight: 400; font-size: clamp(38px, 5.4vw, 60px); line-height: 1.02; margin-bottom: 14px; letter-spacing: -.01em; }
+#card h2 { font-weight: 400; font-size: 25px; line-height: 1.2; margin-bottom: 6px; color: #a92d1b; }
+#cardwords { font-size: 20px; text-wrap: pretty; } #cardmore { margin-top: 10px; font-size: 17px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+
+#chart { position: absolute; right: 20px; top: 20px; width: 178px; height: 178px; padding: 0; overflow: hidden; }
+#chart canvas { width: 100%; height: 100%; display: block; }
+#pause { position: absolute; right: 208px; top: 20px; }
+.ctl { position: absolute; touch-action: none; }
+#steer { left: 28px; bottom: 28px; width: 270px; height: 62px; background: var(--paper); border: 2px solid var(--ink); border-radius: 31px; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font-size: 16px; cursor: grab; }
+#steer i { position: absolute; left: 50%; top: 50%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; background: var(--sea); border: 2px solid var(--ink); }
+#steer i::after { content: ""; position: absolute; left: 50%; top: 9px; bottom: 9px; width: 4px; margin-left: -2px; background: var(--paper); border-radius: 2px; }
+#rope { right: 28px; bottom: 28px; width: 88px; height: 250px; background: var(--paper); border: 2px solid var(--ink); border-radius: 44px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 14px 0 16px; font-size: 16px; line-height: 1.1; text-align: center; cursor: grab; }
+#rope::before { content: ""; position: absolute; left: 50%; top: 40px; bottom: 42px; width: 8px; margin-left: -4px; border-radius: 4px; background: repeating-linear-gradient(155deg, #b98a4c 0 5px, #8a5f30 5px 7px); }
+#rope i { position: absolute; left: 50%; top: 40px; width: 58px; height: 34px; margin: 0 0 0 -29px; border-radius: 8px; background: var(--red); border: 2px solid var(--ink); }
+#rope i::after { content: ""; position: absolute; left: 12px; right: 12px; top: 13px; height: 4px; background: var(--paper); border-radius: 2px; }
+#dial { right: 134px; bottom: 28px; width: 122px; height: 122px; pointer-events: none; } #rose { width: 100%; height: 100%; display: block; }
+#help { left: 28px; bottom: 104px; display: flex; gap: 10px; }
+#row { touch-action: none; }
+
+#marks { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#marks p { position: absolute; left: 0; top: 0; white-space: nowrap; font-size: 16px; line-height: 1; color: #fff; padding: 5px 9px 6px; background: var(--ink); border-radius: 3px; will-change: transform; }
+#marks p::after { content: ""; position: absolute; left: 50%; top: 100%; margin-left: -7px; border: 7px solid transparent; border-top: 9px solid var(--ink); border-bottom: 0; }
+#marks p.side::after { display: none; }
+
+dialog { margin: auto; background: var(--paper); color: var(--ink); border: 2px solid var(--ink); padding: 22px 26px 24px; width: min(620px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); overflow: auto; box-shadow: 9px 9px 0 var(--red); }
+dialog::backdrop { background: rgba(10, 26, 60, .55); }
+dialog h2 { font-weight: 400; font-size: 30px; line-height: 1.1; margin-bottom: 12px; }
+#list { list-style: none; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+#list button { width: 100%; text-align: left; padding: 8px 14px 9px 42px; position: relative; }
+#list button::before { content: ""; position: absolute; left: 14px; top: 50%; width: 13px; height: 13px; margin-top: -8px; border: 2px solid var(--ink); border-radius: 50%; }
+#list .done button::before { background: var(--lamp); }
+#list [aria-current] { background: #ffe9ae; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+.keys { margin-top: 14px; font-size: 16px; line-height: 1.4; }
+#big { width: min(720px, calc(100vw - 28px), calc(100dvh - 130px)); } #large { width: 100%; aspect-ratio: 1; display: block; border: 2px solid var(--ink); }
+
+/* what is on the page when */
+body[data-phase="load"] main, body[data-phase="card"] :is(#slip, .ctl), body[data-phase="card"] #marks, body[data-phase="home"] :is(#slip, .ctl, #marks, #chart, #pause, #card), body[data-phase="sail"] #card { display: none; }
+body[data-hands="steer"] :is(#rope, #dial), body[data-hands="rope"] #steer { display: none; }
+body:not([data-first]) #title { display: none; }
+body[data-first] :is(#chart, #pause) { visibility: hidden; }
+
+@media (max-width: 1000px) { #slip { width: min(360px, 48vw); } #chart { width: 140px; height: 140px; } #pause { right: 170px; } }
+@media (max-width: 640px) {
+  body { font-size: 17px; }
+  #slip { left: 10px; right: 10px; top: 10px; width: auto; } #say { font-size: 17px; line-height: 1.35; padding: 7px 12px 9px; min-height: 0; } #where { font-size: 15px; padding: 4px 12px 5px; }
+  #chart { right: 10px; top: auto; bottom: 318px; width: 104px; height: 104px; } #pause { right: auto; left: 10px; bottom: 176px; } 
+  #steer { left: 10px; bottom: 16px; width: 216px; } #rope { right: 10px; bottom: 16px; width: 80px; height: 230px; } #dial { right: 100px; bottom: 90px; width: 92px; height: 92px; } #help { left: 10px; bottom: 90px; flex-direction: column; } #help button { padding-inline: 12px; }
+  #card { left: 12px; right: 12px; width: auto; bottom: 18px; padding: 16px 18px 20px; box-shadow: 6px 6px 0 var(--red); } #cardwords { font-size: 18px; }
+  #list { grid-template-columns: 1fr; } dialog { padding: 16px 16px 20px; }
+}
+@media (max-height: 520px) {
+  #slip { left: 10px; top: 10px; width: 330px; } #say { font-size: 16px; line-height: 1.3; padding: 5px 12px 7px; min-height: 0; } #where { font-size: 14px; padding: 2px 12px 4px; }
+  #chart { width: 104px; height: 104px; right: 104px; top: 10px; } #pause { right: 220px; top: 10px; } #steer { left: 14px; bottom: 14px; width: 220px; } #rope { right: 12px; bottom: 14px; height: 220px; width: 80px; } #dial { width: 92px; height: 92px; right: 104px; bottom: 14px; } #help { left: 14px; bottom: 84px; }
+  #card { bottom: 14px; left: 14px; padding: 12px 18px 16px; width: 470px; } #title { font-size: 32px; margin-bottom: 6px; } #card h2 { font-size: 20px; } #cardwords { font-size: 17px; line-height: 1.32; } .row { margin-top: 10px; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
