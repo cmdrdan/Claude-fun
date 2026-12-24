@@ -111,6 +111,7 @@ void main(){
   ivec2 i = ivec2(floor(q)); vec2 t = q - vec2(i); ivec2 m = ivec2(from.xy) + 1;
   vec4 s = mix(mix(texelFetch(C, min(i, m), 0), texelFetch(C, min(i + ivec2(1,0), m), 0), t.x), mix(texelFetch(C, min(i + ivec2(0,1), m), 0), texelFetch(C, min(i + 1, m), 0), t.x), t.y);
   float r = s.y; vec2 u = s.zw;
+  float far = smoothstep(0.0, 0.6, (gl_FragCoord.x - 1.0) / float(size.y - 2) - from.x / max(from.y, 1.0)); r *= 1.0 - far; u = mix(u, vec2(fan.x, 0.0), far);   // past the end of the source: undisturbed wind
   if (!(r > -0.5 && r < 0.5 && dot(u, u) < 0.2)) { r = 0.0; u = vec2(fan.x, 0.0); }
   a = vec4(eq(0,r,u), eq(1,r,u), eq(2,r,u), eq(3,r,u)); b = vec4(eq(4,r,u), eq(5,r,u), eq(6,r,u), eq(7,r,u)); c = vec4(eq(8,r,u), r, u);
 }`;
@@ -139,7 +140,11 @@ void main(){
   o = pack(d);
 }`;
 const COPY = HEAD + SPLIT + `
-uniform sampler2D D; uniform vec2 scale; out vec4 o; void main(){ o = pack(pull(texture(D, gl_FragCoord.xy * scale))); }`;
+uniform sampler2D D; uniform vec3 scale; out vec4 o;   // scale.z: how many widths the source shows
+void main(){   // past the end of the source its swirls go on as in a mirror and die down to undisturbed lines
+  vec2 q = gl_FragCoord.xy * scale.xy; float over = max(0.0, q.x - 1.0);
+  o = pack(pull(texture(D, vec2(max(0.0, 1.0 - abs(1.0 - q.x)), q.y))) * (1.0 - smoothstep(0.0, 1.0, over * scale.z)));
+}`;
 const PAINT = window.INKPAINT;   // the look of the ink lives in paint.js
 
 class Flow {
@@ -316,7 +321,7 @@ class Flow {
       for (let k = 0; k < data.w * data.h; k++) for (let j = 0; j < 2; j++) { const v = data.d[2 * k + j], c = Math.floor(v * 64 + 0.5) / 64; d[4 * k + j] = c; d[4 * k + j + 2] = v - c; }
       src = this.tex(data.w, data.h, 'a16', true, d); srcLong = data.long;
     }
-    if (src) { const u = this.use('COPY', this.ink.f[0], w, h, { D: src }); gl.uniform2f(u.scale, long / srcLong / w, 1 / h); this.go(); }
+    if (src) { const u = this.use('COPY', this.ink.f[0], w, h, { D: src }); gl.uniform3f(u.scale, long / srcLong / w, 1 / h, srcLong); this.go(); }
     else { gl.bindFramebuffer(gl.FRAMEBUFFER, this.ink.f[0]); gl.clearBufferfv(gl.COLOR, 0, [0, 0, 0, 0]); }
     if (data) gl.deleteTexture(src);
     if (old) { old.t.forEach((q) => gl.deleteTexture(q)); old.f.forEach((q) => gl.deleteFramebuffer(q)); }

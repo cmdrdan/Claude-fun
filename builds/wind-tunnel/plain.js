@@ -49,12 +49,20 @@ class PlainFlow {
   air(n, long) {
     const p = M.plan(n, long), old = this.a, was = this.n;
     this.n = n; this.long = long; this.nx = p.nx; this.w = p.nx + 2; this.h = n + 2; this.a = new L.Air(p); this.count = 0;
-    if (old) { const k = was / n; this.a.set((x, y) => { const q = Math.min(old.h - 1, Math.round((y - 0.5) * k + 0.5)) * old.w + Math.min(old.w - 1, Math.round((x - 0.5) * k + 0.5)); return [old.rho[q], old.ux[q], old.uy[q]]; }); }
+    if (old) this.from(old.w, old.h, (q) => [old.rho[q], old.ux[q], old.uy[q]]);
   }
   get fan() { return this.a.fan; }
   beginFrom(d, w, h) {
+    this.from(w, h, (q) => [d[4 * q + 1], d[4 * q + 2], d[4 * q + 3]]);
+  }
+  // start from another grid, w by h with its rim; past its end the wind is undisturbed
+  from(w, h, get) {
     const k = (h - 2) / this.n;
-    this.a.set((x, y) => { const q = (Math.max(0, Math.min(h - 1, Math.round((y - 0.5) * k + 0.5))) * w + Math.max(0, Math.min(w - 1, Math.round((x - 0.5) * k + 0.5)))) * 4; return [d[q + 1], d[q + 2], d[q + 3]]; });
+    this.a.set((x, y) => {
+      const s = get(Math.max(0, Math.min(h - 1, Math.round((y - 0.5) * k + 0.5))) * w + Math.max(0, Math.min(w - 1, Math.round((x - 0.5) * k + 0.5))));
+      const o = Math.max(0, Math.min(1, ((x - 0.5) / this.n - (w - 2) / (h - 2)) / 0.6)), f = o * o * (3 - 2 * o);
+      return [s[0] * (1 - f), s[1] + (M.SPEED - s[1]) * f, s[2] * (1 - f)];
+    });
   }
   shape(g, count, moves, probes) {
     const { w, h } = this, wx = new Float64Array(w * h), wy = new Float64Array(w * h);
@@ -81,10 +89,12 @@ class PlainFlow {
     const old = this.ink, k = this.ink = new InkMap(w, h), src = data ? { w: data.w, h: data.h, long: data.long, x: (q) => data.d[2 * q], y: (q) => data.d[2 * q + 1] } : old ? { w: old.w, h: old.h, long: old.long, x: (q) => old.x[q], y: (q) => old.y[q] } : null;
     k.long = long;
     if (src) for (let j = 0, q = 0; j < h; j++) for (let i = 0; i < w; i++, q++) {
-      const px = Math.max(0, Math.min(src.w - 1.001, (i + 0.5) * long / src.long / w * src.w - 0.5)), py = Math.max(0, Math.min(src.h - 1.001, (j + 0.5) * src.h / h - 0.5));
+      // past the end of the old map its swirls go on as in a mirror and die down to undisturbed lines
+      const at = (i + 0.5) * long / src.long / w, o = Math.max(0, Math.min(1, (at - 1) * src.long)), keep = 1 - o * o * (3 - 2 * o);
+      const px = Math.max(0, Math.min(src.w - 1.001, (1 - Math.abs(1 - at)) * src.w - 0.5)), py = Math.max(0, Math.min(src.h - 1.001, (j + 0.5) * src.h / h - 0.5));
       const a = px | 0, b = py | 0, u = px - a, v = py - b, r = b * src.w + a;
       const mix = (f) => (1 - v) * ((1 - u) * f(r) + u * f(r + 1)) + v * ((1 - u) * f(r + src.w) + u * f(r + src.w + 1));
-      k.x[q] = mix(src.x); k.y[q] = mix(src.y);
+      k.x[q] = keep * mix(src.x); k.y[q] = keep * mix(src.y);
     }
   }
   carry(dt, wind) { this.ink.carry(this.a.ux, this.a.uy, this.w, this.n, dt, wind); this.travel += dt * wind; }

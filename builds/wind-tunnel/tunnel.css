@@ -94,3 +94,26 @@ input[type=range]:disabled{opacity:.4;cursor:default}
   #say{height:102px}#note{font-size:15px;line-height:1.25}
   #read{height:40px;padding-top:2px}#tools,#more{padding-top:2px}#tools button{min-height:48px}#more button{min-height:44px}
 }
+
+/* a phone held sideways, or any very low window: two tight rows, so that the wind gets the room */
+@media (max-height:500px) and (min-width:560px){
+  #tunnel{min-height:140px}
+  #desk{--side:clamp(136px,25vw,250px);display:flex;flex-wrap:wrap;gap:2px 14px;padding:4px max(12px,env(safe-area-inset-right)) calc(3px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+  #say{flex:1 1 calc(100% - var(--side) - 16px);height:64px;flex-direction:row;align-items:center;justify-content:flex-start;gap:16px}
+  #note{font-size:14px;line-height:16px;flex:0 1 auto;max-width:74ch}
+  #acts{flex:none;flex-wrap:nowrap;gap:0 14px}.act{margin:0;max-width:128px;font-size:15px;line-height:1.35}
+  #read,#rule{flex-direction:column;align-items:stretch;justify-content:center;gap:0;height:64px;padding:0;border:0}
+  #read{flex:0 0 var(--side)}#rule{flex:none;width:100%}
+  #read>.num{flex:none;height:32px;align-items:center}.num output{font-size:21px}
+  #rule .num{height:20px;margin:-3px 0 3px;align-items:baseline}#rule output{font-size:20px}#ruler{flex:none;width:100%}
+  #tools{flex:0 0 auto;grid-template-columns:repeat(5,minmax(54px,auto));border:0;padding:0}
+  #tools button{min-height:46px;padding:0 5px;font-size:14px}#tools svg{width:22px;height:22px}
+  #more{display:flex;flex:1 1 300px;gap:2px;border:0;padding:0}#wind{padding:0}#b-shapes{margin:0}
+  #more button{min-height:46px;padding:0 9px;font-size:15px}
+  #sheet{left:auto;right:12px;bottom:12px;width:min(460px,calc(100% - 24px));max-height:calc(100% - 24px);border:2px solid var(--sumi)}
+}
+@media (max-height:500px) and (min-width:800px){.act{max-width:none}}
+@media (max-height:500px) and (min-width:560px) and (max-width:640px){
+  #more{flex-basis:230px;gap:0}#more button{padding:0 6px}#wind span{display:none}#tools{grid-template-columns:repeat(5,auto)}#desk{column-gap:8px}
+  #say{gap:8px}#acts{gap:0 8px}
+}

@@ -27,23 +27,44 @@ const lookAt = (c, d) => { if (tall) c.setTransform(0, d * wide, -d * wide, 0, d
 
 function measure() {
   const b = $('tunnel').getBoundingClientRect();
-  W = Math.max(50, b.width); H = Math.max(50, b.height); tall = H > W; wide = tall ? W : H; long = Math.min(3.2, (tall ? H : W) / wide);
+  W = Math.max(50, b.width); H = Math.max(50, b.height); tall = H > W; wide = tall ? W : H; long = Math.min(6, (tall ? H : W) / wide);
   dpr = Math.min(window.devicePixelRatio || 1, dprCap);
   const w = Math.round(W * dpr), h = Math.round(H * dpr), d = Math.min(window.devicePixelRatio || 1, 2);
   if (flowCanvas.width !== w || flowCanvas.height !== h) { flowCanvas.width = w; flowCanvas.height = h; }
   top.width = Math.round(W * d); top.height = Math.round(H * d); top.d = d;
 }
 const inkRows = () => (plain ? Math.min(150, Math.round(wide / 3.4)) : Math.round(Math.max(240, Math.min(560, wide * Math.min(dpr, 1.5) / 1.7, tier === 0 ? 330 : 560))));
+// The opening picture comes in two pieces: every cell near the coin, one in four further down. This joins them,
+// as far along as this screen needs.
+function join(near, far, rows, parts, from, scale, upTo) {
+  const read = (t) => { const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer); };
+  const a = read(near), b = read(far), half = rows / 2, aw = a.length / parts / rows, bw = b.length / parts / half;
+  const w = Math.min(from + 2 * bw, Math.ceil(upTo * rows)), d = new Float32Array(w * rows * parts);
+  for (let y = 0; y < rows; y++) {
+    const v = Math.max(0, Math.min(half - 1.001, (y - 0.5) / 2)), j = v | 0, g = v - j;
+    for (let x = 0; x < w; x++) {
+      const m = Math.max(0, Math.min(1, (x + 0.5 - from) / (aw - from))), u = Math.max(0, Math.min(bw - 1.001, (x - from - 0.5) / 2)), i = u | 0, f = u - i, o = parts * (y * w + x);
+      for (let c = 0; c < parts; c++) {
+        const k = parts * (j * bw + i) + c, l = k + parts * bw;
+        d[o + c] = ((m < 1 ? (1 - m) * a[parts * (y * aw + x) + c] : 0) + (m > 0 ? m * ((1 - g) * ((1 - f) * b[k] + f * b[k + parts]) + g * ((1 - f) * b[l] + f * b[l + parts])) : 0)) / scale;
+      }
+    }
+  }
+  return { w, d };
+}
 function build(first) {
   measure();
   flow.air(plain ? tier : TIERS[tier], long);
   const h = inkRows(), w = Math.max(8, Math.round(h * long));
   if (first && window.WINDSTART) {
-    const s = window.WINDSTART, un = (t) => { const b = atob(t), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); return new Int16Array(u.buffer); };
-    const a = un(s.wind), d = new Float32Array(s.w * s.h * 4); for (let k = 0; k < s.w * s.h; k++) for (let j = 0; j < 3; j++) d[4 * k + 1 + j] = a[3 * k + j] / s.windScale;
-    flow.beginFrom(d, s.w, s.h);
-    const i = un(s.ink), e = new Float32Array(i.length); for (let k = 0; k < i.length; k++) e[k] = i[k] / s.inkScale;
-    flow.inkMap(w, h, long, { w: s.iw, h: s.ih, long: s.long, d: e });
+    const s = window.WINDSTART, upTo = Math.max(long, 1.6) + 0.3;
+    const wind = join(s.wind, s.farWind, s.n, 3, Math.round(s.from * s.n), s.windScale, upTo), a = wind.w + 2, b = s.n + 2, d = new Float32Array(a * b * 4);
+    for (let y = 0, k = 0; y < b; y++) for (let x = 0; x < a; x++, k += 4) {
+      const q = 3 * (Math.max(0, Math.min(s.n - 1, y - 1)) * wind.w + Math.max(0, Math.min(wind.w - 1, x - 1))); d[k + 1] = wind.d[q]; d[k + 2] = wind.d[q + 1]; d[k + 3] = wind.d[q + 2];
+    }
+    flow.beginFrom(d, a, b);
+    const ink = join(s.ink, s.farInk, s.rows, 2, Math.round(s.from * s.rows), s.inkScale, upTo);
+    flow.inkMap(w, h, long, { w: ink.w, h: s.rows, long: ink.w / s.rows, d: ink.d });
   } else flow.inkMap(w, h, long);
   dirty = true;
 }
