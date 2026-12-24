@@ -14,8 +14,8 @@
   const HOURS = [
     { at: 0, paper: '#dbe3ea', wash: '#7f90a4', shade: '#98abc0', deep: '#5f738c', ink: '#1a1d25', water: '#26374e', skyTop: '#14171f', skyLow: '#3b4859', tint: [0.86, 0.90, 0.955], washAmt: 0.80, sunUp: 0, moon: 1 },
     { at: 0.62, paper: '#e2e7ea', wash: '#8d9bae', shade: '#a2b1c6', deep: '#677994', ink: '#1c1f28', water: '#2c4059', skyTop: '#232a39', skyLow: '#77839a', tint: [0.89, 0.92, 0.95], washAmt: 0.72, sunUp: 0, moon: 0.62 },
-    { at: 1, paper: '#f1efe9', wash: '#b3a9b2', shade: '#b0b8cf', deep: '#7584a3', ink: '#21232c', water: '#35506c', skyTop: '#4c5a78', skyLow: '#e59a6e', tint: [0.985, 0.965, 0.94], washAmt: 0.66, sunUp: 0.12, moon: 0 },
-    { at: 1.18, paper: '#f8f5ee', wash: '#c9bcb8', shade: '#bcc5da', deep: '#8190ae', ink: '#23262e', water: '#3f6180', skyTop: '#7f93ad', skyLow: '#f3c39a', tint: [1.0, 0.985, 0.96], washAmt: 0.58, sunUp: 0.8, moon: 0 },
+    { at: 1, paper: '#f1efe9', wash: '#a197a6', shade: '#b0b8cf', deep: '#7584a3', ink: '#21232c', water: '#35506c', skyTop: '#4c5a78', skyLow: '#e59a6e', tint: [0.985, 0.965, 0.94], washAmt: 0.75, sunUp: 0.12, moon: 0 },
+    { at: 1.18, paper: '#f8f5ee', wash: '#b3a7ab', shade: '#bcc5da', deep: '#8190ae', ink: '#23262e', water: '#3f6180', skyTop: '#7f93ad', skyLow: '#f3c39a', tint: [1.0, 0.985, 0.96], washAmt: 0.68, sunUp: 0.8, moon: 0 },
     { at: 1.6, paper: '#fbfaf5', wash: '#c4cdd4', shade: '#bccbdd', deep: '#8598b2', ink: '#24272f', water: '#46708f', skyTop: '#93b1c6', skyLow: '#e6e3cf', tint: [1.01, 1.005, 0.99], washAmt: 0.5, sunUp: 1, moon: 0 },
   ];
   for (const h of HOURS) for (const k of ['paper', 'wash', 'shade', 'deep', 'ink', 'water', 'skyTop', 'skyLow']) h[k] = rgb(h[k]);
@@ -292,6 +292,9 @@
       if (live && !rec.park && hooks.arrive) hooks.arrive(rec);
     }
 
+    /* Everything still waiting to be driven, done at once. */
+    function rush() { while (st.pending.length || (st.records.length && !st.records[st.records.length - 1].done)) { let rec = st.records[st.records.length - 1]; if (!rec || rec.done) { rec = st.pending.shift(); begin(rec); } while (rec.d < rec.length - 1e-6) stepOn(rec, Math.min(rec.length, rec.d + 0.07), false); finishMove(rec, true); } st.leaving = Math.min(st.leaving, 0); st.dawn = st.dawnGoal; st.speed = 0; st.groundRect = 'all'; drawPlough(true); }
+
     /* The night is over: into the garage, engine off. */
     function park(node) {
       const d = st.v.nodes[node], g = st.items.filter(i => i.kind === 'depot').sort((a, b) => Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y))[0];
@@ -567,7 +570,7 @@
       drawPlough(true);
     }
 
-    return Object.assign(st, { open, resize, tick, paint, drive, undo, park, night, foxHint, promise, morning, heading, hour, press });
+    return Object.assign(st, { open, resize, tick, paint, drive, rush, undo, park, night, foxHint, promise, morning, heading, hour, press });
   }
 
   const api = { create };

@@ -60,18 +60,24 @@
       const kind = Core.KINDS[B.tool] ? B.tool : 'plain';
       // a second street between the same two corners has to go another way round
       const twins = B.streets.filter(s => (same(s.a, p) && same(s.b, q)) || (same(s.a, q) && same(s.b, p))), used = twins.map(s => (same(s.a, p) ? s.bend : -s.bend)), bend = [0, 0.75, -0.75].find(b => !used.includes(b));
-      if (bend === undefined) return tell('There are already three streets there.');
-      if (B.streets.length >= Core.MAX_STREETS) return tell('That is as many streets as the board can hold.');
-      keep(); B.streets.push({ a: p, b: q, kind, bend, n: count(kind) }); B.picked = B.streets.length - 1;
+      if (bend === undefined) { draw(); return tell('There are already three streets there.'); }
+      if (B.streets.length >= Core.MAX_STREETS) { draw(); return tell('That is as many streets as the board can hold.'); }
+      keep(); part(p); part(q); B.streets.push({ a: p, b: q, kind, bend, n: count(kind) }); B.picked = B.streets.length - 1;
       if (!B.depots.length) B.depots = [{ x: p.x, y: p.y }];
       work();
+    }
+    /* A new street that starts in the middle of an old one makes a corner there. */
+    const SPLIT = ['plain', 'oneway', 'hill', 'wide', 'clear', 'bus'];
+    function part(e) {
+      if (B.streets.some(s => same(s.a, e) || same(s.b, e))) return;
+      for (let i = B.streets.length - 1; i >= 0; i--) { const s = B.streets[i]; if (s.bend || !SPLIT.includes(s.kind) || B.streets.length >= Core.MAX_STREETS - 1) continue; if (Core.pointToSegment(e, s.a, s.b) < 0.01) B.streets.splice(i, 1, { ...s, b: { x: e.x, y: e.y } }, { ...s, a: { x: e.x, y: e.y } }); }
     }
     function tapStreet(i, from) {
       const s = B.streets[i]; keep(); B.picked = i;
       if (B.tool === 'rub') { B.streets.splice(i, 1); B.picked = -1; } else if (B.tool === 'bend') { const steps = [0, 0.5, 1, -0.5, -1], k = steps.indexOf(s.bend); s.bend = steps[(k + 1) % steps.length]; } else if (B.tool === 'depot') { B.past.pop(); return; } else {
         const turn = (B.tool === 'oneway' || B.tool === 'hill') && s.kind === B.tool;
         if (from ? !same(s.a, from) && (B.tool === 'oneway' || B.tool === 'hill') : turn) { [s.a, s.b] = [s.b, s.a]; s.bend = -s.bend; }
-        if (s.kind !== B.tool) { s.kind = B.tool; s.n = 0; const n = count(B.tool); s.n = n; }
+        if (s.kind !== B.tool) { const n = count(B.tool); s.kind = B.tool; s.n = n; }
       }
       work();
     }
@@ -99,7 +105,7 @@
           B.answer = a; v.best = a.fuel;
           const p = Solver.pairing(v);
           $('build-best').textContent = 'Fewest fuel ' + a.fuel;
-          tell(a.broken ? 'Even the best drive lets someone down. Give the baker or the bus more time, or move the snowman.' : 'Every street once costs ' + p.once + (a.fuel > p.once ? ', and ' + (a.fuel - p.once) + ' more is spent on driving again.' : ', and nothing has to be driven again.'));
+          tell(a.broken ? 'Even the best drive lets someone down. Give the baker or the bus more time, or move the snowman.' : 'Every street once costs ' + p.once + (a.fuel > p.once ? ', and ' + (a.fuel - p.once) + ' more is spent on driving again.' + (v.depots.length === 1 && v.streets.every(s => s.kind === 'plain') ? ' At a red corner an odd number of streets meet, so one of them must be driven twice.' : '') : ', and nothing has to be driven again.'));
         }, 160000);
       }
       draw();
@@ -144,6 +150,7 @@
       if (B.from) {
         const from = B.from;
         if (end && !same(end, from)) { B.from = B.to = null; connect(from, end); return; }
+        if (start.fresh && B.tool !== 'plain' && !B.streets.some(s => same(s.a, from) || same(s.b, from))) { const i = streetAt(p); if (i >= 0) { B.from = B.to = null; tapStreet(i); return; } }
         if (start.fresh) { B.to = null; draw(); return; }          // one tap on a dot: wait for the second
         B.from = B.to = null; draw(); return;
       }

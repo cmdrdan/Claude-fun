@@ -61,7 +61,7 @@
         if (!o.small) {             // beside its corner, where there is most room
           const ways = v.streets.filter(s => s.a === i || s.b === i).map(s => { const q = Core.curvePoint(v, s, s.a === i ? 0.2 : 0.8); return Math.atan2(q.y - n.y, q.x - n.x); });
           let best = null;
-          for (let k = 0; k < 24; k++) { const a = k / 24 * 2 * Math.PI, room = Math.min(...ways.map(w => { const d = Math.abs(a - w) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; })) + (hy + Math.sin(a) * 24 > (b.y1 + pad) * U - 12 || hy + Math.sin(a) * 24 < (b.y0 - pad) * U + 14 ? -2 : 0) - Math.abs(Math.cos(a)) * 0.05; if (!best || room > best.room) best = { room, a }; }
+          for (let k = 0; k < 24; k++) { const a = k / 24 * 2 * Math.PI, room = Math.min(...ways.map(w => { const d = Math.abs(a - w) % (2 * Math.PI); return d > Math.PI ? 2 * Math.PI - d : d; })) + (hy + Math.sin(a) * 24 > (b.y1 + pad) * U - 12 || hy + Math.sin(a) * 24 < (b.y0 - pad) * U + 14 || hx + Math.cos(a) * 24 < (b.x0 - pad) * U + 12 || hx + Math.cos(a) * 24 > (b.x1 + pad) * U - 12 ? -2 : 0) - Math.abs(Math.cos(a)) * 0.05; if (!best || room > best.room) best = { room, a }; }
           hx += Math.cos(best.a) * 24; hy += Math.sin(best.a) * 24;
         }
         out += '<path d="M' + f(hx - 11) + ' ' + f(hy - 6) + 'l11 -9 11 9v15h-22z" fill="' + RED + '" stroke="' + PAPER + '" stroke-width="2"/>' + (o.small ? '' : '<path d="M' + f(hx - 5) + ' ' + f(hy + 8) + 'v-9h10v9" fill="' + PAPER + '"/>');
@@ -72,8 +72,8 @@
       } else if (odd) out += '<circle cx="' + f(n.x * U) + '" cy="' + f(n.y * U) + '" r="8" fill="' + RED + '" stroke="' + PAPER + '" stroke-width="2"/>';
     });
     if (!o.small) v.streets.forEach((s, i) => {
-      const p = along(v, s, 0.5), show = ICON[s.kind], n = Math.sin(p.a), c = Math.cos(p.a), side = c >= 0 ? 1 : -1;
-      if (show && s.kind !== 'wide') out += '<g transform="translate(' + f(p.x + n * 17 * side - 9) + ' ' + f(p.y - c * 17 * side - 9) + ') scale(.75)">' + ICON[s.kind] + '</g>';
+      const p = along(v, s, 0.5), show = ICON[s.kind] || s.kind === 'hill' || (s.kind === 'oneway' && s.cost <= 3), n = Math.sin(p.a), c = Math.cos(p.a), side = c >= 0 ? 1 : -1;
+      if (ICON[s.kind] && s.kind !== 'wide') out += '<g transform="translate(' + f(p.x + n * 17 * side - 9) + ' ' + f(p.y - c * 17 * side - 9) + ') scale(.75)">' + ICON[s.kind] + '</g>';
       if (o.costs) out += '<g transform="translate(' + f(p.x - n * (show ? 15 : 0) * side) + ' ' + f(p.y + c * (show ? 15 : 0) * side) + ')"><circle r="8" fill="' + PAPER + '" stroke="' + INK + '" stroke-width="1"/><text y="4.200" text-anchor="middle" font-size="11.500" fill="' + INK + '">' + s.cost + '</text></g>';
     });
     out += o.extra || '';
