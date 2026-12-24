@@ -1,0 +1,90 @@
+/* The story: twelve messages, in order. Each one is hidden here, by the page itself, from the plain words and a key.
+   before: what happens as it comes in. idea: the one new thought. after: what you know once you have read it.
+   real: something true about how such codes were made or broken. */
+(function(root){
+'use strict';
+const C=typeof module!=='undefined'?require('./core.js'):root.Codes,key=w=>C.nums(w);
+const MESSAGES=[
+{id:'m1',night:'Night 1',kind:'slide',gaps:true,k:9,tools:['strip'],
+ text:'Good evening, Salt. The lamp on Pepper Rock is lit again. If you are still there, put a light in your window. Pepper.',
+ before:'You have taken the old listening hut on Salt Head for the winter. “Nobody has sent it a word in fifty years,” said Hanne at the bakery, and gave you the key. Tonight the receiver starts to tap.',
+ idea:'On the desk lies a ruler with a paper strip in it. Slide the strip. When it lies right, each letter you were sent sits above the letter that was meant.',
+ after:'You look up. There is a light on Pepper Rock, where nobody has lived for fifty years. You carry your lamp across the room and set it down on the window sill.',
+ real:'The Roman writer Suetonius says that Julius Caesar hid his private letters like this, by sliding every letter three places.'},
+{id:'m2',night:'Night 2',kind:'slide',gaps:false,k:17,tools:['strip'],tally:true,
+ text:'I see your light. The seals have seen it too. We were ten when we made the next one. We mixed the letters in a flour bowl, and there is no order in it at all. Pepper.',
+ before:'The next night, more tapping. This time the letters come in fives, so you cannot see where the words end.',
+ idea:'You could try all 25 places again, or you could let the message give itself away. The bars above the ruler count the letters you were sent. The bars below show ordinary English, where E comes most often. Slide until the two shapes match.',
+ after:'The seals are awake on the stones below the hut, looking up at your window. So Pepper was ten once, and had a friend with a flour bowl.',
+ real:'Around the year 850, in Baghdad, the scholar al-Kindi explained how to break a code by counting its letters. It is the oldest explanation of its kind that anyone has found.'},
+{id:'m3',night:'Night 3',kind:'mix',gaps:true,seed:31,tools:['strip','alphabet'],tally:true,
+ text:'I came back on the supply boat with a kettle and a box of candles. The old lamp house smells of oil and wet wool. The bed is too short for me now. I was a child the last time I slept in it. I keep looking over at the hut. Pepper.',
+ before:'Rain all day. After supper the tapping starts again, and it goes on for a long time.',
+ idea:'No place on the paper strip gives words any more. These letters were not slid, they were mixed. So take the pencil alphabet and find them one at a time. Good places to start: the tallest bar, the words of one letter, and any three-letter word that keeps coming back.',
+ after:'So Pepper was a child on the rock, and has come back to it. And Salt was never only the name of a place. Salt was somebody who sat here, in this hut, at this window.',
+ real:'There are about 400 million million million million ways to mix an alphabet. Nobody could try them all. Counting letters lets you walk straight past nearly all of them.'},
+{id:'m4',night:'Night 4',kind:'mix',gaps:false,seed:77,tools:['alphabet','slip'],tally:true,crib:'PEPPER',cribAsk:'Every message so far has ended in the same way. How?',
+ text:'You do not write back, so I will keep talking. Remember the night you climbed on the roof of the hut and waved a bed sheet? The whole harbour thought a ship was in trouble. Nine boats came. Your mother made you carry hot bread to every one of them. Pepper.',
+ before:'The rain has gone. You can see somebody small and dark on the rock, carrying a box up the steps.',
+ idea:'Mixed letters again, but in fives, so there are no short words to catch hold of. Still, you know something the code cannot hide: you know who is writing, and how every message ends. Put a guessed word on the word slip and see where it can fit.',
+ after:'Somewhere in the village there is a person who once carried hot bread to nine boats, as a punishment. You think about that while you eat your own.',
+ real:'Code-breakers call a guessed word a crib. The name comes from Bletchley Park in England, where dull messages that always said the same thing, such as weather reports, gave many guesses away.'},
+{id:'m5',night:'Night 5',kind:'word',gaps:true,word:'SALT',tools:['alphabet','turns'],tally:true,
+ text:'When you were twelve you said one alphabet was not enough, so we took four and used them in turn. The word was yours. You wrote it on your hand so that you would not forget it. The teacher saw you. The teacher thought it was for the shopping. Pepper.',
+ before:'Fog tonight. The light on the rock is only a smudge.',
+ idea:'The bars are nearly flat. No letter stands out, so one alphabet cannot be the answer, but several slid alphabets taking turns could be. How many? When the same word falls on the same turn, it comes out the same. So look at the chunks that come twice, and at how far apart they are.',
+ after:'You write the word on your own hand, to see how it looks. It does look like shopping.',
+ real:'Giovan Battista Bellaso described this way of hiding in 1553. Later it was named after Blaise de Vigenère by mistake, and for about three hundred years most people believed nobody could break it.'},
+{id:'m6',night:'Night 6',kind:'word',gaps:false,word:'PEPPER',tools:['turns'],tally:true,lumps:true,
+ text:'Then they put the lamp out for good, and my father was sent to another coast. We had one night to pack. I sent you one last message. You never answered it. I thought you were angry, so I was angry too. That was fifty years ago. I do not remember the words now, only that I meant them. Pepper.',
+ before:'A gale, and nothing until very late. Then the letters come slowly, as if each one had to be thought about.',
+ idea:'Strips taking turns again, with a new word. This time some of the repeats are only chance, so use a second sign: with the right number of strips, the bars of every strip are lumpy, some tall and some missing, the way English is. With the wrong number they are smooth.',
+ after:'A last message, never answered. You look up from the table. Beside the window, brown at the edges, hangs the sheet of letters that was here when you came. Under it, in pencil: “Cannot be read. H.”',
+ real:'In 1863 Friedrich Kasiski published this trick of measuring the distance between repeats. Charles Babbage had broken such a code some years earlier, but never published how.'},
+{id:'m7',night:'Night 7',kind:'grid',order:[3,0,5,2,6,1,4],tools:['strip','grid'],tally:true,
+ text:'We each had the same pad of nonsense letters. One sheet for one message, then the stove. No one could ever read those. Pepper.',
+ before:'Snow in the night, and the sea as flat as a plate.',
+ idea:'Look at the bars. They match ordinary English without any sliding, so not one letter has been disguised. They have only been put in the wrong order. Pepper wrote the message in rows and sent it column by column. Choose how many columns, then drag them about until the rows can be read.',
+ after:'A pad of nonsense, the same at both ends, and every sheet burned once it had been used. You look for a long time at the sheet by the window. Cannot be read. No, of course not.',
+ real:'Seven columns can stand in 5,040 different orders. You did not need to try them, because pairs like TH and HE told you which columns belong together.'},
+{id:'m8',night:'Night 8',kind:'both',order:[4,1,6,3,0,7,2,5],k:12,tools:['strip','grid'],tally:true,
+ text:'I have found my old pad. Salt, I used sheet nine twice, two nights running. You burned yours after the first. You could never have read the second. Pepper.',
+ before:'The snow is still lying. Out on the rock the light moves from window to window, as if somebody is searching the house.',
+ idea:'Two locks this time, one on top of the other. The letters were shuffled in columns, and then slid. Undo the last one first: match the bars with the paper strip. Then carry the letters over to the column grid.',
+ after:'The same sheet, twice. You know where the second message is. It has been hanging by the window for fifty years. And the hut has a log book, with every message copied in as it came. You take it down and turn back to the night before.',
+ real:'In 1918 the German army used a code with two locks like this, called ADFGVX: first the letters were swapped, then the columns were shuffled. Georges Painvin, a French officer, broke it that same year.'},
+{id:'m9',night:'The old sheet',kind:'pad',seed:909,tools:['pair'],crib:'GOODEVENINGSALT',cribRow:1,cribAsk:'Pepper’s very first message to you began like every other evening. How?',
+ text:'Salt, we sail at dawn. Keep the hut. I will come back and light the lamp. When you see it, come over, and I shall put the kettle on. Pepper.',
+ text2:'Good evening, Salt. The cat has fallen asleep on my pad and she will not move, so I cannot tear off the sheet. Potatoes again. Pepper.',
+ wall:'This sheet was hanging by the window when you came. Fifty years of sun have browned it. Underneath, in pencil, somebody has written: “Cannot be read. H.”',
+ before:'On top is the sheet from the wall. Under it is the message from the night before, from the log book. Beside that one somebody has pencilled: “Pepper, starts like every evening.”',
+ idea:'Here every letter was slid by its own letter from a sheet of nonsense. One such message alone can never be read: every answer is as likely as every other. But two on the same sheet lean on each other. Guess a word right in one, and the same stretch of the other turns into English. Look at the ends: both close with the same six letters.',
+ after:'You fold both papers into your coat and walk down to the bakery. Hanne reads them standing up. Then she sits down. “That cat,” she says, after a while. “Fifty years. That cat.” She wipes the flour from her hands. “Third board from the stove. Lift it.”',
+ real:'Gilbert Vernam and Joseph Mauborgne are usually given the credit for this method, around 1917 to 1919, though Frank Miller, a banker, had described it in 1882. In the 1940s Claude Shannon proved that it cannot be broken, as long as no sheet is ever used twice. In the same years some Soviet sheets were used twice, and some of those messages were read.'},
+{id:'m10',night:'Night 10',kind:'wheels',set:{order:[0],at:[15]},gaps:false,tools:['wheels'],crib:'PEPPER',
+ text:'I am trying the machine we built. The mice have had two of the belts, so only one wheel turns. If the hut is empty, then I am talking to the seals. Tomorrow I will tell you about the causeway. Pepper.',
+ before:'Under the third board is a biscuit tin, and in the tin is a machine: wooden wheels, copper pins, and the insides of two clocks. “We built a pair,” says Hanne. “We never had the chance to use them.” She sits down beside you, and the tapping starts.',
+ idea:'After every letter the wheel turns one place, and the whole alphabet changes with it. But there are only 26 places where the wheel can start. Turn it, and watch the end of the message.',
+ after:'“Talking to the seals,” says Hanne. She looks round for something to answer with, but this is a listening hut. It cannot send. “Then we had better be here tomorrow,” she says.',
+ real:'Machines with turning wheels were invented several times over, by people who did not know of each other, in the years around 1915 to 1920: in the Netherlands, the United States, Germany and Sweden.'},
+{id:'m11',night:'Night 11',kind:'wheels',set:{order:[0,1,2],at:[7,20,3]},gaps:false,tools:['wheels'],crib:'CAUSEWAY',cribAsk:'Last night Pepper promised to tell you about something. What was it?',
+ text:'On Sunday at seven in the morning the tide is out, and the causeway is dry for one hour. I will stand at the far end with a lantern. If no one comes, I will go home on the supply boat and leave the hut in peace.',
+ before:'Hanne brings a loaf. The one wheel gives nothing at all tonight. “Pepper has mended the belts,” she says. “That is all three.”',
+ idea:'Three wheels can start in 17,576 ways, too many to turn by hand. And there is no name at the end. But last night Pepper told you what this message would be about. Put that word on the word slip, and let the machine look for it. A long word is better than a short one.',
+ after:'Seven on Sunday morning. When you turn round to tell Hanne, she is already looking for her boots.',
+ real:'The German Enigma machine had the same weakness as this one: no letter could ever come out as itself. That told code-breakers where a guessed word could not stand.'},
+{id:'m12',night:'Sunday night',kind:'wheels',set:{order:[2,0,1],at:[18,0,15]},gaps:false,tools:['wheels'],swap:true,crib:'SALTANDPEPPER',cribAsk:'Two people are at the machine tonight. What would they call themselves?',
+ text:'This is Salt and Pepper, both at one table. The kettle is on and the cat is forgiven. Keep the hut for as long as you like. We have left a sending key on your step. Write to us in any code you please. We have all winter.',
+ before:'Before dawn you stand at the window. The sea draws back, and the stones come up one by one. A lantern is waiting at the far end. A second lantern sets out from the shore. It goes slowly, and then it does not go slowly at all. In the evening the receiver taps.',
+ idea:'All three wheels again, but somebody has put them back in a different order. Three wheels can stand in six orders. Swap them, and let the machine look again. You need a long word you are sure of. Who is writing tonight?',
+ after:'There are two lights on the rock tonight. On the step you find the sending key, wrapped in a tea towel, still a little floury. You put the kettle on, sit down at the desk, and take a clean sheet.',
+ real:'Marian Rejewski, a Polish mathematician, worked out the wiring of the German army’s Enigma in 1932, years before the war. Jerzy Różycki and Henryk Zygalski worked on it with him.'}
+];
+/* turn an entry into a message on the desk */
+const deal=m=>{const w={kind:m.kind,text:m.text,gaps:m.gaps,k:m.k,order:m.order,set:m.set};
+  if(m.kind==='mix')w.perm=C.mixed(C.dice(m.seed));if(m.kind==='word')w.key=key(m.word);
+  if(m.kind==='pad'){const r=C.dice(m.seed);w.text2=m.text2;w.sheet=Array.from({length:200},()=>Math.floor(r()*26))}
+  return Object.assign(C.hide(w),{id:m.id,key:w,tools:m.tools,tally:!!m.tally,lumpsRow:!!m.lumps,swap:!!m.swap,word:m.crib||null,wordRow:m.cribRow||0,ask:m.cribAsk||null,fair:m.text,fair2:m.text2||null})};
+const api={MESSAGES,deal};
+if(typeof module!=='undefined')module.exports=api;root.Story=api;
+})(typeof self!=='undefined'?self:globalThis);

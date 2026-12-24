@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The listening hut</title>
+<meta name="claude:search" content="A code-breaking game with a story. You sit in a small wooden hut on the coast while secret messages arrive, and you break each one yourself: slide a paper strip, fill in a pencil alphabet, lay down guessed words, drag columns, turn the wheels of a machine. Twelve messages teach one idea at a time, hints come in small steps, and then you can hide messages of your own for a friend to break.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mali:wght@500;600&family=Wellfleet&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="lintel">
+  <h1>The listening hut</h1>
+  <nav aria-label="Pages"><button type="button" data-page="story" aria-current="page">Story</button><button type="button" data-page="practice">Practice</button><button type="button" data-page="write">Write</button><button type="button" data-page="read">Read</button></nav>
+</header>
+<section class="window" id="window" aria-label="The window"><div id="view" role="img"></div><div class="line" id="line"></div></section>
+<main id="page"></main>
+<noscript><p style="padding:24px">The hut needs JavaScript to receive messages.</p></noscript>
+<script src="core.js"></script>
+<script src="english.js"></script>
+<script src="lexicon.js"></script>
+<script src="crack.js"></script>
+<script src="moves.js"></script>
+<script src="hints.js"></script>
+<script src="story.js"></script>
+<script src="bank.js"></script>
+<script src="scene.js"></script>
+<script src="desk.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

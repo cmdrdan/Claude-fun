@@ -10,6 +10,7 @@ Press a picture or a name to open that build.
 
 | | |
 | --- | --- |
+| [<img src="shelf/pics/hut.jpg" width="300" alt="The listening hut">](https://claude.ai/artifact/7iaFKH5A5Sg3FBM2qa1WKm) | **[The listening hut](https://claude.ai/artifact/7iaFKH5A5Sg3FBM2qa1WKm)**<br>Secret messages reach a small hut on the coast, and you break them yourself: slide a paper strip, guess a word, drag columns, turn the wheels of a machine. Twelve nights, each with one new idea, and then hidden messages to send to a friend.<br><br>[The code](builds/hut) |
 | [<img src="shelf/pics/lost-property.jpg" width="300" alt="Lost property">](https://claude.ai/artifact/X4C7bAARvUVa1P15LGBtiS) | **[Lost property](https://claude.ai/artifact/X4C7bAARvUVa1P15LGBtiS)**<br>A short story game. You run a railway lost property office for its last seven nights. People come to the hatch, you ask them questions, and you give them their things back.<br><br>[The code](builds/lost-property) |
 | [<img src="shelf/pics/street.jpg" width="300" alt="Across the street">](https://claude.ai/artifact/1bLCvsKZWjundGEDvFx5To) | **[Across the street](https://claude.ai/artifact/1bLCvsKZWjundGEDvFx5To)**<br>The post left the neighbours’ parcels at your house, with names but no windows. Watch the house opposite from six to midnight, work out who lives where, and carry the parcels over. A week of evenings, then as many more as you like.<br><br>[The code](builds/street) |
 | [<img src="shelf/pics/first-plough.jpg" width="300" alt="First plough out">](https://claude.ai/artifact/JJNQ1JCQnoRkiTRLgV3GqK) | **[First plough out](https://claude.ai/artifact/JJNQ1JCQnoRkiTRLgV3GqK)**<br>Drive the snowplough through a sleeping village and clear every street on the least fuel. Thirty-six villages, a new one each day, and a board to draw your own.<br><br>[The code](builds/first-plough) |
@@ -41,7 +42,6 @@ Not finished yet. Each one gets its place above when it is.
 - A letter from the sky, where you read snowflakes
 - A table of knots
 - A wind tunnel with ink
-- A code-breaking hut
 - A clock built from nothing
 
 <!-- end of builds -->

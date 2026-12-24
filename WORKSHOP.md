@@ -58,6 +58,7 @@ See the table in `README.md`. Artifact slugs are below.
 | fugue | d8899b67-c04f-4725-a022-b6a73d1488cd |
 | moths | 4c657454-fb35-44a8-8964-7636681ef834 |
 | street | 04cb1fc4-97b9-46d0-8499-85343c8348ba |
+| hut | 3664d0cb-8f99-4a9e-ad8f-dd81ddbdfca4 |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -97,3 +98,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 24: Across the street built (cut paper rooms, 25 kinds of clue, 43,427 checks that read every clue again from the raw evening and count the answers). The check found clues that were true by only five minutes for somebody else; the maker now uses the widest fair reading.
 - Dec 24: the front page made: `index.html`, a table with pictures in `README.md`, and an artifact, all written from `shelf/list.mjs`.
 - Dec 24: A letter from the sky (builds/snow) works in all four parts but is not finished: letters still to be checked by script, test.mjs to write, look at every size.
+- Dec 24: The listening hut finished. Twelve nights, nine kinds of message, 76,310 checks; every hint is checked true at the moment it is shown, and a hostile pasted message does nothing. Weak spots: on a phone the letter keys are narrow and the tools can cover the message; night 9 is long. Unproven: a real phone, the Morse sound by ear.

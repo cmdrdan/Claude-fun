@@ -3,6 +3,7 @@
 const link = id => 'https://claude.ai/artifact/' + id;
 export const GROUPS = [
   { name: 'Games', about: 'Something to win, or at least to finish.', builds: [
+    { dir: 'hut', title: 'The listening hut', open: link('7iaFKH5A5Sg3FBM2qa1WKm'), text: 'Secret messages reach a small hut on the coast, and you break them yourself: slide a paper strip, guess a word, drag columns, turn the wheels of a machine. Twelve nights, each with one new idea, and then hidden messages to send to a friend.' },
     { dir: 'lost-property', title: 'Lost property', open: link('X4C7bAARvUVa1P15LGBtiS'), text: 'A short story game. You run a railway lost property office for its last seven nights. People come to the hatch, you ask them questions, and you give them their things back.' },
     { dir: 'street', title: 'Across the street', open: link('1bLCvsKZWjundGEDvFx5To'), text: 'The post left the neighbours’ parcels at your house, with names but no windows. Watch the house opposite from six to midnight, work out who lives where, and carry the parcels over. A week of evenings, then as many more as you like.' },
     { dir: 'first-plough', title: 'First plough out', open: link('JJNQ1JCQnoRkiTRLgV3GqK'), text: 'Drive the snowplough through a sleeping village and clear every street on the least fuel. Thirty-six villages, a new one each day, and a board to draw your own.' },
@@ -23,4 +24,4 @@ export const GROUPS = [
   ] },
 ];
 /* being built now: no link until it is finished */
-export const BENCH = ['A letter from the sky, where you read snowflakes', 'A table of knots', 'A wind tunnel with ink', 'A code-breaking hut', 'A clock built from nothing'];
+export const BENCH = ['A letter from the sky, where you read snowflakes', 'A table of knots', 'A wind tunnel with ink', 'A clock built from nothing'];
