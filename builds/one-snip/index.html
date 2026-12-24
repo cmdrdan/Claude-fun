@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>One snip</title>
+<meta name="claude:search" content="A paper puzzle. A shape is printed on a sheet of paper. Fold the paper by dragging it, then make one straight snip through every layer, and the whole shape falls out: a star, a heart, a letter, even a picture frame. Thirty-eight shapes from easy to hard, a blank sheet for trying things, and a page for cutting paper snowflakes.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Kodchasan:wght@500;600;700&family=Londrina+Solid:wght@400;900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>One snip</h1>
+  <nav aria-label="Pages"><button type="button" id="tab-snip" aria-current="page">Shapes</button><button type="button" id="tab-flake">Snowflakes</button></nav>
+  <button type="button" id="sound" aria-pressed="false">Sound</button>
+</header>
+<main id="snip">
+  <section class="words" aria-labelledby="name">
+    <h2 id="name"></h2>
+    <p id="say" role="status"></p>
+    <p id="count"></p>
+    <div class="acts"><button type="button" id="next" class="go" hidden>Next shape</button><button type="button" id="undo">Undo</button><button type="button" id="fresh">Fresh sheet</button><button type="button" id="hint">Hint</button></div>
+  </section>
+  <div class="stage"><canvas id="table" tabindex="0" role="application" aria-label="The paper. Drag it to fold it, or drag across it from outside to snip. With keys: arrows choose a fold, Enter folds or snips, Backspace undoes." aria-describedby="say"></canvas></div>
+  <section class="shapes" id="shapes" aria-label="All the shapes"></section>
+</main>
+<main id="flake" hidden>
+  <section class="words" aria-labelledby="fname">
+    <h2 id="fname">Snowflakes</h2>
+    <p id="fsay" role="status"></p>
+    <div class="acts"><button type="button" id="fkeep" class="go">Let it snow</button><button type="button" id="fmake">Cut one for me</button><button type="button" id="fundo">Undo</button><button type="button" id="fnew">Fresh sheet</button><button type="button" id="fclear" hidden>Clear the sky</button></div>
+  </section>
+  <div class="cone"><canvas id="cone" role="img" aria-label="The folded paper. Draw a shape on it to cut that shape out."></canvas></div>
+  <div class="night"><canvas id="night" role="img" aria-label="The same paper unfolded, against the night, with the snowflakes you have made"></canvas></div>
+</main>
+<noscript><p>The paper needs JavaScript to fold.</p></noscript>
+<script src="paper.js"></script>
+<script src="shapes.js"></script>
+<script src="table.js"></script>
+<script src="flakes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

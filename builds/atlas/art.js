@@ -129,7 +129,8 @@
       const k1 = 1 / top;
       for (let j = 0; j < g.H; j++) for (let i = 0; i < W; i++) {
         const k = j * W + i, h = H[k], q = k * 4;
-        if (h < 0) { const t = clamp(1 + h * (hiK || 0.02), 0, 1); d[q] = lerp(SEA[0], SHOAL[0], t * 0.6); d[q + 1] = lerp(SEA[1], SHOAL[1], t * 0.6); d[q + 2] = lerp(SEA[2], SHOAL[2], t * 0.6); d[q + 3] = 255; continue; }
+        if (h < 0) { const t = clamp(1 + h * (hiK || 0.02), 0, 1) * Math.min(1, Math.min(i, W - 1 - i, j, g.H - 1 - j) / (W * 0.09)); // fades out before the edge of the sheet
+          d[q] = lerp(SEA[0], SHOAL[0], t * 0.6); d[q + 1] = lerp(SEA[1], SHOAL[1], t * 0.6); d[q + 2] = lerp(SEA[2], SHOAL[2], t * 0.6); d[q + 3] = 255; continue; }
         const r = i < W - 1 ? H[k + 1] : h, b = j < g.H - 1 ? H[k + W] : h, s = clamp(1 + ((h - (r < 0 ? h : r)) * -1 + (h - (b < 0 ? h : b)) * -1) * -5.2 * k1 * 2.4, 0.42, 1.35), t = Math.min(1, h * k1);
         const R = t < 0.35 ? lerp(214, 236, t / 0.35) : lerp(236, 250, (t - 0.35) / 0.65), G = t < 0.35 ? lerp(226, 222, t / 0.35) : lerp(222, 248, (t - 0.35) / 0.65), B = t < 0.35 ? lerp(168, 170, t / 0.35) : lerp(170, 240, (t - 0.35) / 0.65);
         const c = s < 1 ? 1 - s : 0; d[q] = Math.min(255, R * s + 60 * c); d[q + 1] = Math.min(255, G * s + 66 * c); d[q + 2] = Math.min(255, B * s + 120 * c); d[q + 3] = 255;

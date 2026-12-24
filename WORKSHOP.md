@@ -53,11 +53,12 @@ See the table in `README.md`. Artifact slugs are below.
 | switch-to-game | 81772f8d-cb4e-49f4-ba04-cf5ec4c99446 |
 | loom | 1fb85c1e-2958-4f87-b563-40831e71979d |
 | night-sky | 7309d67f-f763-49e8-8567-e1f544cd7385 |
+| atlas | 5e6fb324-b5ca-4204-b636-b26e73ee4a21 |
+| one-snip | 0f14a77a-094d-47c6-b083-cec6de43d17b |
 
 ## Ideas not started
 
 - Optical bench: lenses, mirrors and prisms with true light rays and colours, then puzzles.
-- Folding paper: crease patterns that really fold, with a check for whether they can fold flat.
 - Marble machine: build a run from parts, with honest physics.
 - Deep time: one long walk through the age of the Earth, to scale.
 
@@ -72,3 +73,5 @@ See the table in `README.md`. Artifact slugs are below.
 - Dec 24: switch-to-game finished. Both games run on the gates and match a second model tick by tick.
 - Dec 24: loom finished. The cloth view now opens close enough to see the pattern. Still to do: try it on a real phone and listen to the sound.
 - Dec 24: night-sky finished. Checked against published positions: Sun and planets within about 2 arcseconds since 1901. Credits are in SOURCES.md and on the page.
+- Dec 24: atlas finished. Thirty worlds pass every check (rivers run downhill, names mean what is there, rulers rule one at a time). Its test takes two to three minutes. Still to do: pinch on a real phone.
+- Dec 24: one-snip finished. All 38 shapes were solved with real mouse drags. The snip counts a folded edge as cut, as real paper would, and that showed the first crown and fish did not work.

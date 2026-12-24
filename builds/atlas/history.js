@@ -29,8 +29,8 @@
       for (const f of w.features) { if (f.kind === 'cape' && D(f.cell) < 13) K.cape = { feature: f.id }; }
       if (w.lands[w.landOf[c]].size < 420 && w.landOf[c] !== w.main) K.island = {};
       if (w.surf[c] > 260 && saddle(w, c)) K.pass = {};
-      let s = 0, q = 0; for (let k = 0; k < 12; k++) { const i = nearest(m, x + A.core.cos(k * 0.5236) * 26, y + A.core.sin(k * 0.5236) * 26); s += w.sea[i] ? 0 : w.surf[i]; q++; }
-      if (w.surf[c] - s / q > 42) K.hill = {};
+      let s = 0, q = 0; for (let k = 0; k < 12; k++) { const i = nearest(m, x + A.core.cos(k * 0.5236) * 26, y + A.core.sin(k * 0.5236) * 26); if (!w.sea[i]) { s += w.surf[i]; q++; } }
+      if (w.surf[c] - s / 12 > 42 && (!q || w.surf[c] - s / q > 22)) K.hill = {}; // above the sea and above the land behind it
       const b = w.biome[c];
       if ((b === B.DESERT || b === B.STEPPE || b === B.SAVANNA) && rv < 0 && !K.lake && !K.mouth) K.well = {};
       if (w.wood[c] > 0.4) K.wood = {};
@@ -108,20 +108,23 @@
       /* ---- the ground each town works ---- */
       const cellTown = new Int16Array(n).fill(-1), cellCost = new Float32Array(n).fill(1e9), heap = new Heap(n);
       const seen = new Float32Array(n), stamp = new Int32Array(n); let tick = 0;
-      function spread(t, rad) {
+      const foot = new Float64Array(m.nbr.length); // what each step on foot costs; the ground does not change
+      for (let i = 0; i < n; i++) for (let e = m.off[i]; e < m.off[i + 1]; e++) foot[e] = w.sea[i] ? -1 : walk(w, i, e);
+      const walks = new Map(); // how far each site is on foot from a town, worked out once
+      function spread(t, rad, later) {
         tick++; heap.n = 0; heap.push(0, t.cell); seen[t.cell] = 0; stamp[t.cell] = tick; t.reach = rad;
         while (heap.n) {
           const i = heap.pop(), c0 = heap.key; if (c0 > seen[i] + 1e-3) continue;
           if (cellTown[i] !== t.id) { cellTown[i] = t.id; H.logCell.push(i); H.logYear.push(year); H.logTown.push(t.id); }
           cellCost[i] = c0;
           for (let e = m.off[i]; e < m.off[i + 1]; e++) {
-            const j = m.nbr[e], c = walk(w, i, e); if (c < 0) continue; const q = c0 + c; if (q > rad) continue;
+            const j = m.nbr[e], c = foot[e]; if (c < 0) continue; const q = c0 + c; if (q > rad) continue;
             if (stamp[j] === tick && q >= seen[j]) continue;
             if (cellTown[j] !== t.id && cellTown[j] >= 0 && q > cellCost[j] - 2) continue;
             stamp[j] = tick; seen[j] = q; heap.push(q, j);
           }
         }
-        recount();
+        if (!later) recount();
       }
       function recount() {
         for (const t of towns) { t.field = 0; t.size = 0; t.trees = 0; }
@@ -129,28 +132,29 @@
       }
       function release(t) {
         for (let i = 0; i < n; i++) if (cellTown[i] === t.id) { cellTown[i] = -1; cellCost[i] = 1e9; H.logCell.push(i); H.logYear.push(year); H.logTown.push(-1); }
-        for (const l of t.links) { const o = towns[l.to]; if (o.end === null) spread(o, o.reach); }
+        for (const l of t.links) { const o = towns[l.to]; if (o.end === null) spread(o, o.reach, true); }
+        recount();
       }
 
       /* ---- roads: the cheapest way over the ground, and old roads are cheaper still ---- */
-      const onRoad = new Uint8Array(n), prev = new Int32Array(n);
+      const onRoad = new Uint8Array(n), prev = new Int32Array(n), ahead = new Float64Array(n);
       function path(a, b, sea) {
-        tick++; heap.n = 0; const gx = X[b], gy = Y[b], h = (i) => dist(X[i], Y[i], gx, gy) * (sea ? 0.98 : 0.42);
-        seen[a] = 0; stamp[a] = tick; prev[a] = -1; heap.push(h(a), a);
+        tick++; heap.n = 0; const gx = X[b], gy = Y[b], pull = sea ? 0.98 : 0.42; ahead[a] = dist(X[a], Y[a], gx, gy) * pull;
+        seen[a] = 0; stamp[a] = tick; prev[a] = -1; heap.push(ahead[a], a);
         while (heap.n) {
-          const i = heap.pop(), k = heap.key; if (i === b) break; if (k > seen[i] + h(i) + 1e-2) continue;
+          const i = heap.pop(), k = heap.key; if (i === b) break; if (sea && k > 640) return null; if (k > seen[i] + ahead[i] + 1e-2) continue; // no captain sails further than that
           for (let e = m.off[i]; e < m.off[i + 1]; e++) {
             const j = m.nbr[e]; let c;
-            if (sea) { if (!w.sea[j] && j !== b) continue; if (m.edge[j]) continue; c = m.len[e] * (w.shore[j] < 9 && j !== b ? 2.1 : w.shore[j] < 18 ? 1.25 : 1); } else { c = walk(w, i, e); if (c < 0) continue; if (onRoad[j] && onRoad[i]) c *= 0.45; }
-            const q = seen[i] + c; if (stamp[j] === tick && q >= seen[j] - 1e-6) continue;
-            stamp[j] = tick; seen[j] = q; prev[j] = i; heap.push(q + h(j), j);
+            if (sea) { if (!w.sea[j] && j !== b) continue; if (m.edge[j]) continue; c = m.len[e] * (w.shore[j] < 9 && j !== b ? 2.1 : w.shore[j] < 18 ? 1.25 : 1); } else { c = foot[e]; if (c < 0) continue; if (onRoad[j] && onRoad[i]) c *= 0.45; }
+            const q = seen[i] + c; if (stamp[j] !== tick) { stamp[j] = tick; ahead[j] = dist(X[j], Y[j], gx, gy) * pull; } else if (q >= seen[j] - 1e-6) continue;
+            seen[j] = q; prev[j] = i; heap.push(q + ahead[j], j);
           }
         }
         if (stamp[b] !== tick) return null;
         const cells = []; let i = b; while (i >= 0) { cells.push(i); i = prev[i]; if (cells.length > n) return null; } cells.reverse();
         return { cells, cost: seen[b] };
       }
-      function straight(cells) { let c = 0; for (let k = 1; k < cells.length; k++) for (let e = m.off[cells[k - 1]]; e < m.off[cells[k - 1] + 1]; e++) if (m.nbr[e] === cells[k]) c += Math.max(0, walk(w, cells[k - 1], e)); return c; }
+      function straight(cells) { let c = 0; for (let k = 1; k < cells.length; k++) for (let e = m.off[cells[k - 1]]; e < m.off[cells[k - 1] + 1]; e++) if (m.nbr[e] === cells[k]) c += Math.max(0, foot[e]); return c; }
       const passes = [];
       function road(a, b, causes) {
         if (a.links.some((l) => l.to === b.id && l.kind === 'road')) return null;
@@ -172,9 +176,11 @@
         return R;
       }
       const cleanPass = (S) => { for (const k of ['iron', 'tin', 'copper', 'silver', 'gold', 'salt', 'barley', 'gull', 'low', 'warm']) S.delete(k); return S; };
+      const crossings = new Map();
       function lane(a, b) {
         if (a.links.some((l) => l.to === b.id)) return null;
-        const p = path(a.cell, b.cell, true); if (!p || p.cost > 620) return null;
+        const key = a.cell * n + b.cell; let p = crossings.get(key); if (p === undefined) crossings.set(key, p = path(a.cell, b.cell, true)); // the sea does not change either
+        if (!p || p.cost > 620) return null;
         const L = { id: lanes.length, a: a.id, b: b.id, cells: p.cells, year, end: null, cost: p.cost };
         lanes.push(L); a.links.push({ to: b.id, kind: 'lane', id: L.id, cost: p.cost * 0.4 }); b.links.push({ to: a.id, kind: 'lane', id: L.id, cost: p.cost * 0.4 });
         return L;
@@ -190,6 +196,7 @@
       function nameTown(c, people, extra) {
         const L = w.peoples[people].tongue, K = siteKinds(w, c), T = facts(w, c, 'town'), wt = { mouth: 5, meeting: 3, harbour: 3, ford: 3, lake: 2.6, pass: 4, mine: 4, well: 3, hill: 1.6, cape: 2, island: 2, wood: 1, field: 1.2, strand: 1 };
         for (const k of ['smoke', 'fire']) T.delete(k); const D = w.deposits.find((d) => dist(X[d.cell], Y[d.cell], X[c], Y[c]) < 9); if (D && !K.mine) K.mine = { deposit: D.id };
+        if (K.mine) for (const k of ['iron', 'tin', 'copper', 'silver', 'gold', 'salt']) if (k !== w.deposits[K.mine.deposit].kind) T.delete(k); // a mine is named for what comes out of it
         const worn = (k) => w.wordUse[k + '/' + L.id] || 0, heads = []; for (const k in K) for (let q = 0; q < Math.max(1, Math.round(wt[k] * 4 / (1 + worn(k) * 0.55))); q++) heads.push(k); for (const k of ['home', 'hearth', 'market']) for (let q = 0; q < Math.round((heads.length ? 1.6 : 4) / (1 + worn(k) * 0.4)) + (heads.length ? 0 : 1); q++) heads.push(k);
         const via = K.mouth || K.ford, fixed = [], from = {};
         if (via && w.rivers[via.river].feature !== undefined) { const rk = w.features[w.rivers[via.river].feature].name.keys, h = K.mouth ? 'mouth' : 'ford'; if (rk.length === 2 && r.chance(0.72)) { fixed.push([rk[0], 'river', h], [rk[0], h]); from.river = via.river; } }
@@ -198,7 +205,7 @@
         if (extra) for (const k of extra) { T.add(k); taste[k] = 5; }
         const nm = coin(w, r, reg, L, T, heads, taste, { max: 9, fixed }) || coin(w, r, reg, L, T, ['home', ...heads], null, { max: 13 }) || coin(w, r, reg, L, T, ['home', ...heads], null, { max: 15, plain: true, loose: true });
         if (!nm) return null;
-        const head = nm.keys[nm.keys.length - 1]; w.wordUse[head + '/' + L.id] = worn(head) + 1; nm.site = K[head] ? { [head]: K[head] } : {}; if (from.river !== undefined && fixed.some((f) => f.join() === nm.keys.join())) nm.river = from.river;
+        const head = nm.keys[nm.keys.length - 1]; w.wordUse[head + '/' + L.id] = worn(head) + 1; nm.site = K[head] ? { [head]: K[head] } : {}; if (from.river !== undefined && head !== 'mine' && fixed.some((f) => f.join() === nm.keys.join())) nm.river = from.river;
         nm.year = year; nm.kinds = Object.keys(K); return nm;
       }
       function found(c, people, parent, o) {
@@ -231,7 +238,7 @@
       }
 
       /* ---- realms ---- */
-      const HUES = 9;
+      const HUES = 9, TWIN = [6, 3, 8, 1, 6, 7, 0, 5, 2]; // the colour most easily mistaken for each
       function realmTowns(R) { return R.towns.map((i) => towns[i]); }
       function setRealm(t, id) {
         if (t.realm === id) return; if (t.realm >= 0) { const o = realms[t.realm]; o.towns = o.towns.filter((q) => q !== t.id); }
@@ -242,7 +249,7 @@
         return coin(w, r, reg, L, T, type === 'horde' ? ['folk'] : ['land', 'land', 'folk'], { wolf: 3, bear: 3, eagle: 3, horse: 4, oak: 2, white: 2, sun: 2, north: 3, south: 3, east: 3, west: 3, boar: 2, whale: 2 }, { max: 9 });
       }
       function hue(t) { // a colour none of the neighbours has
-        const c = new Array(HUES).fill(0); for (const R of realms) { if (R.end !== null && year - R.end > 60) continue; const o = towns[R.capital], d = dist(o.x, o.y, t.x, t.y); c[R.hue] += R.end === null ? 6 + 500 / (60 + d) : 1; }
+        const c = new Array(HUES).fill(0); for (const R of realms) { if (R.end !== null && year - R.end > 60) continue; const o = towns[R.capital], d = dist(o.x, o.y, t.x, t.y); const v = R.end === null ? 6 + 500 / (60 + d) : 1; c[R.hue] += v; c[TWIN[R.hue]] += v * 0.55 * Math.min(1, 160 / (60 + d)); }
         let b = 0; const off = r.int(HUES); for (let k = 0; k < HUES; k++) { const q = (k + off) % HUES; if (c[q] < c[b] || k === 0) b = q; } return b;
       }
       function newRealm(t, type, ruler, how, causes, more, why) {
@@ -250,6 +257,7 @@
         const nm = type === 'league' ? { text: townName(t).text, keys: townName(t).keys, gloss: townName(t).gloss, tongue: t.people, borrowed: true } : realmName(t, type); const N = nm || { text: townName(t).text, keys: townName(t).keys, gloss: townName(t).gloss, tongue: t.people, borrowed: true };
         const R = { id: realms.length, kind: 'realm', isRealm: 1, name: N, type, people: t.people, founded: year, end: null, endWhy: null, capital: t.id, capitals: [[year, t.id]], towns: [], rulers: [], hue: hue(t), stable: 0.72, truce: {}, claims: {}, tired: 0, creed: t.creed, peak: 1, last: {}, seen: {} };
         R.long = { kingdom: `Kingdom of ${N.text}`, league: `League of ${N.text}`, horde: `Riders of ${N.text}`, abbey: `Abbacy of ${N.text}`, duchy: `Duchy of ${N.text}` }[type];
+        const again = realms.filter((q) => q.type === type && q.name.text === N.text).length; if (again) { R.again = again + 1; R.long = ['', 'Second ', 'Third ', 'Fourth ', 'Fifth ', 'Sixth ', 'Seventh ', 'Last '][Math.min(7, again)] + R.long; }
         realms.push(R); setRealm(t, R.id); if (more) for (const o of more) setRealm(o, R.id);
         R.rise = ev('rise', 3, { town: t, realm: R, by: ruler, how, more, was, why, at: t, why2: was && how === 'revolt' ? unrestWhy(t, was) : `${townName(t).text} had about ${souls(t.pop)} people. ${t.links.length ? 'None of the free towns on its roads was larger.' : ''}` }, causes); crown(R, ruler, true); R.last.rise = R.rise; return R;
       }
@@ -376,7 +384,7 @@
         /* rivers carry soil down, and more of it where the woods are gone */
         for (const t of T) if (t.harbour && !t.island && t.sites.mouth && !t.links.some((l) => towns[l.to].island) && t.pop > 3800 && year - t.founded > 160 && t.water > 9000 && t.trees / Math.max(1, t.size) < 0.34 && r.chance(0.0011)) { t.harbour = false; for (const l of t.links) if (l.kind === 'lane' && lanes[l.id].end === null) lanes[l.id].end = year; t.links = t.links.filter((l) => l.kind !== 'lane' || (t.island && towns[l.to].end === null)); for (const o of T) if (!t.island) o.links = o.links.filter((l) => l.to !== t.id || l.kind !== 'lane'); t.wealth *= 0.6; t.last.silt = ev('silt', 2, { town: t, river: w.rivers[t.riverId] && w.rivers[t.riverId].feature !== undefined ? w.features[w.rivers[t.riverId].feature] : null, why2: `Only about ${Math.round(100 * t.trees / Math.max(1, t.size))}% of the land around the town still had trees to hold the soil.` }, recent(t.last.flood, 30)); }
         /* fire in the thatch */
-        for (const t of T) if (t.pop > 3500 && r.chance(0.0009)) { const dead = Math.round(t.pop * r.range(0.004, 0.03)); t.pop -= dead; t.wealth *= 0.7; const lost = t.works.find((q) => q.end === null && (q.kind === 'library' || q.kind === 'temple')); if (lost && r.chance(0.6)) breakWork(t, lost); t.last.fire = ev('fire', lost && lost.end === year ? 2 : 1, { town: t, dead, lost: lost && lost.end === year ? lost : null }, lost && lost.end === year ? [lost.ev] : []); }
+        for (const t of T) if (t.pop > 3500 && r.chance(0.0009) && (t.last.fire === undefined || year - events[t.last.fire].year > 40)) { const dead = Math.round(t.pop * r.range(0.004, 0.03)); t.pop -= dead; t.wealth *= 0.7; const lost = t.works.find((q) => q.end === null && (q.kind === 'library' || q.kind === 'temple')); if (lost && r.chance(0.6)) breakWork(t, lost); t.last.fire = ev('fire', lost && lost.end === year ? 2 : 1, { town: t, dead, lost: lost && lost.end === year ? lost : null }, lost && lost.end === year ? [lost.ev] : []); }
 
         /* plague */
         const trafficking = T.filter((t) => t.pop > 4500);
@@ -498,11 +506,15 @@
 
       function settle(t) {
         // walk out from the parent and look for the best empty place
-        tick++; heap.n = 0; heap.push(0, t.cell); seen[t.cell] = 0; stamp[t.cell] = tick; const LIM = 175;
-        while (heap.n) { const i = heap.pop(), c0 = heap.key; if (c0 > seen[i] + 1e-3) continue; for (let e = m.off[i]; e < m.off[i + 1]; e++) { const j = m.nbr[e], c = walk(w, i, e); if (c < 0) continue; const q = c0 + c; if (q > LIM || (stamp[j] === tick && q >= seen[j])) continue; stamp[j] = tick; seen[j] = q; heap.push(q, j); } }
+        const LIM = 175; let far = walks.get(t.cell);
+        if (!far) {
+          tick++; heap.n = 0; heap.push(0, t.cell); seen[t.cell] = 0; stamp[t.cell] = tick;
+          while (heap.n) { const i = heap.pop(), c0 = heap.key; if (c0 > seen[i] + 1e-3) continue; for (let e = m.off[i]; e < m.off[i + 1]; e++) { const j = m.nbr[e], c = foot[e]; if (c < 0) continue; const q = c0 + c; if (q > LIM || (stamp[j] === tick && q >= seen[j])) continue; stamp[j] = tick; seen[j] = q; heap.push(q, j); } }
+          walks.set(t.cell, far = new Map()); for (const s of sites) if (stamp[s.c] === tick) far.set(s.c, seen[s.c]);
+        }
         const Ls = live(), way = w.peoples[t.people].way; let best = null, bs = 0.62;
         for (const s of sites) {
-          if (s.mine !== undefined) continue; const c = s.c, x = X[c], y = Y[c], dd = dist(x, y, t.x, t.y); if (dd > 330) continue; let by = 'road', cost = stamp[c] === tick ? seen[c] : 1e9;
+          if (s.mine !== undefined) continue; const c = s.c, x = X[c], y = Y[c], dd = dist(x, y, t.x, t.y); if (dd > 330) continue; let by = 'road', cost = far.has(c) ? far.get(c) : 1e9;
           if (cost > LIM) { if (!t.harbour || w.shore[c] > 10 || dd > 300 || year < 40) continue; by = 'sea'; cost = dd * 0.55 + 20; if (w.lands[w.landOf[c]].size < 45) continue; }
           let close = 1e9; for (const o of Ls) close = Math.min(close, dist(o.x, o.y, x, y)); if (close < 44) continue;
           const v = s.s * (cellTown[c] >= 0 && cellTown[c] !== t.id ? 0.72 : 1) * (0.55 + 0.45 * smooth(42, 90, close)) - cost / 420 + (way === 'sea' && w.shore[c] < 9 ? 0.25 : 0) + (by === 'sea' && !w.lands[w.landOf[c]].settled ? 0.35 : 0) + r.f() * 0.3;
@@ -578,7 +590,7 @@
       }
       function declare(R, O, cause) {
         if (cause.k === 'quarrel') cause.thing = teller.quarrel(cause.link);
-        const W = { id: wars.length, kind: 'war', a: R.id, b: O.id, from: year, end: null, cause, took: [], back: [], dead: 0, rounds: 0, aTired: 0, bTired: 0, holdOut: r.irange(3, 11) }; W.name = teller.warName(W, H); wars.push(W); const g = person({ people: R.people, home: R.capital, role: 'general', age: r.irange(30, 52), least: 2 }); W.ga = g.id;
+        const W = { id: wars.length, kind: 'war', a: R.id, b: O.id, from: year, end: null, cause, took: [], back: [], dead: 0, rounds: 0, aTired: 0, bTired: 0, holdOut: r.irange(3, 11) }; W.name = teller.warName(W, H); wars.push(W); const g = person({ people: R.people, home: R.capital, role: 'general', age: r.irange(30, 52), least: 2 }); for (let k = 0; k < 6 && g.name === P(R.ruler).name; k++) g.name = w.peoples[R.people].tongue.given(g.sex); W.ga = g.id;
         W.ev = ev('war', 3, { war: W, realm: R, other: O, by: P(R.ruler), general: g, cause, at: cause.town, why2: `${R.name.text} had ${souls(realmPop(R))} people in ${R.towns.length} ${R.towns.length === 1 ? 'town' : 'towns'}. ${O.name.text} had ${souls(realmPop(O))} in ${O.towns.length}.` }, [cause.ev, ...(cause.k === 'claim' ? [] : recent(R.last.lostwar, 40))]); g.known = W.ev; R.last.war = O.last.war = W.ev;
       }
       function campaign(W) {

@@ -95,7 +95,7 @@
       /* straits: two coasts that nearly touch */
       const lab = new Int32Array(n).fill(-1), ld = new Float32Array(n).fill(1e9), H = new Heap(n);
       for (let i = 0; i < n; i++) if (!w.sea[i]) { lab[i] = w.landOf[i]; ld[i] = 0; H.push(0, i); }
-      while (H.n) { const i = H.pop(); if (H.key > ld[i] + 1e-6) continue; for (let e = m.off[i]; e < m.off[i + 1]; e++) { const j = m.nbr[e], q = ld[i] + m.len[e]; if (w.sea[j] && q < ld[j]) { ld[j] = q; lab[j] = lab[i]; H.push(q, j); } } }
+      while (H.n) { const i = H.pop(); if (H.key > ld[i] + 1e-3) continue; for (let e = m.off[i]; e < m.off[i + 1]; e++) { const j = m.nbr[e], q = ld[i] + m.len[e]; if (w.sea[j] && q < ld[j]) { ld[j] = q; lab[j] = lab[i]; H.push(q, j); } } }
       w.seaNear = lab;
       const st = []; for (let i = 0; i < n; i++) if (w.sea[i] && ld[i] < 26) for (let e = m.off[i]; e < m.off[i + 1]; e++) { const j = m.nbr[e]; if (w.sea[j] && lab[j] !== lab[i] && Math.min(w.lands[lab[i]].size, w.lands[lab[j]].size) > 90) st.push([ld[i] + ld[j], i]); }
       st.sort((a, b) => a[0] - b[0] || a[1] - b[1]); const sk = [];
@@ -231,6 +231,7 @@
         if (kind === 'lake') { if (!w.lakes[f.lake].closed) { T.delete('bitter'); T.delete('salt'); T.add('still'); } if (f.size > 45) T.add('deep'); }
         for (const k of ['iron', 'tin', 'copper', 'silver', 'gold']) if (['sea', 'gulf', 'bay', 'cape', 'strait', 'steppe', 'desert', 'marsh'].includes(kind)) T.delete(k);
         f.name = coin(w, r, reg, L, T, HEAD[kind], TASTE[kind], { max: kind === 'river' ? 9 : 11, plain: kind === 'river' }) || coin(w, r, reg, w.peoples[(p + 1) % w.peoples.length].tongue, T, HEAD[kind], null, { max: 13, plain: true });
+        if (!f.name && kind === 'river') { const at = riverPlace(w, f), gx = m.x[at] / m.W - 0.5, fy = m.y[at] / m.H - 0.5; T.add(Math.abs(gx) > Math.abs(fy) ? (gx < 0 ? 'west' : 'east') : fy < 0 ? 'north' : 'south'); } // nothing else to say of it: say which half of the map it is in
         for (let q = 0; !f.name && q < w.peoples.length; q++) f.name = coin(w, r, reg, w.peoples[(p + q) % w.peoples.length].tongue, T, HEAD[kind], null, { max: 16, plain: true, loose: true });
         if (!f.name) { f.name = { text: '', keys: [], gloss: '', tongue: p }; f.nameless = true; }
         f.label = full(kind, f.name.text, r, f);

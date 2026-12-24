@@ -14,6 +14,8 @@ To open one, go into its folder and double-click `index.html`. Nothing needs ins
 | [From switch to game](builds/switch-to-game) | Start with one electric switch, wire up gates, memory and a processor, and end by playing a game on the computer you built: 41,408 gates, every one simulated. |
 | [The loom](builds/loom) | Weave on a wooden loom in 3D, change the pattern square by square, and see it as a folded blanket down to single threads. Thirty-five patterns, and it can weave your own words. |
 | [Tonight's sky](builds/night-sky) | The real sky above a painted hill, for 111 places and any night from 1600 to 2400. Find planets, play the night, and jump to eclipses and full Moons. |
+| [Atlas of nowhere](builds/atlas) | Type any word and it grows into an island world: carved by rain, named in invented languages, and a thousand years of history you can slide through on the map. |
+| [One snip](builds/one-snip) | Fold a sheet of paper so that one straight snip cuts out a whole star, heart or letter H. Thirty-eight shapes, a blank sheet, and paper snowflakes that fall behind your work. |
 
 More are on the way. The working notes are in [WORKSHOP.md](WORKSHOP.md).
 

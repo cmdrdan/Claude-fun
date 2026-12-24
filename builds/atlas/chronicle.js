@@ -133,7 +133,7 @@
         },
         minetown: (c) => say('minetown', [
           J(() => S`${N(c.by)} of ${T(c.from)} found ${c.metal} and told only ${his(c.by)} brother. By autumn there were 300 people on the spot. They called it ${T(c.town)}, ${G(c.town)}.`),
-          J(() => S`${Cap(c.metal)} was found in the ground, and a town was found on top of it the same year. ${T(c.town)}, ${G(c.town)}, was ${N(c.by)}\u2019s doing.`),
+          J(() => S`${Cap(c.metal)} was found in the ground, and a town was founded on top of it the same year. ${T(c.town)}, ${G(c.town)}, was ${N(c.by)}\u2019s doing.`),
           J(() => S`A mining camp began at ${T(c.town)}, ${G(c.town)}, after ${N(c.by)} walked into ${T(c.from)} with a pocketful of ${c.metal}.`),
           () => S`${N(c.by)} of ${T(c.from)} struck ${c.metal}, and a camp grew up round the shaft. It is called ${T(c.town)}, ${G(c.town)}.`,
           () => S`Miners from ${T(c.from)} followed a seam of ${c.metal} into the hills and stayed. Their town is ${T(c.town)}, ${G(c.town)}. ${N(c.by)} had found the seam.`,
@@ -260,9 +260,9 @@
           () => S`${T(c.town)} caught it from ${T(c.from)} and lost ${about(c.dead)} people, more than any other town that year.`
         ]),
         plagueend: (c) => [...say('pend', [
-          () => S`${Cap(c.plague.name)} burned itself out. It had visited ${num(c.count)} towns and killed about ${about(c.plague.dead)} people since ${E(c.plague.ev, String(c.plague.year))}.`,
-          () => S`The last grave of ${c.plague.name} was dug at ${T(c.town)}. The count, over ${num(c.count)} towns, was about ${about(c.plague.dead)}.`,
-          () => S`No new cases of ${c.plague.name} after midsummer. About ${about(c.plague.dead)} people were dead in ${num(c.count)} towns.`
+          () => S`${Cap(c.plague.name)} burned itself out. It had visited ${num(c.count)} ${c.count === 1 ? 'town' : 'towns'} and killed about ${about(c.plague.dead)} people since ${E(c.plague.ev, String(c.plague.year))}.`,
+          () => S`The last grave of ${c.plague.name} was dug at ${T(c.town)}. The count, over ${num(c.count)} ${c.count === 1 ? 'town' : 'towns'}, was about ${about(c.plague.dead)}.`,
+          () => S`No new cases of ${c.plague.name} after midsummer. About ${about(c.plague.dead)} people were dead in ${num(c.count)} ${c.count === 1 ? 'town' : 'towns'}.`
         ]), ...(c.spared ? say('pend2', [J(() => S` ${T(c.spared)} had shut its gates early, was called heartless, and lost nobody.`), J(() => S` ${T(c.spared)} was spared, and has given six different reasons why.`), () => S` ${T(c.spared)} had turned the carts away and was spared.`]) : []), ...(c.by ? maybe(1, 'pend3', [J(() => S`${N(c.by)}, a physician, had noticed that it kept to the ${r.pick(['wells', 'wharves', 'inns', 'rag markets'])}, and was thanked some years later.`), J(() => S`${N(c.by)}, who had nursed the sick throughout and never caught it, was asked for the secret and said \u201csoup\u201d.`), J(() => S`${N(c.by)} wrote down what had worked. It was a short book.`), J(() => S`${N(c.by)} the physician had burned the bedding, against all advice, and was right.`)]) : [])],
         work: (c) => {
           const k = c.work.kind, t = c.town, p = c.by, late = c.late, took = Y - c.work.started, be = c.because && c.because.length;
@@ -400,7 +400,7 @@
             () => S`A rising at ${T(t)} succeeded, and ${Rl(R)}${mean ? [...mean, ','] : ''} was cut out of ${Rs(c.was)} with ${N(p)} at its head.`
           ]), ...revoltWhy(c.why, c.was, t), ...(more ? say('rise-more', [() => S` ${more} went with it.`, () => S` ${more} followed.`]) : [])];
           if (c.how === 'rival') return [...say('rise-riv', [
-            () => S`${N(p)} would not be ruled by ${his(p)} own family. ${She(p)} held ${T(t)}${more ? S`, ${more}` : ''} and had ${him(p)}self crowned ${ti} there.`,
+            () => S`${N(p)} would not be ruled by ${his(p)} own family. ${She(p)} had ${him(p)}self crowned ${ti} at ${T(t)}${more ? S`, and held ${more} as well` : ''}.`,
             J(() => S`The old ruler\u2019s second child had a second opinion. ${N(p)} took ${T(t)}${more ? S`, with ${more}` : ''}, out of ${Rl(c.was)}.`)
           ]), ...S` There were now two courts, and the new one was ${Rl(R)}${mean}.`];
           if (c.how === 'noheir') return say('rise-no', [
@@ -435,7 +435,14 @@
           J(() => S`There being no heir, ${N(c.by)} walked into the hall at ${T(H.towns[c.capId])} and sat down in the chair. Nobody moved ${him(c.by)}. A new house rules ${Rs(c.realm)}.`),
           J(() => S`${N(c.by)}, lately commander of the guard, was chosen as ${title(c.realm, c.by)} of ${Rs(c.realm)} by the guard.`),
           J(() => S`The old line of ${Rl(c.realm)} was finished. After ${num(3 + r.int(17))} days of talk the crown went to ${N(c.by)}, who had done the least talking.`),
+          J(() => S`The crown of ${Rs(c.realm)} lay on a cushion all winter, there being no heir to put under it. In spring it went to ${N(c.by)}.`),
+          J(() => S`Eleven people claimed the crown of ${Rs(c.realm)}, and none of them could prove it. ${N(c.by)}, who had not claimed it, was made ${title(c.realm, c.by)}.`),
+          J(() => S`${N(c.by)} became ${title(c.realm, c.by)} of ${Rs(c.realm)} with no right to it at all, and said so at the feast. It was thought refreshing.`),
+          J(() => S`The family that ruled ${Rs(c.realm)} had run out. The keys were given to ${N(c.by)} for safe keeping, and never asked for again.`),
+          J(() => S`Nobody was left of the old house of ${Rs(c.realm)} but a great-aunt, who declined. ${N(c.by)} did not.`),
           () => S`The old line of ${Rl(c.realm)} was finished, and ${N(c.by)} began a new one.`,
+          () => S`${Rs(c.realm)} had no heir. ${N(c.by)} took the crown and kept it.`,
+          () => S`A new house came to power in ${Rs(c.realm)}, with ${N(c.by)} at the head of it.`,
           () => S`With no heir in ${Rs(c.realm)}, the lords chose ${N(c.by)} as ${title(c.realm, c.by)}.`
         ]),
         elect: (c) => say('elect', [
@@ -477,13 +484,13 @@
             grain: () => say('w-grain', [() => S`${Rs(A1)} had starved in ${E(k.ev, String(evYear(k.ev)))} while the barns at ${T(k.town)} were full.`, () => S`After the hunger of ${E(k.ev, String(evYear(k.ev)))} the army was the only thing in ${Rs(A1)} still being fed, and it was sent toward ${T(k.town)}, where there was corn.`]),
             creed: () => say('w-creed', [() => S`${TN(A1, c.by)} held ${k.creed.tenet}, and that ${Rs(B1)} could be made to agree.`, () => S`${Rs(A1)} followed ${k.creed.name}, and ${Rs(B1)} did not.`]),
             kin: () => S`${Rs(B1)} was ruled by a child, and ${TN(A1, c.by)} remembered being related to it.`,
-            split: () => say('w-split', [J(() => S`They had been one country until ${E(k.ev, String(evYear(k.ev)))}, and each side still had the other\u2019s furniture.`), () => S`They had been one country until ${E(k.ev, String(evYear(k.ev)))}.`, () => S`${TN(A1, c.by)} had never accepted the parting of ${E(k.ev, String(evYear(k.ev)))}.`, () => S`${years(Y - evYear(k.ev))} after ${E(k.ev, 'the parting')}, neither court would use the other\u2019s titles.`]),
+            split: () => say('w-split', [J(() => S`They had been one country until ${E(k.ev, String(evYear(k.ev)))}, and each side still had the other\u2019s furniture.`), () => S`They had been one country until ${E(k.ev, String(evYear(k.ev)))}.`, () => S`${TN(A1, c.by)} had never accepted the parting of ${E(k.ev, String(evYear(k.ev)))}.`, () => S`It was ${years(Y - evYear(k.ev))} since ${E(k.ev, 'the parting')}, and neither court would use the other\u2019s titles.`]),
             pass: () => say('w-pass2', [J(() => S`Whoever holds ${F(k.pass)} decides who eats on both sides of it.`), () => S`Both wanted ${F(k.pass)}, the only good road between them.`]),
             quarrel: () => say('w-q', [() => S`The cause was ${k.thing.text}.`, () => S`It began with ${k.thing.text}.`, () => S`The two courts had been looking for a reason, and found ${k.thing.text}.`]) }[k.k]();
           return [...say('war', [
             () => S`${Rl(A1)} went to war with ${Rl(B1)}. ${why}`,
             () => S`War between ${Rl(A1)} and ${Rl(B1)}. ${why}`,
-            () => S`${why} ${TN(A1, c.by)} sent ${N(c.general)} with the army, and it was war with ${Rl(B1)}.`,
+            () => S`${why} ${why.some((z) => z && z.k === 'person' && z.id === c.by.id) ? She(c.by) : TN(A1, c.by)} sent ${N(c.general)} with the army, and it was war with ${Rl(B1)}.`,
             () => S`${N(c.general)} crossed into ${Rl(B1)} with the army of ${Rl(A1)}. ${why}`
           ]), ...say('war2', [() => S` It is called ${W(q)}.`, () => S` This was ${W(q)}.`])];
         },

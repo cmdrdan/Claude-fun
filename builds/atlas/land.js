@@ -243,7 +243,7 @@
       const d = new Float32Array(m.n).fill(1e9), h = new Heap(m.n);
       for (let i = 0; i < m.n; i++) for (let e = m.off[i]; e < m.off[i + 1]; e++) if (isSea[m.nbr[e]] !== isSea[i]) { d[i] = Math.min(d[i], m.len[e] / 2); }
       for (let i = 0; i < m.n; i++) if (d[i] < 1e9) h.push(d[i], i);
-      while (h.n) { const i = h.pop(); if (h.key > d[i] + 1e-6) continue; for (let e = m.off[i]; e < m.off[i + 1]; e++) { const j = m.nbr[e], q = d[i] + m.len[e] * 0.95; if (q < d[j]) { d[j] = q; h.push(q, j); } } }
+      while (h.n) { const i = h.pop(); if (h.key > d[i] + 1e-6) continue; for (let e = m.off[i]; e < m.off[i + 1]; e++) { const j = m.nbr[e], q = d[i] + m.len[e] * 0.95; if (q < d[j] - 1e-3) { d[j] = q; h.push(d[j], j); } } } // the stored value, not q: it has been rounded
       return d;
     }
 

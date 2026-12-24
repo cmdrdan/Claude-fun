@@ -80,9 +80,11 @@
       const minK = L <= -3 ? 3 : L <= -1 ? 2 : L <= 1 ? 1 : 0, roomy = L <= -3 ? 13 : L <= 0 ? 7 : 3;
       let shown = 0; const least = L <= -3 ? 4 : L <= -1 ? 9 : 16;
       for (const q of T) {
-        if (!q.cap && q.k < minK && shown >= least) continue; const d = ICON[q.k], x = q.t.x * s, yy = q.t.y * s, b = [x - d[0] * gi, yy - d[1] * gi * 1.5, x + d[0] * gi, yy + d[1] * gi * 0.6], light = L >= 1 && q.t.works.some((z) => z.kind === 'light' && W.open(z, y)); if (light) b[2] += 9 * gi; if (Fi.hits(b, roomy)) continue; Fi.add(b); F.add(b);
+        if (!q.cap && q.k < minK && shown >= least) continue; const d = ICON[q.k], hw = d[0] * (q.k > 1 ? 1.1 : 1) + (q.k > 1 ? 1.6 : 0), x = q.t.x * s, yy = q.t.y * s, b = [x - hw * gi, yy - d[1] * gi * 1.5, x + hw * gi, yy + d[1] * gi * 0.6], light = L >= 1 && q.t.works.some((z) => z.kind === 'light' && W.open(z, y)); if (light) b[2] += 9 * gi; if (Fi.hits(b, roomy)) continue; Fi.add(b); F.add(b);
         icons.push({ town: q.t.id, x, y: yy, k: q.k, cap: q.cap, light, b, g: gi }); shown++;
       }
+
+      if (o.block) for (const q of o.block) F.add([q[0] * s, q[1] * s, q[2] * s, q[3] * s]); // the plaque, buttons and scale bar
 
       /* 2. realms, set wide across their land */
       if (o.realms && o.borders !== false) {
@@ -105,6 +107,7 @@
         }
       }
 
+      const cut = (b, x, yy) => o.frame && (b[0] < o.frame[0] * s + 3 && x > o.frame[0] * s || b[2] > o.frame[2] * s - 3 && x < o.frame[2] * s || b[1] < o.frame[1] * s + 3 && yy > o.frame[1] * s); // would run off the sheet
       /* 3. towns: eight places round each picture, best first */
       const town = (q) => {
         const t = H.towns[q.town], name = A.chronicle.nameAt(t, y).text, size = (q.cap ? Math.max(15, TEXT[q.k]) : TEXT[q.k]) * g, tw = width(name) * size, dx = q.b[2] - q.x + 3, up = q.y - q.b[1], dn = q.b[3] - q.y; let best = null;
@@ -112,7 +115,7 @@
         const had = o.keep && o.keep['t' + t.id];
         C.forEach((c, i) => {
           const x = q.x + c[0], yy = q.y + c[1], b = box(name, size, x, yy); if (F.hits(b, 1.6)) return; let wet = 0, rv = 0; for (let k = 0; k < 7; k++) { const px = lerp(b[0], b[2], k / 6), py = yy - size * 0.25; if (wetAt(px, py)) wet++; else { const e = cellAt(px, py); if (w.riverOf[e] >= 0 && w.flow[e] > 3000) rv++; if (o.realms && k && o.realms[e] !== o.realms[t.cell]) rv += 0.4; } }
-          const cost = c[2] + Math.min(wet, 7 - wet) * 1.1 + rv * 0.35 + (t.coast && wet < 4 ? 0.8 : 0) - (had === i ? 1.6 : 0); if (o.frame && (b[0] < o.frame[0] * s + 3 && q.x > o.frame[0] * s || b[2] > o.frame[2] * s - 3 && q.x < o.frame[2] * s || b[1] < o.frame[1] * s + 3 && q.y > o.frame[1] * s)) return; if (!best || cost < best.cost) best = { cost, x, y: yy, b, i, wet };
+          const cost = c[2] + Math.min(wet, 7 - wet) * 1.1 + rv * 0.35 + (t.coast && wet < 4 ? 0.8 : 0) - (had === i ? 1.6 : 0); if (cut(b, q.x, q.y)) return; if (!best || cost < best.cost) best = { cost, x, y: yy, b, i, wet };
         });
         if (best) put(flat({ id: 't' + t.id, k: 'town', ref: t.id, kind: 'town', text: name, size, cap: q.cap, slot: best.i, wet: best.wet > 6 }, best.x, best.y), [best.b]); return !!best;
       };
@@ -121,12 +124,12 @@
       /* 4. what the land itself is called */
       const feat = w.features.filter((f) => f.name && !f.nameless), kind = (k) => feat.filter((f) => f.kind === k);
       const arc = (f, text, size, x, yy, bow) => { const h = width(text) * size * 0.62, p = []; for (let k = 0; k <= 16; k++) { const u = k / 8 - 1; p.push(x + u * h, yy + (u * u - 0.33) * bow * h); } let tot = 0; for (let i = 2; i < p.length; i += 2) tot += Math.sqrt((p[i] - p[i - 2]) ** 2 + (p[i + 1] - p[i - 1]) ** 2); const gap = size * 0.12, tw = width(text) * size + gap * (text.length - 1); return along(p, text, size, gap, (tot - tw) / 2, 0); };
-      for (const f of kind('sea')) {
-        const em = width(f.label), size = clamp(f.room * s * 1.5 / em, 12, 40), hw = em * size * 0.6; if (hw > f.room * s * 1.7) continue; let done = false; const spots = [[0, 0], [0, -0.3], [0, 0.3], [0.3, 0], [-0.3, 0]];
+      for (const f of kind('sea')) { let done = false; for (const less of [1, 0.78, 0.6]) {
+        const em = width(f.label), size = clamp(f.room * s * 1.5 / em, 12, 40) * less, hw = em * size * 0.6; if (done || size < 11 || hw > f.room * s * 1.7) continue; const spots = [[0, 0], [0, -0.3], [0, 0.3], [0.3, 0], [-0.3, 0]];
         // when the whole sheet is in view, keep sea names inside its edges and clear of the plaque
-        if (o.frame) { const [a, b, c, d] = o.frame, pad = hw + 12, x0 = f.x * s, y0 = f.y * s, X = clamp(x0, a * s + pad, Math.max(a * s + pad, c * s - pad)), Y = clamp(y0, b * s + size * 1.4, d * s - size * 1.4), r = f.room * s; if (o.block) for (const q of o.block) F.add([q[0] * s, q[1] * s, q[2] * s, q[3] * s]); spots.length = 0; for (const e of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.5, -1.5]) for (const k of [0, 0.5, -0.5, 1, -1]) { const xx = clamp(X + k * r, a * s + pad, Math.max(a * s + pad, c * s - pad)), yy = clamp(Y + e * r, b * s + size * 1.4, d * s - size * 1.4); spots.push([(xx - x0) / r, (yy - y0) / r]); } }
-        for (const [dx, dy] of spots) { if (done) break; const a = arc(f, f.label, size, (f.x + dx * f.room) * s, (f.y + dy * f.room) * s, -0.1); if (!a || any(F, a.boxes, size * 0.9) || a.glyphs.some((q) => { const r = size * 0.62; return !wetAt(q.x, q.y) || !wetAt(q.x, q.y - r) || !wetAt(q.x, q.y + r * 0.8) || !wetAt(q.x - r, q.y) || !wetAt(q.x + r, q.y); })) continue; put({ id: 'f' + f.id, k: 'feature', ref: f.id, kind: 'sea', text: f.label, size, glyphs: a.glyphs, wet: true }, a.boxes); done = true; }
-      }
+        if (o.frame) { const [a, b, c, d] = o.frame, pad = hw + 12, x0 = f.x * s, y0 = f.y * s, X = clamp(x0, a * s + pad, Math.max(a * s + pad, c * s - pad)), Y = clamp(y0, b * s + size * 1.4, d * s - size * 1.4), r = f.room * s; spots.length = 0; for (const e of [0, 0.35, -0.35, 0.7, -0.7, 1.05, -1.05, 1.5, -1.5]) for (const k of [0, 0.5, -0.5, 1, -1]) { const xx = clamp(X + k * r, a * s + pad, Math.max(a * s + pad, c * s - pad)), yy = clamp(Y + e * r, b * s + size * 1.4, d * s - size * 1.4); spots.push([(xx - x0) / r, (yy - y0) / r]); } }
+        for (const [dx, dy] of spots) { if (done) break; const a = arc(f, f.label, size, (f.x + dx * f.room) * s, (f.y + dy * f.room) * s, -0.1); if (!a || any(F, a.boxes, size * 0.9) || a.glyphs.some((q) => { const r = size * 0.62, p = Math.max(3, r / 3); for (let v = -r; v <= r * 0.8; v += p) for (let u = -r; u <= r; u += p) if (!wetAt(q.x + u, q.y + v)) return true; return false; })) continue; put({ id: 'f' + f.id, k: 'feature', ref: f.id, kind: 'sea', text: f.label, size, glyphs: a.glyphs, wet: true }, a.boxes); done = true; }
+      } }
       const AREA = { range: [11.5, 23, 0.9], wood: [11.5, 19, 0.5], desert: [12, 24, 0.9], steppe: [12, 22, 0.7], heath: [11.5, 18, 0.5], marsh: [11, 15, 0.2], island: [11.5, 20, 0.2] };
       const area = (f) => {
         const A0 = AREA[f.kind], em = width(f.label); if (!f.spine) return false; const len = f.spine.len * s; let size = clamp(len / em * 0.62, A0[0], A0[1]) * Math.sqrt(g); if (em * size > len * (f.kind === 'island' || f.kind === 'marsh' ? 1.25 : 1.0)) return false;
@@ -140,7 +143,7 @@
         if (!best) return false; put({ id: 'f' + f.id, k: 'feature', ref: f.id, kind: f.kind, text: f.label, size, glyphs: best.a.glyphs }, best.a.boxes); return true;
       };
       // a name beside a small thing: pr is the space it needs, wantWet true for water
-      const beside = (f, size, spots, wantWet) => { const em = width(f.label) * size; let best = null; spots.forEach((c, i) => { const x = f.x * s + c[0], yy = f.y * s + c[1] + size * 0.24, px = x + (c[2] || 0) * em / 2, b = box(f.label, size, px, yy); if (F.hits(b, 1.8)) return; let wet = 0; for (let k = 0; k < 7; k++) if (wetAt(lerp(b[0], b[2], k / 6), yy - size * 0.24)) wet++; const bad = wantWet === null ? Math.min(wet, 7 - wet) : wantWet ? 7 - wet : wet; if (bad > 3 && wantWet !== null) return; const cost = i * 0.3 + bad * 1.5; if (!best || cost < best.cost) best = { cost, x: px, y: yy, b, wet }; }); if (!best) return false; put(flat({ id: 'f' + f.id, k: 'feature', ref: f.id, kind: f.kind, text: f.label, size, wet: best.wet > 6 }, best.x, best.y), [best.b]); return true; };
+      const beside = (f, size, spots, wantWet) => { const em = width(f.label) * size; let best = null; spots.forEach((c, i) => { const x = f.x * s + c[0], yy = f.y * s + c[1] + size * 0.24, px = x + (c[2] || 0) * em / 2, b = box(f.label, size, px, yy); if (F.hits(b, 1.8) || cut(b, f.x * s, f.y * s)) return; let wet = 0; for (let k = 0; k < 7; k++) if (wetAt(lerp(b[0], b[2], k / 6), yy - size * 0.24)) wet++; const bad = wantWet === null ? Math.min(wet, 7 - wet) : wantWet ? 7 - wet : wet; if (bad > 3 && wantWet !== null) return; const cost = i * 0.3 + bad * 1.5; if (!best || cost < best.cost) best = { cost, x: px, y: yy, b, wet }; }); if (!best) return false; put(flat({ id: 'f' + f.id, k: 'feature', ref: f.id, kind: f.kind, text: f.label, size, wet: best.wet > 6 }, best.x, best.y), [best.b]); return true; };
       for (const f of kind('range')) area(f);
       const isl = (f) => { if (area(f)) return; const r = Math.sqrt(f.size / 3.14) * m.step * s; if (r < 5 || L < 0 && r < 16) return; beside(f, 12 * g, [[0, r + 12], [r + 6, 0, 1], [-r - 6, 0, -1], [0, -r - 10], [r * 0.7 + 4, r * 0.7 + 6, 1], [-r * 0.7 - 4, r * 0.7 + 6, -1]], null); };
       for (const f of kind('island')) isl(f);
@@ -153,7 +156,7 @@
 
       /* 5. rivers, along the bank */
       const river = (f) => {
-        const v = w.rivers[f.river], p = []; for (const c of v.cells) if (c >= 0 && w.lakeOf[c] < 0 && !w.sea[c]) p.push(m.x[c] * s, m.y[c] * s); if (p.length < 8) return;
+        const v = w.rivers[f.river]; let p = [], run = []; for (const c of [...v.cells, -1]) { if (c >= 0 && w.lakeOf[c] < 0 && !w.sea[c]) run.push(m.x[c] * s, m.y[c] * s); else { if (run.length > p.length) p = run; run = []; } } if (p.length < 8) return; // the longest stretch without a lake in it
         const size = clamp(10.6 + Math.sqrt(v.flow) * 0.012, 11.2, 16) * g, tw = width(f.label) * size + size * 0.05 * f.label.length; let q = ease(p, 5, Math.round(7 + size * 0.5)); let tot = (q.length / 2 - 1) * 5; if (tot < tw * 1.25) return;
         const reps = Math.max(1, Math.floor(tot / 760)); let n = 0; for (let r = 0; r < reps; r++) {
           let best = null; for (const fwd of [q, flip(q)]) for (const side of [1, -1]) for (let st = tot * r / reps + 6; st < tot * (r + 1) / reps - tw * (reps > 1 ? 0 : 1) - 4 && st + tw < tot; st += Math.max(9, tot / 60)) {
