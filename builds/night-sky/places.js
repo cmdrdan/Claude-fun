@@ -64,6 +64,7 @@ Luxor|Egypt|25.6872|32.6396|Africa/Cairo|desert
 Madrid|Spain|40.4168|-3.7038|Europe/Madrid|dry
 Manila|Philippines|14.5995|120.9842|Asia/Manila|palm
 Mecca|Saudi Arabia|21.3891|39.8579|Asia/Riyadh|desert
+McMurdo Station|Antarctica|-77.8460|166.6760|Antarctica/McMurdo|ice
 Melbourne|Australia|-37.8136|144.9631|Australia/Melbourne|green
 Mexico City|Mexico|19.4326|-99.1332|America/Mexico_City|dry
 Montevideo|Uruguay|-34.9011|-56.1645|America/Montevideo|green
@@ -92,7 +93,6 @@ Seattle|United States|47.6062|-122.3321|America/Los_Angeles|fir
 Seoul|South Korea|37.5665|126.9780|Asia/Seoul|green
 Shanghai|China|31.2304|121.4737|Asia/Shanghai|green
 Singapore|Singapore|1.3521|103.8198|Asia/Singapore|palm
-South Pole|Antarctica|-90|0|Antarctica/McMurdo|ice
 St John's|Canada|47.5615|-52.7126|America/St_Johns|fir
 Stanley|Falkland Islands|-51.6977|-57.8517|Atlantic/Stanley|green
 Stockholm|Sweden|59.3293|18.0686|Europe/Stockholm|fir

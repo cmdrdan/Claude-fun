@@ -124,7 +124,7 @@ void main(){
   vec3 d=uSpace>.5?e:lifted(e);
   vec4 q=project(d); if(q.z<-1.||abs(q.x)>1.06||abs(q.y)>1.08) return;
   float X=uSpace>.5?0.:airmass(d.z);
-  float lim=faintest(dot(skyLight(d),LUM))+uEye.x-.19*(X-1.);
+  float open=faintest(dot(skyLight(d),LUM))+uEye.x, lim=open-.19*(X-1.);
   float m=aMag;
   float id=n1(float(gl_VertexID)*12.9898+4.1);
   float tw=uEye.w*aCol.a*min(.42,.045*pow(max(X,1.),1.45)), t=uEye.z;
@@ -133,7 +133,7 @@ void main(){
   float x=lim-m;                                              // magnitudes to spare
   if(x<-.45) return;
   float show=smoothstep(-.45,.9,x);
-  x=max(0.,x);
+  x=max(0.,x); x+=.75*clamp(6.2+uEye.x-open,0.,5.)*smoothstep(-.1,1.1,x);   // a star well clear of a moonlit or dusky sky still blazes
   float s=(.60+.135*x+.021*x*x)*uGrow;                       // core size, css pixels
   float peak=clamp(.17+.175*x+.004*x*x,0.,1.)*show;
   float halo=clamp((x-4.2)*.05,0.,.24);
@@ -188,7 +188,7 @@ void main(){
   float g=aA.w*uDpr,h=aB.w*uDpr; if(l<=g+h+1.) return; P+=t*g; Q-=t*h; l-=g+h;
   vec2 n=vec2(-t.y,t.x); float w=uWidth*uDpr*.5+1.;
   float s=C[gl_VertexID].x, k=C[gl_VertexID].y*.5+.5;
-  vE=s*w; vL=k*l; vLen=l; if(uFade>.5&&uSpaceV<.5) vT.a*=smoothstep(.9,3.4,faintest(dot(skyLight(k>.5?b:a),LUM)));
+  vE=s*w; vL=k*l; vLen=l; if(uFade>.5&&uSpaceV<.5) vT.a*=smoothstep(.9,6.6,faintest(dot(skyLight(k>.5?b:a),LUM)));
   gl_Position=vec4((mix(P,Q,k)+n*s*w)/(uSize*.5),0.,1.);
 }`, HEAD + `
 in float vE; in float vL; in vec4 vT; flat in float vLen; uniform float uDpr,uWidth,uAlpha; out vec4 o;

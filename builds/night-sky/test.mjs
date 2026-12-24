@@ -97,7 +97,7 @@ part('Clocks');
   yes('Kathmandu is 5 hours 45 minutes ahead', K.offsetText('Asia/Kathmandu', Date.UTC(2026, 5, 1)) === 'UTC+5:45'); yes('a ship at 150 degrees west', K.offsetText(K.seaZone(-150), 0) === 'UTC\u221210');
   let n = 0, wrong = 0; for (const p of PLACES) for (const y of [1700, 1950, 2026, 2399]) for (let m = 1; m <= 12; m++) { const w = K.wall(p.zone, K.instant(p.zone, y, m, 15, 21, 5)); n++; if (w.year !== y || w.month !== m || w.day !== 15 || w.hour !== 21 || w.minute !== 5) wrong++; } yes('9:05 pm on the 15th of every month, all ' + PLACES.length + ' places, four centuries, there and back', wrong === 0, n + ' tried');
   yes('places lie in both halves of the world', PLACES.filter((p) => p.lat < 0).length >= 25 && PLACES.filter((p) => p.lat > 0).length >= 25, PLACES.filter((p) => p.lat < 0).length + ' south, ' + PLACES.filter((p) => p.lat > 0).length + ' north');
-  const off = PLACES.filter((p) => p.lat > -89).map((p) => [p.name, Math.abs(((K.offset(p.zone, Date.UTC(2026, 0, 10)) / 3600000 - p.lon / 15 + 36) % 24) - 12)]).sort((a, b) => b[1] - a[1])[0]; yes('no place is mislaid: every clock is within 4 hours of its longitude (the South Pole keeps New Zealand time, so it is left out)', off[1] < 4, off[0] + ' is the farthest off, ' + off[1].toFixed(1) + ' h'); }
+  const off = PLACES.map((p) => [p.name, Math.abs(((K.offset(p.zone, Date.UTC(2026, 0, 10)) / 3600000 - p.lon / 15 + 36) % 24) - 12)]).sort((a, b) => b[1] - a[1])[0]; yes('no place is mislaid: every clock is within 4 hours of its longitude (the South Pole keeps New Zealand time, so it is left out)', off[1] < 4, off[0] + ' is the farthest off, ' + off[1].toFixed(1) + ' h'); }
 
 part('Stars and constellations');
 const S = C.unpackStars();

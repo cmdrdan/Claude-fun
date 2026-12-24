@@ -26,17 +26,20 @@
     ice: { far: [1.6, 2.2, 7, 0.52, true], mid: [0.5, 1.1, 8, 0.45, true], near: [-0.7, 0.55, 8, 0.3, false], trees: [], woods: 0, grass: [0.62, 0.66, 0.72], field: [[0.66, 0.70, 0.76], [0.60, 0.65, 0.72], [0.70, 0.73, 0.78]], wood: [0.12, 0.13, 0.15], rock: [0.20, 0.20, 0.22] }
   };
 
+  // the same northern country in its short summer: moss and stone, snow only on the heights
+  const THAW = Object.assign({}, KIND.ice, { grass: [0.095, 0.115, 0.042], field: [[0.12, 0.13, 0.055], [0.15, 0.14, 0.075], [0.10, 0.12, 0.05]], wood: [0.055, 0.065, 0.032], rock: [0.13, 0.13, 0.14] });
+
+  const WHITE = Object.assign({}, KIND.fir, { grass: [0.52, 0.56, 0.62], field: [[0.56, 0.60, 0.66], [0.50, 0.55, 0.62], [0.60, 0.63, 0.68]] });   // fir country under snow
+
   function build(place) {
     const seed = hash(place.name + place.land), rnd = random(seed), K = KIND[place.land] || KIND.green;
     const line = (o, oct) => { const f = hills(rnd, o[2], oct, o[3], o[4]); return (x) => o[0] + o[1] * f(x); };
-    const flat = place.name === 'South Pole';
     const far = line(K.far, 6), mid = line(K.mid, 5), near = line(K.near, 4), wood = hills(rnd, 22, 3, 0.6, false), tuft = hills(rnd, 420, 3, 0.8, false), hillA = wave(rnd, 3), hillB = wave(rnd, 7), hillC = hills(rnd, 60, 4, 0.55, false);
     const H = new Float32Array(W * 4), woodAt = new Float32Array(W);
     for (let i = 0; i < W; i++) {
       const x = i / W, w = Math.max(0, Math.min(1, (wood(x) - (0.35 - K.woods)) * 4));
       let f = Math.max(0.12, far(x)), m = Math.max(0, mid(x)), n = near(x);
       if (place.land === 'desert') { const q = Math.round(f / 0.55) * 0.55; f = f * 0.35 + q * 0.65; }
-      if (flat) { f = 0.05; m = 0.02; n = -0.4; }
       const fuzz = Math.abs(tuft(x));
       n += w * (0.10 + 0.34 * fuzz); m += w * 0.10 * (0.4 + fuzz);
       H[i * 4] = f; H[i * 4 + 1] = m; H[i * 4 + 2] = n; woodAt[i] = w;
@@ -49,7 +52,7 @@
     // trees on the near hill. The largest stands a little to one side of the direction the planets take.
     const side = place.lat >= 0 ? Math.PI : 0, trees = [], kinds = K.trees;
     const put = (az, tall, kind) => { trees.push({ az, tall, kind, flip: rnd() < 0.5, look: (rnd() * 3) | 0, base: at(3, az) - 0.25 - tall * 0.012 }); };
-    if (kinds.length && !flat) {
+    if (kinds.length) {
       put(side + (rnd() < 0.5 ? -1 : 1) * (0.62 + rnd() * 0.1), 15 + rnd() * 3, kinds[0]);
       put(side + Math.PI * (0.92 + rnd() * 0.16), 11 + rnd() * 3, kinds[1]);
       const n = place.land === 'desert' ? 5 : 13;
@@ -62,7 +65,7 @@
       const az = lone ? rnd() * Math.PI * 2 : townAz + g * (0.05 + 0.0007 * i), alt = -0.35 - 2.4 * Math.pow(rnd(), 1.6), k = rnd();
       lights.push({ az, alt: Math.min(alt, at(2, az) - 0.08), size: 0.5 + rnd() * 0.8, warm: rnd(), off: k < 0.28 ? 99 : 21.3 + rnd() * 3.6, on: 5.2 + rnd() * 2.2, start: rnd() });
     }
-    return { place, kind: K, land: place.land, heights: H, width: W, at, skyline, trees, townAz, lights, seed, flat };
+    return { place, kind: K, land: place.land, heights: H, width: W, at, skyline, trees, townAz, lights, seed };
   }
 
   // ---------- trees, painted once each on a small canvas. Red: light and shade. Alpha: shape. ----------
@@ -138,7 +141,7 @@
   }
   function paintTree(kind, leaf, look, size) { const g = growTree(kind, leaf, look, size); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
 
-  const api = { build, growTree, paintTree, KIND, hash, random, W };
+  const api = { build, growTree, paintTree, KIND, THAW, WHITE, hash, random, W };
   root.Land = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -11,7 +11,7 @@ var SKY_FIGURES=[
 ["Ara", "Ara", "the altar", 258, -56, "234,326,393,196,557,142,141", "A small southern group below the Scorpion's tail, on the edge of the Milky Way."],
 ["Ari", "Aries", "the ram", 42, 22, "327,49,104,455", "Little more than a short bent line of three stars, east of the Great Square."],
 ["Aur", "Auriga", "the charioteer", 82.5, 37, "41,5,206,111,27,106,41,369,5,181,354", "A large five-sided ring with golden Capella at one corner."],
-["Boo", "Bootes", "the herdsman", 223.5, 35, "914,109,2,312,183,282,274,81,2,401;183,619,946,541,619", "A kite with orange Arcturus at its tail. Follow the curve of the Plough's handle to find it."],
+["Boo", "Bo\u00f6tes", "the herdsman", 223.5, 35, "914,109,2,312,183,282,274,81,2,401;183,619,946,541,619", "A kite with orange Arcturus at its tail. Follow the curve of the Plough's handle to find it."],
 ["Cae", "Caelum", "the chisel", 73.5, -42, "1740,846,1684,964", "One of the emptiest patches of the southern sky, named after an engraver's tool."],
 ["Cam", "Camelopardalis", "the giraffe", 84, 72, "837,533,680,1000,798,631;680,1202,965", "A big faint space between the Pole Star and Capella."],
 ["Cnc", "Cancer", "the crab", 128.2, 27, "681,487,1081,534;487,297", "The faintest group of the zodiac. Its real treasure is the Beehive, a misty spot that is a cluster of stars."],

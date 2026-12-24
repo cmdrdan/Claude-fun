@@ -13,6 +13,7 @@ To open one, go into its folder and double-click `index.html`. Nothing needs ins
 | [First plough out](builds/first-plough) | Drive the snowplough through a sleeping village and clear every street on the least fuel. Thirty-six villages, a new one each day, and a board to draw your own. |
 | [From switch to game](builds/switch-to-game) | Start with one electric switch, wire up gates, memory and a processor, and end by playing a game on the computer you built: 41,408 gates, every one simulated. |
 | [The loom](builds/loom) | Weave on a wooden loom in 3D, change the pattern square by square, and see it as a folded blanket down to single threads. Thirty-five patterns, and it can weave your own words. |
+| [Tonight's sky](builds/night-sky) | The real sky above a painted hill, for 111 places and any night from 1600 to 2400. Find planets, play the night, and jump to eclipses and full Moons. |
 
 More are on the way. The working notes are in [WORKSHOP.md](WORKSHOP.md).
 

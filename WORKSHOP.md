@@ -52,6 +52,7 @@ See the table in `README.md`. Artifact slugs are below.
 | first-plough | 8c182ffd-3955-497b-9249-0f60c37a203e |
 | switch-to-game | 81772f8d-cb4e-49f4-ba04-cf5ec4c99446 |
 | loom | 1fb85c1e-2958-4f87-b563-40831e71979d |
+| night-sky | 7309d67f-f763-49e8-8567-e1f544cd7385 |
 
 ## Ideas not started
 
@@ -70,3 +71,4 @@ See the table in `README.md`. Artifact slugs are below.
 - Dec 24: first-plough finished. The fewest fuel for every village is proved by trying every drive, and the page explains why.
 - Dec 24: switch-to-game finished. Both games run on the gates and match a second model tick by tick.
 - Dec 24: loom finished. The cloth view now opens close enough to see the pattern. Still to do: try it on a real phone and listen to the sound.
+- Dec 24: night-sky finished. Checked against published positions: Sun and planets within about 2 arcseconds since 1901. Credits are in SOURCES.md and on the page.

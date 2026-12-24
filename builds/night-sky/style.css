@@ -25,6 +25,8 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 
 #top { position: fixed; left: calc(var(--side) + 26px); top: max(18px, env(safe-area-inset-top)); color: var(--sky-ink); text-shadow: 0 0 12px var(--sky-halo), 0 0 3px var(--sky-halo); pointer-events: none; transition: left .35s ease, color .8s; max-width: calc(100% - var(--side) - 40px); }
 #top button { pointer-events: auto; text-align: left; border-bottom: 1px solid color-mix(in srgb, currentColor 45%, transparent); }
+#top button { position: relative; }
+#top button::after { content: ''; position: absolute; inset: -7px -8px -6px; }   /* a target big enough for a thumb */
 #top button:hover { border-bottom-color: currentColor; }
 #top h1 { margin: 0; font-weight: 340; font-size: clamp(27px, 3.1vw, 42px); line-height: 1.12; letter-spacing: -.005em; }
 #top h1 button { padding: 2px 0 1px; }
@@ -33,14 +35,18 @@ button { background: none; border: 0; padding: 0; cursor: pointer; }
 #zoneName { margin: 4px 0 0; font-size: 15px; font-weight: 450; }
 #glass { position: fixed; right: 24px; top: max(20px, env(safe-area-inset-top)); margin: 0; max-width: 260px; text-align: right; color: var(--sky-ink); text-shadow: 0 0 12px var(--sky-halo), 0 0 3px var(--sky-halo); font-size: 15px; font-weight: 450; pointer-events: none; }
 
+#wake { display: none; position: fixed; inset: auto 0 38%; margin: 0; text-align: center; font-size: 19px; font-style: italic; color: #d9cfc6; }
+.waking #wake { display: block; }
+.waking #foot, .waking #top { visibility: hidden; }
+
 #panel { position: fixed; left: 0; top: 0; bottom: 0; width: 372px; color: var(--ink); background: radial-gradient(circle at var(--tx, 50%) var(--ty, 16%), var(--paper), var(--paper2) 620px); transition: background-color .8s; box-shadow: 1px 0 0 var(--rule); overflow: hidden; }
 #page { height: 100%; overflow-y: auto; overscroll-behavior: contain; padding: 24px 24px 30px; outline: none; scrollbar-width: thin; scrollbar-color: var(--rule) transparent; }
-#page h2 { font-weight: 380; font-size: 28px; line-height: 1.14; margin: 0 0 4px; text-wrap: balance; }
+#page h2 { font-weight: 380; font-size: 27px; line-height: 1.14; margin: 0 0 4px; text-wrap: balance; }
 #page h3 { font-weight: 620; font-size: 17px; margin: 24px 0 6px; }
 #page p { margin: 0 0 11px; }
 #page .soft { color: var(--ink2); font-size: 16px; }
 #page a { color: inherit; }
-.close { position: absolute; right: 10px; top: 10px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: inherit; z-index: 2; }
+.close { position: absolute; right: 5px; top: 8px; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--paper); z-index: 2; }
 .close:hover { background: var(--press); }
 .close svg { width: 18px; height: 18px; stroke: currentColor; stroke-width: 1.8; fill: none; stroke-linecap: round; }
 
@@ -124,7 +130,7 @@ body.open { --side: 372px; }
   #play { min-width: 128px; }
   #paths .bar { flex-wrap: wrap; }
   #paths .grow { order: 5; flex: 1 0 100%; }
-  #paths output { flex: 1; min-width: 0; }
+  #paths output { flex: 1; min-width: 0; white-space: nowrap; }
 }
 @media (max-width: 420px) {
   body { font-size: 16.5px; }
@@ -136,3 +142,4 @@ body.open { --side: 372px; }
 }
 @media (max-height: 520px) and (min-width: 600px) { #ribbon { height: 40px; } #top h1 { font-size: 24px; } #zoneName { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+@media (max-width: 520px) { #paths output { display: none; } #paths .bar { justify-content: space-between; } }   /* the date already stands at the top */
