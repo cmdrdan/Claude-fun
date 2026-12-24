@@ -125,6 +125,22 @@
     if (o.thatch) extrude(P, R, Q, -L - over, L + over, pitch(D + over, eave - o.thatch * 0.2, ridge, o.thatch, false), n => (n[2] < 0.2 ? o.edge || INK : TIMBER), o.edge || TIMBER2);
     const t = o.thatch || 0;
     extrude(P, R, Q, -L - over + 0.012, L + over - 0.012, pitch(D + over - 0.006, eave + t * 0.8, ridge + t * 0.75, o.snow, true), n => tone(n), null);
+    // snow has crept over the eaves and hangs there in lobes, with a few icicles
+    const rnd = Core.random((o.turn * 1000 | 0) + 3), lo = eave + t * 0.8;
+    for (const side of [1, -1]) {
+      if (Q[1] * side < 0.12) continue;
+      const b = side * (D + over), a0 = -L - over + 0.012, a1 = L + over - 0.012, n = Math.round((a1 - a0) / 0.045), low = [], up = [], hang = [];
+      for (let i = 0; i <= n; i++) { const a = a0 + (a1 - a0) * i / n, z = lo - (i === 0 || i === n ? 0 : rnd() * 0.022); low.push(P.at(...p(a, b, z))); up.unshift(P.at(...p(a, b, lo + 0.022))); if (rnd() < 0.3 && i && i < n) hang.push([a, z]); }
+      const color = tone([Q[0] * side * 0.8, Q[1] * side * 0.8, 0.35]);
+      for (const [a, z] of hang) { const q = P.at(...p(a, b, z + 0.006)), w = 0.005 * P.S, l = (0.02 + rnd() * 0.03) * P.S; P.poly([[q[0] - w, q[1]], [q[0] + w, q[1]], [q[0], q[1] + l]], SHADE); }
+      P.poly(low.concat(up), color);
+    }
+    if (o.louver) {     // the little smoke roof that old farmhouses carry on the ridge
+      const z = ridge + t * 0.6, q = (a, b2, z2) => P.at(...p(a, b2, z2));
+      for (const side of [1, -1]) if (Q[1] * side > 0) P.poly([q(-0.09, 0.035 * side, z), q(0.09, 0.035 * side, z), q(0.09, 0.035 * side, z + 0.05), q(-0.09, 0.035 * side, z + 0.05)], INK);
+      for (const end of [1, -1]) if (R[1] * end > 0) P.poly([q(0.09 * end, -0.035, z), q(0.09 * end, 0.035, z), q(0.09 * end, 0.035, z + 0.05), q(0.09 * end, -0.035, z + 0.05)], TIMBER);
+      extrude(P, R, Q, -0.115, 0.115, pitch(0.06, z + 0.045, z + 0.075, 0.035, true), m => tone(m), null);
+    }
     return { top: P.at(0, 0, ridge + t + o.snow), R, Q, L, D, H, ridge };
   }
 
@@ -142,31 +158,31 @@
     farm(P, it, rnd) {
       const flip = rnd() < 0.5;
       house(P, {
-        turn: it.turn, long: 0.5, deep: 0.33, wall: 0.16, rise: 0.2, over: 0.055, thatch: 0.045, snow: 0.075,
+        turn: it.turn, long: 0.48, deep: 0.25, wall: 0.215, rise: 0.15, over: 0.042, thatch: 0.045, snow: 0.07, louver: true,
         paint(g, w, h, side, dark) {
           planks(g, w, h, rnd, dark ? INK : TIMBER, dark ? TIMBER2 : WOOD, 0.028);
           if (side === 'front' || side === 'back') {
             g.rect(0.02, h - 0.052, w - 0.04, 0.036, dark ? DEEP : PLASTER);
             for (let x = 0.09; x < w; x += 0.085) g.rect(x, h - 0.056, 0.01, 0.042, INK);
-            panes(g, flip ? 0.06 : w - 0.23, 0.026, 0.17, 0.07, 5, 2);
-            g.rect(flip ? w - 0.17 : 0.07, 0, 0.09, 0.098, INK); g.rect(flip ? w - 0.163 : 0.077, 0.006, 0.036, 0.086, WOOD);
-          } else panes(g, w * 0.36, 0.04, 0.09, 0.055, 3, 2);
+            panes(g, flip ? 0.05 : w - 0.25, 0.04, 0.2, 0.095, 5, 2);
+            g.rect(flip ? w - 0.16 : 0.055, 0, 0.1, 0.14, INK); g.rect(flip ? w - 0.152 : 0.063, 0.006, 0.04, 0.126, WOOD);
+          } else panes(g, w * 0.3, 0.06, 0.1, 0.075, 3, 2);
         },
-        vent(g, w, h, dark) { g.shape([[w / 2 - 0.035, h + 0.05], [w / 2 + 0.035, h + 0.05], [w / 2, h + 0.115]], dark ? TIMBER2 : WOOD); },
+        vent(g, w, h, dark) { g.shape([[w / 2 - 0.035, h + 0.03], [w / 2 + 0.035, h + 0.03], [w / 2, h + 0.085]], dark ? TIMBER2 : WOOD); },
       });
     },
     shop(P, it, rnd) {
       const cloth = rnd() < 0.5 ? INDIGO : DARKRED;
       house(P, {
-        turn: it.turn, long: 0.38, deep: 0.33, wall: 0.21, rise: 0.12, over: 0.045, thatch: 0.018, edge: INK, snow: 0.07,
+        turn: it.turn, long: 0.38, deep: 0.26, wall: 0.265, rise: 0.1, over: 0.034, thatch: 0.018, edge: INK, snow: 0.07,
         paint(g, w, h, side, dark) {
           planks(g, w, h, rnd, dark ? INK : TIMBER2, dark ? TIMBER2 : WOOD, 0.036);
           if (side === 'front') {
-            panes(g, 0.03, 0.02, 0.15, 0.09, 7, 1);
-            g.rect(0.21, 0, 0.12, 0.115, INK, '#7a4d1c'); g.rect(0.218, 0.0, 0.05, 0.1, PAPER, LIT);
-            for (let i = 0; i < 3; i++) g.rect(0.212 + i * 0.04, 0.068, 0.036, 0.05, cloth);
-            g.rect(0.07, h - 0.062, 0.2, 0.034, INK); for (let i = 0; i < 6; i++) g.rect(0.078 + i * 0.032, h - 0.056, 0.022, 0.022, PAPER, LIT);
-            g.rect(0, h - 0.088, w, 0.012, INK);
+            panes(g, 0.03, 0.02, 0.15, 0.115, 7, 1);
+            g.rect(0.21, 0, 0.12, 0.14, INK, '#7a4d1c'); g.rect(0.218, 0.0, 0.05, 0.12, PAPER, LIT);
+            for (let i = 0; i < 3; i++) g.rect(0.212 + i * 0.04, 0.085, 0.036, 0.058, cloth);
+            g.rect(0.07, h - 0.072, 0.2, 0.044, INK); for (let i = 0; i < 6; i++) g.rect(0.078 + i * 0.032, h - 0.066, 0.022, 0.032, PAPER, LIT);
+            g.shape([[0, h - 0.108], [w, h - 0.108], [w, h - 0.09], [0, h - 0.09]], INK); g.rect(0, h - 0.092, w, 0.009, SNOW);
           } else if (side === 'back') panes(g, w * 0.3, 0.05, 0.13, 0.06, 4, 1);
           else { panes(g, w * 0.34, 0.075, 0.1, 0.06, 3, 1); }
         },
@@ -174,7 +190,7 @@
     },
     store(P, it, rnd) {
       house(P, {
-        turn: it.turn, gable: true, long: 0.42, deep: 0.29, wall: 0.24, rise: 0.12, over: 0.03, thatch: 0.022, edge: INK, snow: 0.065, gableColor: null,
+        turn: it.turn, gable: true, long: 0.36, deep: 0.27, wall: 0.29, rise: 0.11, over: 0.026, thatch: 0.022, edge: INK, snow: 0.065, gableColor: null,
         paint(g, w, h, side, dark) {
           g.rect(0, 0, w, h, dark ? SHADE : PLASTER);
           g.rect(0, 0, w, 0.095, INK);
@@ -183,7 +199,7 @@
           if (side === 'front') { g.rect(w / 2 - 0.05, 0, 0.1, 0.13, TIMBER); g.rect(w / 2 - 0.036, 0.004, 0.072, 0.112, TIMBER2); }
           g.rect(w / 2 - 0.036, h - 0.066, 0.072, 0.062, INK); g.rect(w / 2 - 0.02, h - 0.054, 0.04, 0.04, PAPER, LIT);
         },
-        vent(g, w, h, dark) { g.shape([[0.012, h], [w - 0.012, h], [w / 2, h + 0.105]], dark ? SHADE : PLASTER); g.disc(w / 2, h + 0.04, 0.02, INK); g.disc(w / 2, h + 0.04, 0.011, dark ? SHADE : PLASTER); },
+        vent(g, w, h, dark) { g.shape([[0.012, h], [w - 0.012, h], [w / 2, h + 0.098]], dark ? SHADE : PLASTER); g.disc(w / 2, h + 0.035, 0.02, INK); g.disc(w / 2, h + 0.035, 0.011, dark ? SHADE : PLASTER); },
       });
     },
     bath(P, it, rnd) {
@@ -197,14 +213,14 @@
       };
       if (stack[1] < 0) chimney();
       house(P, {
-        turn: it.turn, long: 0.44, deep: 0.33, wall: 0.18, rise: 0.15, over: 0.05, thatch: 0.022, edge: INK, snow: 0.07,
+        turn: it.turn, long: 0.44, deep: 0.27, wall: 0.235, rise: 0.12, over: 0.038, thatch: 0.022, edge: INK, snow: 0.07,
         paint(g, w, h, side, dark) {
           g.rect(0, 0, w, h, dark ? DEEP : PLASTER); g.rect(0, 0, w, 0.05, TIMBER);
           for (let x = 0; x <= w; x += w / 5) g.rect(Math.min(x, w - 0.01), 0, 0.01, h, INK);
           if (side === 'front') {
-            g.rect(w / 2 - 0.085, 0, 0.17, 0.12, INK); g.rect(w / 2 - 0.075, 0, 0.15, 0.1, PAPER, LIT);
-            for (let i = 0; i < 4; i++) g.rect(w / 2 - 0.08 + i * 0.041, 0.062, 0.037, 0.06, INDIGO);
-            g.disc(w / 2, 0.092, 0.016, SNOW); panes(g, 0.02, 0.08, 0.06, 0.05, 2, 1); panes(g, w - 0.08, 0.08, 0.06, 0.05, 2, 1);
+            g.rect(w / 2 - 0.085, 0, 0.17, 0.155, INK); g.rect(w / 2 - 0.075, 0, 0.15, 0.13, PAPER, LIT);
+            for (let i = 0; i < 4; i++) g.rect(w / 2 - 0.08 + i * 0.041, 0.088, 0.037, 0.066, INDIGO);
+            g.disc(w / 2, 0.121, 0.016, SNOW); panes(g, 0.02, 0.08, 0.06, 0.05, 2, 1); panes(g, w - 0.08, 0.08, 0.06, 0.05, 2, 1);
           } else panes(g, w * 0.3, 0.07, w * 0.4, 0.05, 4, 1);
         },
       });
@@ -215,17 +231,17 @@
       const chimney = () => { const a = P.at(back[0], back[1], 0.24), b = P.at(back[0], back[1], 0.52), r = 0.034 * P.S; P.poly([[a[0] - r, a[1]], [a[0] + r, a[1]], [b[0] + r, b[1]], [b[0] - r, b[1]]], DARKRED); P.poly([[a[0] + r * 0.2, a[1]], [a[0] + r, a[1]], [b[0] + r, b[1]], [b[0] + r * 0.2, b[1]]], INK); P.blob([[b[0] - r * 1.4, b[1] + 1], [b[0] - r, b[1] - r], [b[0], b[1] - r * 1.4], [b[0] + r, b[1] - r], [b[0] + r * 1.4, b[1] + 1]], SNOW); };
       if (back[1] < 0) chimney();
       house(P, {
-        turn: it.turn, long: 0.44, deep: 0.34, wall: 0.2, rise: 0.15, over: 0.05, thatch: 0.02, edge: DARKRED, snow: 0.075,
+        turn: it.turn, long: 0.44, deep: 0.28, wall: 0.25, rise: 0.12, over: 0.036, thatch: 0.02, edge: DARKRED, snow: 0.075,
         paint(g, w, h, side, dark) {
           g.rect(0, 0, w, h, dark ? '#8a4a2a' : OCHRE); g.rect(0, 0, w, 0.03, INK);
           if (side === 'front') {
-            panes(g, 0.03, 0.045, 0.2, 0.09, 3, 1);
+            panes(g, 0.03, 0.045, 0.2, 0.115, 3, 1);
             for (let i = 0; i < 4; i++) g.disc(0.055 + i * 0.049, 0.057, 0.019, '#a4552a', '#e08a3a');
-            g.rect(0.28, 0, 0.11, 0.135, INK); g.rect(0.288, 0.006, 0.094, 0.12, DARKRED); g.rect(0.304, 0.055, 0.062, 0.055, PAPER, LIT);
-            for (let i = 0; i < 10; i++) g.shape([[0.01 + i * 0.043, 0.18], [0.053 + i * 0.043, 0.18], [0.05 + i * 0.043, 0.145], [0.007 + i * 0.043, 0.145]], i % 2 ? SNOW : RED);
+            g.rect(0.28, 0, 0.11, 0.155, INK); g.rect(0.288, 0.006, 0.094, 0.14, DARKRED); g.rect(0.304, 0.06, 0.062, 0.07, PAPER, LIT);
+            for (let i = 0; i < 10; i++) g.shape([[0.01 + i * 0.043, 0.215], [0.053 + i * 0.043, 0.215], [0.05 + i * 0.043, 0.17], [0.007 + i * 0.043, 0.17]], i % 2 ? SNOW : RED);
           } else panes(g, w * 0.32, 0.07, 0.13, 0.07, 3, 1);
         },
-        vent(g, w, h, dark) { g.disc(w / 2, h + 0.05, 0.026, INK); g.disc(w / 2, h + 0.05, 0.019, PAPER, LIT); },
+        vent(g, w, h, dark) { g.disc(w / 2, h + 0.035, 0.026, INK); g.disc(w / 2, h + 0.035, 0.019, PAPER, LIT); },
         gableColor: '#a86a30',
       });
       if (back[1] >= 0) chimney();
@@ -237,10 +253,10 @@
     },
     depot(P, it, rnd) {
       const r = house(P, {
-        turn: it.turn, gable: true, long: 0.46, deep: 0.42, wall: 0.2, rise: 0.12, over: 0.035, thatch: 0.02, edge: DARKRED, snow: 0.075, gableColor: DARKRED,
+        turn: it.turn, gable: true, long: 0.42, deep: 0.38, wall: 0.255, rise: 0.11, over: 0.03, thatch: 0.02, edge: DARKRED, snow: 0.075, gableColor: DARKRED,
         paint(g, w, h, side, dark) {
           planks(g, w, h, rnd, dark ? '#6d2219' : RED, dark ? '#4c1812' : DARKRED, 0.032);
-          if (side === 'front') { g.rect(w / 2 - 0.135, 0, 0.27, 0.17, INK); g.rect(w / 2 - 0.12, 0, 0.24, 0.155, '#3a3432', '#d98f3c'); g.rect(w / 2 - 0.12, 0.05, 0.24, 0.006, INK); g.rect(w / 2 - 0.12, 0.1, 0.24, 0.006, INK); } else panes(g, w * 0.3, 0.08, w * 0.4, 0.06, 4, 1);
+          if (side === 'front') { g.rect(w / 2 - 0.135, 0, 0.27, 0.205, INK); g.rect(w / 2 - 0.12, 0, 0.24, 0.19, '#3a3432', '#d98f3c'); g.rect(w / 2 - 0.12, 0.06, 0.24, 0.006, INK); g.rect(w / 2 - 0.12, 0.125, 0.24, 0.006, INK); } else panes(g, w * 0.3, 0.08, w * 0.4, 0.06, 4, 1);
         },
         vent(g, w, h) { g.disc(w / 2, h + 0.035, 0.034, SNOW); g.disc(w / 2, h + 0.035, 0.026, INK); for (let i = 0; i < 3; i++) { const a = i * Math.PI / 3; g.line([[w / 2 - Math.cos(a) * 0.02, h + 0.035 - Math.sin(a) * 0.02], [w / 2 + Math.cos(a) * 0.02, h + 0.035 + Math.sin(a) * 0.02]], SNOW, 0.006); } },
       });
@@ -523,12 +539,13 @@
     cedar: [0.2, 0.2, 0.92, 0.06], bare: [0.34, 0.34, 0.62, 0.05], kaki: [0.34, 0.34, 0.62, 0.05], pine: [0.26, 0.26, 0.56, 0.06], stack: [0.13, 0.13, 0.27, 0.06], bush: [0.13, 0.13, 0.14, 0.05],
     stubble: [0.16, 0.16, 0.09, 0.09], wood: [0.18, 0.18, 0.2, 0.05], jizo: [0.13, 0.13, 0.16, 0.05], hut: [0.2, 0.2, 0.22, 0.1], snowman: [0.24, 0.24, 0.3, 0.09],
   };
+  const HOUSES = { farm: 1.12, shop: 1.14, store: 1.12, bath: 1.12, bakery: 1.16, depot: 1.12 };
   const SHARED = { cedar: 9, bare: 5, kaki: 4, pine: 4, stack: 1, bush: 4, stubble: 2, wood: 1, jizo: 1, lantern: 1, hut: 1 };
 
   /* Draws everything the village needs onto one pair of canvases and says where each piece is. */
   function sheet(items, view, dpr, makeCanvas, maxSize) {
     const jobs = [], keyOf = it => (SHARED[it.kind] ? it.kind + (it.seed % SHARED[it.kind]) : null), seen = {};
-    const want = (key, kind, it, draw) => { const s = SIZE[kind] || draw.size; jobs.push({ key, s, draw: draw.fn || draw, it }); };
+    const want = (key, kind, it, draw) => { const big = HOUSES[kind] || 1, s = (SIZE[kind] || draw.size).map(q => q * big); jobs.push({ key, s, big, draw: draw.fn || draw, it }); };
     for (const it of items) {
       const key = keyOf(it) || it.kind + '@' + it.seed;
       it.key = key;
@@ -572,7 +589,7 @@
         ctx.save();
         ctx.beginPath(); ctx.rect(j.x, j.y, Math.ceil(j.w * scale), Math.ceil(j.h * scale)); ctx.clip();
         ctx.translate(j.x + 2 * scale + j.s[0] * v2.S, j.y + 2 * scale + j.s[2] * v2.S);
-        j.draw(Pen(ctx, v2, isGlow));
+        j.draw(Pen(ctx, j.big === 1 ? v2 : { S: v2.S * j.big, k: v2.k, c: v2.c }, isGlow));
         ctx.restore();
         ctx.globalCompositeOperation = 'source-over';
         spots[j.key] = { u: j.x / width, v: j.y / size, uw: Math.ceil(j.w * scale) / width, vh: Math.ceil(j.h * scale) / size, w: j.w / dpr, h: j.h / dpr, ax: j.s[0] * view.S + 2 / dpr, ay: j.s[2] * view.S + 2 / dpr, x: j.x, y: j.y, pw: Math.ceil(j.w * scale), ph: Math.ceil(j.h * scale) };

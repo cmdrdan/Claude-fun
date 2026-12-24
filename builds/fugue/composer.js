@@ -57,6 +57,64 @@
     };
   }
 
+  /* five moods for a companion tune */
+  function companionStyle(pulse, mood) {
+    var fast = pulse === 1, s = styles(pulse, fast ? 0 : 0.2).companion;
+    var w = [
+      fast ? { q: 0.7, ee: 0, ess: 0.1, ssss: 0, hq: 1.8, he: 0.4, hss: 0.3, hsss: 0.1 } : { q: 0.5, ee: -0.1, hq: 1.6, he: 0.2 },
+      fast ? { q: 0.2, ee: -0.3, ess: 0.6, ssss: 0.8, hq: 0.9, he: 0.2, hss: 0.7, hsss: 0.8 } : { q: 0, ee: 0.2, hq: 0.8, he: 0.2 },          // calmer
+      fast ? { q: 1.2, ee: 0.6, ess: 0, ssss: -0.4, hq: 2, he: 0.8, hss: 0.2, hsss: -0.5 } : { q: 0.9, ee: -0.4, hq: 1.8, he: 0, ess: 0.9, hss: 0.9 },   // busier
+      fast ? { q: 0.6, ee: 0.1, ess: -0.5, ssss: 0.4, hq: 1.6, he: 0.4, hss: -0.3, hsss: 0.4 } : { q: 0.2, ee: 0, hq: 0.4, he: -0.3 },       // tied over
+      fast ? { q: 0.3, ee: 0, ess: 0.2, ssss: 0.2, hq: 1.0, he: 0.2, hss: 0.3, hsss: 0.2 } : { q: 0.4, ee: 0, hq: 1.2, he: 0.1, ess: 0.5, hss: 0.7 }
+    ][mood];
+    s.w = w;
+    if (!fast) s.rhythms = mood === 2 || mood === 4 ? { q: 1, ee: 1, hq: 1, he: 1, ess: 1, hss: 1 } : EIGHTHS;
+    delete s.w0;
+    return s;
+  }
+
+  /* is a companion a tune in its own right? lower is better */
+  function companionTaste(cs, rel, span) {
+    var N = cs.notes, c = 0, i, b, k;
+    function pat(ln, b) { return ln.filter(function (r) { return r.t >> 2 === b; }).map(function (r) { return r.t & 3; }).join(''); }
+    var beats = span / 4, same = 0, pats = [], alone = 0;
+    for (b = 0; b < beats; b++) {
+      var p = pat(N, b), q = pat(rel, b);
+      pats.push(p);
+      if (p && p === q && p.length > 1) same++;
+      if (!p && !q) alone++;
+      if (p.length > 1 && q.length <= 1) c -= 0.45;                 // moves while the tune rests on a note
+    }
+    c += same * 0.9 + alone * 1.2;
+    var kinds = {}; N.forEach(function (r) { kinds[r.d] = 1; });
+    k = Object.keys(kinds).length;
+    c += k < 2 ? 2.5 : k === 2 ? 0.4 : -0.3;
+    var ns = N.map(function (r) { return r.n; }), hi = Math.max.apply(null, ns), lo = Math.min.apply(null, ns), rg = hi - lo;
+    c += rg < 4 ? 2.5 : rg < 5 ? 0.6 : rg > 11 ? 2.5 : rg > 9 ? 0.8 : 0;
+    if (ns.filter(function (x) { return x === hi; }).length === 1) c -= 0.7;
+    var steps = 0, see = 0, reps = 0, leaps = 0;
+    for (i = 1; i < N.length; i++) {
+      var d = Math.abs(ns[i] - ns[i - 1]);
+      if (d === 1) steps++; if (d === 0) reps++; if (d >= 3) leaps++;
+      if (i > 2 && ns[i] === ns[i - 2] && ns[i - 1] === ns[i - 3]) see++;
+    }
+    var f = steps / Math.max(1, N.length - 1);
+    if (f > 0.92) c += 0.8; if (f < 0.5) c += 1;
+    if (!leaps) c += 0.6; if (leaps > 3) c += (leaps - 3) * 0.5;
+    c += see * 1.2 + reps * 0.8;
+    /* ties over strong beats give it breath; too many make it limp */
+    var ties = 0;
+    N.forEach(function (r) { for (var t = 8; t < span; t += 8) if (r.t < t && r.t + r.d > t) ties++; });
+    c += ties === 0 ? 0.3 : ties <= 2 ? -0.6 : (ties - 2) * 0.7;
+    /* a rhythm that comes back */
+    var habit = 0;
+    for (b = 2; b < beats; b++) if (pats[b].length > 1 && pats[b] === pats[b - 2]) habit = 1;
+    c -= habit * 0.6;
+    if (N[0].t >= 2) c -= 0.3;
+    if (N[0].t >= span * 0.4) c += 2;
+    return c;
+  }
+
   /* beat figures heard in a line, so that free voices can borrow them */
   function motifBank(lines) {
     var bank = {};
@@ -148,16 +206,15 @@
       for (var iv = -7; iv <= 7; iv++) {
         var other = base.map(function (n) { return { t: n.t + d, d: n.d, s: n.s + iv, a: 0 }; });
         other.forEach(function (n, i) {
-          var r = st.rel[i];
           /* same place in the key: exact copy; elsewhere the key's own notes */
           if (iv % 7 === 0) n.a = base[i].a;
           else n.a = key.sig[T.mod(n.s, 7)] + colour(st, i, n.s, key);
         });
-        if (!lineSings(other)) continue;
+        if (!lineSings(other) || !S.faithful(st, 'subject', other)) continue;
         var f = linesFit(base, other);
         if (!f.ok) continue;
         var fam = Math.abs(iv) === 7 || iv === 0 ? 0 : iv === 4 || iv === -3 || iv === 3 || iv === -4 ? 0.6 : 2.2;
-        var score = fam + f.clashes * 0.6 + f.soft * 1.2 + f.fourths * 0.7 + f.unis * 0.5 + d / st.span * 3 + (d % 8 ? 0.7 : 0);
+        var score = fam + f.clashes * 0.6 + f.soft * 1.2 + f.fourths * 0.7 + f.unis * 0.5 + Math.max(0, d / st.span - 0.4) * 9 + (d % 8 ? 0.5 : 0) + (d < 8 ? 1 : 0);
         out.push({ delay: d, iv: iv, fit: f, score: score, line: other });
       }
     }
@@ -207,6 +264,7 @@
     var out = [], R = this.V[v], st = this.st;
     for (var o = 0; o < 8; o++) {
       var ln = S.place(st, form, key, o), hi = -1, lo = 999, sum = 0, w = 0;
+      if (!S.faithful(st, form, ln)) return out;
       ln.forEach(function (n) { var m = T.midi(n.s, n.a); if (m > hi) hi = m; if (m < lo) lo = m; sum += m * n.d; w += n.d; });
       var over = Math.max(0, hi - R.hi) + Math.max(0, R.lo - lo);
       if (Math.max(hi - R.hi, R.lo - lo) > (stretch || 0)) continue;
@@ -276,7 +334,7 @@
       var spec = {
         beat: this.beat + b, strong: this.strong(this.beat + b), key: o.keyAt ? o.keyAt(b) : o.key,
         chords: o.chords ? o.chords(b) : null, vox: [], pulse: o.pulse || this.pulse, inv: o.inv, calm: o.calm ? o.calm(b) : false,
-        bassRoot: o.bassRoot ? o.bassRoot(b) : 0, top: o.top ? o.top(b) : null, seam: o.seam ? o.seam(b) : null, settle: o.settle ? o.settle(b) : false, fastCost: 0.9 - 0.8 * (this.heat || 0)
+        bassRoot: o.bassRoot ? o.bassRoot(b) : 0, bassLetter: o.bassLetter ? o.bassLetter(b) : undefined, top: o.top ? o.top(b) : null, seam: o.seam ? o.seam(b) : null, settle: o.settle ? o.settle(b) : false, fastCost: 0.9 - 0.8 * (this.heat || 0)
       };
       for (v = 0; v < n; v++) {
         var cell = cells[v][b];
@@ -330,6 +388,7 @@
       return { score: (r[0].c - c0) / o.beats + (o.bias || 0), states: r, o: o, i: i };
     }
     var main = variants.filter(function (x) { return x && !x.fallback; }), spare = variants.filter(function (x) { return x && x.fallback; });
+    if (opts.ready) { best = { score: 0, states: [opts.ready], o: main[0], i: 0 }; main = []; }
     var width = opts.width || this.loom.width, scout = [];
     if (main.length > 2 && !opts.width) {
       /* a quick look at every idea, then the best two again with care */
@@ -339,7 +398,7 @@
         if (res) scout.push(res);
       }
       scout.sort(function (a, b) { return a.score - b.score; });
-      main = scout.slice(0, 2).map(function (x) { return x.o; });
+      main = scout.slice(0, scout.length > 1 && scout[1].score > scout[0].score + 0.6 ? 1 : 2).map(function (x) { return x.o; });
     }
     for (i = 0; i < main.length; i++) {
       res = yield* attempt(main[i], i, width, best ? best.score : undefined);
@@ -431,7 +490,7 @@
         return local;
       },
       modes: function (v, b) {
-        if (rest.indexOf(v) >= 0) return 'rest';
+        if (rest.indexOf(v) >= 0) return b < (self.carry[v] ? 2 : 1) ? 'exit' : 'rest';
         if (exits[v] !== undefined) return b < exits[v] ? 'free' : b === exits[v] ? 'exit' : 'rest';
         return 'free';
       },
@@ -489,9 +548,10 @@
   Machine.prototype.others = function (list) { var o = []; for (var v = 0; v < this.nv; v++) if (list.indexOf(v) < 0) o.push(v); return o; };
 
   /* ---- 1. exposition: each voice takes the tune in turn ---- */
-  Machine.prototype.exposition = function* () {
+  Machine.prototype.exposition = function* (tryNo) {
     var self = this, st = this.st, home = this.home, n = this.nv;
-    var orders = this.orders(), order = orders[0];
+    var orders = this.orders(), order = orders[(tryNo || 0) % orders.length];
+    this.cs = null;
     this.order = order;
     /* first voice alone */
     var ok = yield* this.stretch('exposition', [this.entry({ form: 'subject', key: home, voice: order[0], rest: this.others([order[0]]) })]);
@@ -509,19 +569,31 @@
       });
       return good;
     };
-    var two = { form: 'answer', key: home, voice: b, rest: this.others([a, b]), inv: [a, b], style: function () { return 'companion'; } };
-    var v1 = this.entry(two); v1.accept = accept;
-    var two2 = {}; for (var k in two) two2[k] = two[k];
-    two2.fallback = true; two2.inv = null;
-    var v2 = this.entry(two2);
-    ok = yield* this.stretch('exposition', [v1, v2], { width: 70, keep: 70 });
-    if (!ok) return false;
-    if (!ok.o.fallback) {
+    var two = { form: 'answer', key: home, voice: b, rest: this.others([a, b]), inv: [a, b], accept: accept, style: function () { return 'companion'; } };
+    /* write several companions, each in its own mood, and keep the best tune among them */
+    var mark = this.save(), seed0 = this.loom.seed, noise0 = this.loom.noise;
+    this.loom.noise = 1.6;
+    for (var mood = 0; mood < 5; mood++) {
+      this.load(mark);
+      this.loom.seed = seed0 + mood * 613;
+      this.styles.companion = companionStyle(this.pulse, mood);
+      yield* this.stretch('exposition', [this.entry(two)], { width: this.pulse === 1 ? 18 : 24, keep: 24 });
+    }
+    this.loom.seed = seed0; this.loom.noise = noise0;
+    this.load(mark);
+    if (cands.length) {
       cands.sort(function (x, y) { return x.s.c + x.cs.cost - y.s.c - y.cs.cost; });
       var pick = cands[0];
-      this.cs = pick.cs; this.states = [pick.s];
+      ok = yield* this.stretch('exposition', [this.entry(two)], { width: 4 , ready: pick.s });
+      this.cs = pick.cs;
       this.entries.push({ voice: a, form: 'companion', start: this.beat * 4 - st.span, key: dom, line: this.companionLine(dom, pick.cs.oct), group: 'exposition' });
-    } else { this.cs = null; this.states = this.states.slice(0, 14); }
+    } else {
+      this.cs = null;
+      delete two.inv; delete two.accept;
+      two.style = null;
+      ok = yield* this.stretch('exposition', [this.entry(two)]);
+      if (!ok) return false;
+    }
     var stNotes = S.place(st, 'subject', home, 4), bank = [{ notes: stNotes, w: 1.6 }];
     if (this.cs) bank.push({ notes: this.companionLine(home, 4), w: 1.3 });
     this.loom.motifs = motifBank(bank);
@@ -567,19 +639,14 @@
       }
       if (good) { ok = true; break; }
       if (worst > st.span * 0.45) break;
-      cs.notes = cs.notes.filter(function (r) { return r.t > worst - 2; });
+      cs.notes = cs.notes.filter(function (r) { return r.t > worst; });
       cut = worst;
       if (cs.notes.length < 3) break;
     }
     this.cs = saved;
     if (!ok) return null;
     cs.cost += cut * 0.12;
-    /* a companion needs some character of its own */
-    var kinds = {}; cs.notes.forEach(function (r) { kinds[r.d] = 1; });
-    if (Object.keys(kinds).length < 2) cs.cost += 1.5;
-    var hi = Math.max.apply(null, cs.notes.map(function (r) { return r.n; })), lo = Math.min.apply(null, cs.notes.map(function (r) { return r.n; }));
-    if (hi - lo < 4) cs.cost += 1.5;
-    if (hi - lo > 9) cs.cost += 2;
+    cs.cost += companionTaste(cs, S.place(st, 'answer', home, 4).map(function (r) { return { t: r.t, d: r.d, n: r.s }; }), st.span) * 1.3;
     return cs;
   };
 
@@ -688,23 +755,16 @@
         meta: { pattern: p.pn, say: p.pat.say, reps: p.reps, scrap: p.m, lead: p.lead, second: p.answerIt ? p.second : -1, model: model, seqTicks: seq * 4 },
         seam: function (b) { return b === model - 1 ? { back: model - 1, shift: p.pat.shift } : null; },
         modes: function (v, b) {
-          if (o.voices.indexOf(v) < 0) return 'rest';
+          if (o.voices.indexOf(v) < 0) return b < (self.carry[v] ? 2 : 1) ? 'exit' : 'rest';
           if (b >= seq) {
             if (v === o.enter && p.link >= half) return b === seq ? 'exit' : 'rest';
             return 'free';
           }
-          if (b >= model) return { mode: 'copy', back: model, shift: p.pat.shift };
+          if (b >= model) return { mode: 'free', like: { back: model, shift: p.pat.shift }, style: self.styleFor(v, {}, b) };
           return 'free';
         }
       });
-      /* same, but the free voices need not repeat themselves exactly */
-      var last = out[out.length - 1], loose = {};
-      for (var k in last) loose[k] = last[k];
-      loose.fallback = true; loose.seam = null;
-      loose.modes = function (v, b) { var m = last.modes(v, b); return typeof m === 'string' ? m : 'free'; };
-      out.push(loose);
     });
-    out.sort(function (a, b) { return (a.fallback ? 1 : 0) - (b.fallback ? 1 : 0); });
     return out;
   };
   function add(line, m, s0, t0, key, chordNames) {
@@ -719,10 +779,24 @@
       line.push({ t: t0 + x.t, d: x.d, s: s, a: a, tag: 'scrap' });
     });
   }
+  /* could this voice begin a stretch on this note, coming from where it is now? */
+  Machine.prototype.canStart = function (v, s, a) {
+    var c = this.carry[v], m = T.midi(s, a), n = this.nv;
+    if (c) return c.s === s && c.a === a;
+    return this.states.some(function (st) {
+      var x = st.last[v], ob = st.ob[v];
+      if (!x) return true;
+      var d = s - x.s;
+      if (d === 0 && x.m === m) return true;
+      if (ob && (Math.abs(d) !== 1 || ob & L.DOWN && d > 0 || ob & L.UP && d < 0)) return false;
+      return L.leap(x.s, x.a, x.m, s, a, m, v === n - 1) < 7;
+    });
+  };
   Machine.prototype.seatScrap = function (m, v, key, chordNames, atBeat, p, model) {
     var R = this.V[v], best = null, all = T.chordsOf(key).byName, self = this;
     for (var s0 = 14; s0 < 45; s0++) {
       var c = 0, ok = true;
+      if (atBeat === 0 && m.line[0].t === 0) { var f0 = []; add(f0, m, s0, 0, key, chordNames); if (!this.canStart(v, f0[0].s, f0[0].a)) continue; }
       for (var r = 0; r < p.reps && ok; r += p.reps - 1 || 1) {
         var ln = []; add(ln, m, s0 + r * p.pat.shift, (r * model + atBeat) * 4, key, chordNames);
         var sum = 0;
@@ -805,7 +879,7 @@
               var ln = x.l2.map(function (n, i) { return { t: n.t + sy.delay, d: n.d, s: n.s + sy.iv + 7 * oc, a: 0 }; });
               var off = T.mod(ln[0].s - st.rel[0].n - home.letter, 7);
               ln.forEach(function (n, i) { n.a = off === 0 ? x.l1[i].a : home.sig[T.mod(n.s, 7)] + colour(st, i, n.s, home); });
-              if (!lineSings(ln)) continue;
+              if (!lineSings(ln) || !S.faithful(st, 'subject', ln)) continue;
               var ms = ln.map(function (n) { return T.midi(n.s, n.a); });
               if (Math.max.apply(null, ms) > R.hi || Math.min.apply(null, ms) < R.lo) continue;
               var f1 = linesFit(x.l2.map(cp), ln.map(cp)); if (!f1.ok) continue;
@@ -843,7 +917,7 @@
         var i = x.pr.indexOf(v);
         if (i < 0) return 'free';
         var start = i === 0 ? 0 : i === 1 ? x.sx.delay : lastStart;
-        return b * 4 < start ? 'rest' : 'free';
+        return b * 4 < start ? (start >= 8 && b < (self.carry[v] ? 2 : 1) ? 'exit' : 'rest') : 'free';
       }
     };
   };
@@ -864,14 +938,15 @@
           if (b >= lead) return [{ name: fin, cost: 0 }];
           var left = lead - b;
           if (left === 1) return [{ name: 'V7', cost: 0 }, { name: 'V', cost: 0.3 }];
-          if (left === 2) return min ? [{ name: 'V', cost: 0 }, { name: 'i', cost: 1.2 }, { name: 'V7', cost: 0.6 }, { name: 'iv', cost: 0.6 }, { name: 'iio7', cost: 0.6 }] : [{ name: 'V', cost: 0 }, { name: 'I', cost: 1.2 }, { name: 'V7', cost: 0.6 }, { name: 'IV', cost: 0.6 }, { name: 'ii7', cost: 0.6 }];
+          if (left === 2) return min ? [{ name: 'V', cost: 0 }, { name: 'i', cost: 0 }, { name: 'V7', cost: 0.6 }] : [{ name: 'V', cost: 0 }, { name: 'I', cost: 0 }, { name: 'V7', cost: 0.6 }];
           if (left <= 4 && left >= 3) return min ? [{ name: 'iv', cost: 0 }, { name: 'iio7', cost: 0 }, { name: 'iio', cost: 0.2 }, { name: 'VI', cost: 0.5 }, { name: 'i', cost: 0.8 }, { name: 'iv7', cost: 0.4 }, { name: 'V7/V', cost: 1.5 }] : [{ name: 'IV', cost: 0 }, { name: 'ii7', cost: 0 }, { name: 'ii', cost: 0 }, { name: 'vi', cost: 0.5 }, { name: 'I', cost: 0.8 }, { name: 'V7/V', cost: 1 }];
           return null;
         },
-        bassRoot: function (b) { return b === lead ? 60 : b === lead - 1 ? 12 : b === lead - 2 ? 0.5 : 0; },
+        bassRoot: function (b) { return b === lead ? 60 : 0; },
+        bassLetter: function (b) { return b === lead - 1 || b === lead - 2 ? (home.letter + 4) % 7 : undefined; },
         top: function (b) { return b === lead ? [0] : b === lead - 1 ? [1, 6] : null; },
         calm: function (b) { return b >= lead; },
-        style: function (v, b) { return b === lead && v === 0 ? 'land' : b >= lead ? 'last' : null; },
+        style: function (v, b) { return b === lead && (v === 0 || v === self.nv - 1) ? 'land' : b >= lead ? 'last' : null; },
         settle: function (b) { return b === lead + 1; },
         modes: function (v, b) { return b > lead + 1 || b > lead && (v === self.nv - 1 || v === 0) ? { mode: 'hold' } : 'free'; }
       });
@@ -880,11 +955,14 @@
   };
 
   /* ---- a held low note, with the scrap climbing above it ---- */
+  Machine.prototype.pedalNote = function () {
+    var bass = this.V[this.nv - 1], s5 = this.home.letter + 4, a5 = this.home.sig[T.mod(s5, 7)];
+    while (T.midi(s5, a5) < bass.lo + 2) s5 += 7;
+    if (T.midi(s5, a5) > bass.hi - 5) s5 -= 7;
+    return { s: s5, a: a5 };
+  };
   Machine.prototype.pedal = function (o) {
-    var self = this, home = this.home, bass = this.nv - 1;
-    var s5 = home.letter + 4, a5 = home.sig[T.mod(s5, 7)];
-    while (T.midi(s5, a5) < this.V[bass].lo + 2) s5 += 7;
-    if (T.midi(s5, a5) > this.V[bass].hi - 5) s5 -= 7;
+    var self = this, home = this.home, bass = this.nv - 1, pd = this.pedalNote(), s5 = pd.s, a5 = pd.a;
     var ups = this.others([bass]);
     var eps = this.episode({ to: home, voices: o.voices || ups, patterns: ['rising', 'climb', 'thirds', 'fifths'], reps: [2, 2, 3], link: o.link === undefined ? undefined : o.link, keep: 6, turned: o.turned, enter: o.enter });
     eps.forEach(function (e) {
@@ -912,7 +990,7 @@
         for (var d = 0; d + st.span <= total; d += 4) for (var iv = 0; iv < 7; iv++) for (var o = 2; o < 7; o++) {
           var ln = S.place(st, 'subject', home, o).map(function (n, i) { var s = n.s + iv; return { t: n.t + d, d: n.d, s: s, a: iv ? home.sig[T.mod(s, 7)] + colour(st, i, s, home) : n.a }; });
           var ms = ln.map(function (n) { return T.midi(n.s, n.a); });
-          if (Math.max.apply(null, ms) > R.hi || Math.min.apply(null, ms) < R.lo || !lineSings(ln)) continue;
+          if (Math.max.apply(null, ms) > R.hi || Math.min.apply(null, ms) < R.lo || !lineSings(ln) || !S.faithful(st, 'subject', ln)) continue;
           var f = linesFit(big.line.map(cp), ln.map(cp)); if (!f.ok) continue;
           out.push({ c: f.clashes * 0.4 + f.soft + f.fourths * (sv === bass ? 1 : 0.4) + (iv === 0 ? 0 : iv === 4 || iv === 3 ? 0.5 : 1.5) + (sv === bass ? 0 : 1.5), sv: sv, big: big.line, v: v, line: ln, d: d, iv: iv });
         }
@@ -940,80 +1018,127 @@
     maj: [[[5, 'min'], [3, 'maj']], [[5, 'min'], [1, 'min']], [[2, 'min'], [3, 'maj']], [[1, 'min'], [5, 'min']], [[4, 'maj'], [5, 'min']], [[5, 'min'], [2, 'min']]]
   };
 
+  /* try a part of the piece up to a few times, each time with other ideas */
+  Machine.prototype.retry = function* (times, part) {
+    var mark = this.save();
+    for (var i = 0; i < times; i++) {
+      if (i) this.load(mark);
+      if (yield* part.call(this, i)) return true;
+      this.log.push('part retried');
+    }
+    return false;
+  };
+
   Machine.prototype.piece = function* () {
-    var self = this, st = this.st, home = this.home, n = this.nv, rng = this.rng, all = this.others([]), bass = n - 1;
-    var ok = yield* this.exposition();
-    if (!ok) return false;
+    var self = this, home = this.home, n = this.nv, rng = this.rng, all = this.others([]);
+    if (!(yield* this.retry(3, this.exposition))) return false;
 
     this.warm(0.35);
-    var tour = rng.pick(TOURS[home.mode]);
+    /* only keys in which the tune is still itself */
+    var fair = function (t) { return t.every(function (x) { var k = self.keyAt(x[0], x[1]); return S.faithful(self.st, 'subject', S.place(self.st, 'subject', k, 4)); }); };
+    var tours = TOURS[home.mode].filter(fair);
+    var tour = tours.length ? rng.pick(tours) : [[3, home.mode], [4, home.mode]];
     if (!this.long) tour = [rng.pick(tour)];
-    var lastEntry = this.order[n - 1], used = {};
-    used[lastEntry] = 1;
+    this.lastEntry = this.order[n - 1];
+    var used = this.used = {};
+    used[this.lastEntry] = 1;
     /* does the tune stand on its head? */
-    var turnable = this.turns();
-    this.turnable = turnable;
-    var turnAt = turnable ? (this.long ? 1 : 0) : -1;
+    this.turnable = this.turns();
+    var turnAt = this.turnable ? (this.long ? 1 : 0) : -1;
 
     for (var i = 0; i < tour.length; i++) {
-      var key = this.keyAt(tour[i][0], tour[i][1]);
-      var pool = all.filter(function (v) { return v !== lastEntry; });
-      var fresh = pool.filter(function (v) { return !used[v]; });
-      var voice = rng.pick(fresh.length ? fresh : pool);
-      var playing = all;
-      if (n === 4) { var quiet = voice; playing = all.filter(function (v) { return v !== quiet; }); }
-      ok = yield* this.stretch('episode', this.episode({ to: key, voices: playing, enter: voice, reps: st.beats === 3 ? [2] : [2, 2, 3], turned: i === turnAt }));
-      if (!ok) ok = yield* this.stretch('episode', this.bridge(key, voice, 4));
+      var ok = yield* this.retry(3, function* (tryNo) { return yield* self.away(tour[i], i === turnAt && tryNo < 2, all); });
       if (!ok) return false;
-      var form = i === turnAt ? 'inverted' : 'subject';
-      var mark = this.save();
-      ok = yield* this.middle(form, key, voice);
-      if (ok && form === 'inverted' && ok.score > 5) { this.load(mark); ok = null; form = 'subject'; this.turnable = false; }
-      if (!ok) ok = yield* this.middle('subject', key, voice);
-      if (!ok) for (var w = 0; w < pool.length && !ok; w++) ok = yield* this.middle('subject', key, pool[w]);
-      if (!ok) return false;
-      lastEntry = voice; used[voice] = 1;
     }
 
-    this.warm(0.65);
     /* home again */
-    var st2 = this.strettoVariants(all, 2, {}), st3 = n >= 3 ? this.strettoVariants(all, 3, {}) : [];
-    var picks = st3.slice(0, 6).map(function (x) { x.c -= 3; return x; }).concat(st2.slice(0, 7));
+    this.warm(0.65);
+    var st2 = this.strettoVariants(all, 2, {}), st3 = this.strettoVariants(all, 3, {});
     this.strettoFound = { two: st2.length, three: st3.length };
-    var starter = picks.length ? picks[0].pr[0] : rng.pick(all.filter(function (v) { return v !== lastEntry; }));
-    ok = yield* this.stretch('episode', this.episode({ to: home, voices: n === 4 ? all.filter(function (v) { return v !== starter; }) : all, enter: starter, reps: st.beats === 3 ? [2] : [2, 3] }));
+    var picks = st3.slice(0, 5).map(function (x) { x.c -= 3; return x; }).concat(st2.slice(0, 6));
+    this.strettoPool = st3.slice(0, 20).concat(st2.slice(0, 20));
+    if (!(yield* this.retry(3, function* (tryNo) { return yield* self.pileUp(tryNo ? rng.shuffle(picks) : picks, all); }))) return false;
+
+    /* the last climb */
+    this.warm(1);
+    return yield* this.retry(4, this.finale);
+  };
+
+  /* an episode that travels to another key, and the tune in that key */
+  Machine.prototype.away = function* (stop, turned, all) {
+    var self = this, n = this.nv, rng = this.rng, last = this.lastEntry, used = this.used, st = this.st;
+    var key = this.keyAt(stop[0], stop[1]);
+    var pool = all.filter(function (v) { return v !== last; });
+    var fresh = pool.filter(function (v) { return !used[v]; });
+    var voice = rng.pick(fresh.length ? fresh : pool);
+    var playing = n === 4 ? all.filter(function (v) { return v !== voice; }) : all;
+    var ok = yield* this.stretch('episode', this.episode({ to: key, voices: playing, enter: voice, reps: st.beats === 3 ? [2] : [2, 2, 3], turned: turned }));
+    if (!ok) ok = yield* this.stretch('episode', this.episode({ to: key, voices: playing, enter: voice, reps: [2], turned: turned, keep: 8 }));
+    if (!ok) ok = yield* this.stretch('episode', this.bridge(key, voice, 4));
+    if (!ok) return false;
+    var mark = this.save();
+    if (turned) {
+      ok = yield* this.middle('inverted', key, voice);
+      if (ok && ok.score > 5) { this.load(mark); ok = null; }
+      if (!ok) this.turnable = false;
+    } else ok = null;
+    if (!ok) ok = yield* this.middle('subject', key, voice);
+    for (var w = 0; w < pool.length && !ok; w++) if (pool[w] !== voice) { ok = yield* this.middle('subject', key, pool[w]); if (ok) voice = pool[w]; }
+    if (!ok) return false;
+    this.lastEntry = voice; used[voice] = 1;
+    return true;
+  };
+
+  /* back home: the tune over itself if it can, otherwise once more in full */
+  Machine.prototype.pileUp = function* (picks, all) {
+    var self = this, n = this.nv, rng = this.rng, last = this.lastEntry, st = this.st, home = this.home;
+    var starter = picks.length ? picks[0].pr[0] : rng.pick(all.filter(function (v) { return v !== last; }));
+    var ok = yield* this.stretch('episode', this.episode({ to: home, voices: n === 4 ? all.filter(function (v) { return v !== starter; }) : all, enter: starter, reps: st.beats === 3 ? [2] : [2, 3] }));
     if (!ok) ok = yield* this.stretch('episode', this.bridge(home, starter, 4));
     if (!ok) return false;
-
     var did = null;
     if (picks.length) {
-      did = yield* this.stretch('stretto', picks.map(function (x) { return self.strettoSpec(x); }));
-      if (did) lastEntry = did.o.entries[did.o.entries.length - 1].voice;
-    }
-    if (!did) {
-      ok = yield* this.middle('subject', home, starter);
-      if (!ok) return false;
-      lastEntry = starter;
+      var ready = picks.filter(function (x) { return x.pr[0] === starter; }), more = this.strettoPool.filter(function (x) { return x.pr[0] === starter && ready.indexOf(x) < 0; });
+      did = yield* this.stretch('stretto', ready.concat(more).slice(0, 6).map(function (x) { return self.strettoSpec(x); }));
+      if (did) { this.lastEntry = did.o.entries[did.o.entries.length - 1].voice; this.closest = did.o.meta.delay; }
     }
     this.didStretto = !!did;
+    if (did) return true;
+    ok = yield* this.middle('subject', home, starter);
+    this.lastEntry = starter;
+    return !!ok;
+  };
 
-    this.warm(1);
-    /* the last climb */
-    var topV = lastEntry === 0 ? 1 : 0;
-    var slow = this.slowVariants();
-    this.slowFound = slow.length;
-    var doneSlow = null;
-    ok = yield* this.stretch('pedal', this.pedal({ enter: topV }));
+  Machine.prototype.finale = function* (tryNo) {
+    var self = this, n = this.nv, home = this.home, w, st = this.st;
+    var topV = this.lastEntry === 0 ? 1 : 0;
+    if (tryNo > 1) topV = 1 - topV;
+    /* sometimes the held note carries a second, closer pile-up */
+    var ok = null, tight = [];
+    if (this.long && tryNo < 2 && this.rng.next() < 0.5) {
+      var bass = n - 1, before = this.closest || 99, ups = this.others([bass]);
+      tight = this.strettoVariants(ups, 2, { pedal: true }).filter(function (x) { return x.sx.delay < before && x.sx.delay <= st.span / 2; }).slice(0, 5).map(function (x) {
+        var e = self.strettoSpec(x), inner = e.modes, pd = self.pedalNote();
+        e.modes = function (v, b) { return v === bass ? { mode: 'ped', cell: L.pedalCell(pd.s, pd.a, b === 0) } : inner(v, b); };
+        e.meta.pedal = true;
+        return e;
+      });
+      if (tight.length) ok = yield* this.stretch('stretto', tight);
+      if (ok && ok.score > 5) ok = null;
+    }
+    this.didTight = !!ok;
+    if (!ok) ok = yield* this.stretch('pedal', this.pedal({ enter: topV }));
     if (!ok) { ok = yield* this.stretch('episode', this.bridge(home, topV, 4)); if (!ok) return false; }
-    if (slow.length && this.long) doneSlow = yield* this.stretch('slow', slow.slice(0, 8).map(function (x) { return self.slowSpec(x); }));
-    if (!doneSlow) {
+    var slow = this.slowVariants(), did = null;
+    this.slowFound = slow.length;
+    if (slow.length && this.long && tryNo < 2) did = yield* this.stretch('slow', slow.slice(0, 5).map(function (x) { return self.slowSpec(x); }));
+    this.didSlow = !!did;
+    if (!did) {
       ok = yield* this.middle('subject', home, topV, { full: true });
-      if (!ok) for (w = 0; w < n && !ok; w++) ok = yield* this.middle('subject', home, w, { full: true });
+      for (w = 0; w < n && !ok; w++) ok = yield* this.middle('subject', home, w, { full: true });
       if (!ok) return false;
     }
-    this.didSlow = !!doneSlow;
-    ok = yield* this.stretch('close', this.cadence({}), { width: 40 });
-    return !!ok;
+    return !!(yield* this.stretch('close', this.cadence({}), { width: 16 }));
   };
 
   /* plain free writing towards a key, when no sequence can be made to work */
@@ -1025,29 +1150,34 @@
   };
   Machine.prototype.turns = function () {
     var ln = S.place(this.st, 'inverted', this.home, 4);
-    if (!lineSings(ln)) return false;
+    if (!lineSings(ln) || !S.faithful(this.st, 'inverted', ln)) return false;
     var rel = this.st.rel, up = 0, dn = 0;
     /* a mirror image nobody could tell from the tune is no surprise */
     for (var i = 1; i < rel.length; i++) { if (rel[i].n > rel[i - 1].n) up++; if (rel[i].n < rel[i - 1].n) dn++; }
     return up + dn >= 3;
   };
-  Machine.prototype.save = function () { return { states: this.states, beat: this.beat, carry: this.carry, ns: this.sections.length, ne: this.entries.length }; };
-  Machine.prototype.load = function (m) { this.states = m.states; this.beat = m.beat; this.carry = m.carry; this.sections.length = m.ns; this.entries.length = m.ne; };
+  Machine.prototype.save = function () { return { states: this.states, beat: this.beat, carry: this.carry, ns: this.sections.length, ne: this.entries.length, last: this.lastEntry }; };
+  Machine.prototype.load = function (m) { this.states = m.states; this.beat = m.beat; this.carry = m.carry; this.sections.length = m.ns; this.entries.length = m.ne; this.lastEntry = m.last; };
 
   Machine.prototype.setup = function () {
     this.settleKey();
     this.pulse = this.st.pulse;
     this.warm(0);
     this.st.axis = 4;
-    this.loom = new L.Loom({ voices: this.V, seed: this.seed * 131 + 7, pulse: this.pulse, width: 22 });
+    this.loom = new L.Loom({ voices: this.V, seed: this.seed * 131 + 7 + (this.turn || 0) * 977, pulse: this.pulse, width: this.nv === 4 ? 16 : 20 });
     this.states = this.loom.start();
     this.beat = 0; this.carry = {}; this.cs = null;
   };
 
   function* composeSteps(raw, opts) {
-    var m = new Machine(raw, opts || {});
-    m.setup();
-    var ok = yield* m.piece();
+    var m, ok = false;
+    for (var turn = 0; turn < 5 && !ok; turn++) {
+      m = new Machine(raw, opts || {});
+      m.rng = new Rng(m.seed * 7919 + m.nv * 31 + 17 + turn * 104729);
+      m.turn = turn;
+      m.setup();
+      ok = yield* m.piece();
+    }
     return finish(m, !!ok);
   }
   function finish(m, ok) {
@@ -1055,7 +1185,7 @@
     while (s && s.beat >= 0) { cells.unshift(s); s = s.par; }
     var voices = m.V.map(function (v, i) { return { name: v.name, lo: v.min, hi: v.max, notes: joinCells(cells.map(function (c) { return c.cells[i]; })) }; });
     var chords = cells.map(function (c) { return { beat: c.beat, name: c.ch.name, key: c.ch.key }; });
-    return { ok: ok, voices: voices, chords: chords, sections: m.sections, entries: m.entries, ticks: m.beat * 4, bar: m.st.bar, home: m.home, study: m.st, cost: m.states[0].c, log: m.log, work: m.loom.work, didStretto: m.didStretto, didSlow: m.didSlow, turnable: m.turnable, companion: m.cs, moved: m.moved, seed: m.seed };
+    return { ok: ok, voices: voices, chords: chords, sections: m.sections, entries: m.entries, ticks: m.beat * 4, bar: m.st.bar, home: m.home, study: m.st, cost: m.states[0].c, log: m.log, work: m.loom.work, didStretto: m.didStretto, didSlow: m.didSlow, didTight: m.didTight, turn: m.turn, turnable: m.turnable, companion: m.cs, moved: m.moved, seed: m.seed };
   }
   function compose(raw, opts) {
     var g = composeSteps(raw, opts), r;

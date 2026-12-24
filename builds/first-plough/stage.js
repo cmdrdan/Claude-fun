@@ -20,11 +20,20 @@
   ];
   for (const h of HOURS) for (const k of ['paper', 'wash', 'shade', 'deep', 'ink', 'water', 'skyTop', 'skyLow']) h[k] = rgb(h[k]);
   const MARGIN = rgb('#eceeec'), SUN = rgb('#cf4a2c'), WARM = rgb('#ffd68a');
-  function hour(t) {
+  /* No two nights are the same blue. Each is a pull towards another ink: night first, then dawn. */
+  const NIGHTS = [
+    { n: [1, 1, 1], d: [1, 1, 1] },                                  // slate, and an orange dawn
+    { n: [0.90, 1.03, 1.02], d: [1.02, 0.97, 0.93] },                // pine smoke
+    { n: [1.07, 0.98, 1.09], d: [1.0, 0.95, 1.08] },                 // plum, and a rose dawn
+    { n: [0.88, 0.97, 1.13], d: [1.03, 1.02, 0.90] },                // deep indigo, and a yellow dawn
+    { n: [1.05, 1.02, 0.96], d: [0.97, 0.99, 1.04] },                // lamp black
+  ];
+  function hour(t, mood) {
     t = clamp(t, 0, 1.6);
     let i = 1; while (i < HOURS.length - 1 && HOURS[i].at < t) i++;
     const a = HOURS[i - 1], b = HOURS[i], f = clamp((t - a.at) / (b.at - a.at), 0, 1), out = {};
     for (const k in a) out[k] = Array.isArray(a[k]) ? a[k].map((v, j) => mix(v, b[k][j], f)) : mix(a[k], b[k], f);
+    if (mood) { const w = clamp((t - 0.5) / 0.6, 0, 1), m = [0, 1, 2].map(j => mix(mood.n[j], mood.d[j], w) * 1); for (const [k, much] of [['wash', 1], ['shade', 1], ['deep', 1], ['water', 1], ['skyTop', 1.5], ['skyLow', 1.3], ['paper', 0.18], ['tint', 0.25]]) out[k] = out[k].map((v, j) => clamp(v * (1 + (m[j] - 1) * much), 0, 1.02)); }
     out.margin = MARGIN; out.sun = SUN; out.warm = WARM;
     out.light = [mix(-0.55, -0.62, f), 0.12];
     return out;
@@ -43,11 +52,15 @@
     st.print = Print.create(canvas);
     if (!st.print) st.print = globalThis.PloughPlain.create(canvas);
 
+    /* The graphics card can forget everything; print it all again. */
+    function press() { if (st.print.setup) st.print.setup(); const { W, H, dpr } = st; st.W = 0; resize(W, H, dpr); }
+
     /* ---------- opening a village ---------- */
     function open(v, seed) {
       st.v = v; st.seed = seed >>> 0;
-      st.records = []; st.pending = []; st.rewind = 0; st.speed = 0; st.dawn = 0; st.dawnGoal = 0; st.over = false; st.over2 = 0;
+      st.records = []; st.pending = []; st.rewind = 0; st.backing = false; st.speed = 0; st.dawn = 0; st.dawnGoal = 0; st.over = false; st.awake = 0; st.sleepIn = 0; st.overFor = 0;
       st.chunks = []; st.puffs = []; st.folk = []; st.fox = null; st.hint = null; st.kept = {};
+      const pick = Core.random(st.seed + 404); st.mood = NIGHTS[v.id ? [0, 3, 1, 2, 4][(v.id - 1) % 5] : pick.int(5)]; st.moonAt = 0.12 + pick() * 0.2; st.sunAt = 0.66 + pick() * 0.2; if (pick() < 0.4) { st.moonAt = 1 - st.moonAt; st.sunAt = 1 - st.sunAt; }
       const d = v.nodes[v.depots[0]];
       build();
       const garage = st.items.find(i => i.kind === 'depot');
@@ -80,10 +93,9 @@
       });
       // neighbours wake at their own hours; the baker is up before anyone
       const rnd = Core.random(st.seed + 5), homes = st.items.filter(i => ['farm', 'shop', 'store', 'bath'].includes(i.kind));
-      homes.forEach((h, i) => { h.wakes = 0.55 + (i + rnd() * 0.8) / homes.length * 0.95; h.lit = 0; });
-      if (homes.length > 2) homes[rnd.int(homes.length)].wakes = 0.12;         // someone never sleeps
+      rnd.shuffle(homes).forEach((h, i) => { h.turn2 = i; h.wakes = 1; h.lit = 0; });          // the order in which lamps go on
       for (const i of st.items) if (i.kind === 'bakery' || i.kind === 'depot') { i.wakes = -1; i.lit = 1; } else if (i.kind === 'hut' || i.kind === 'lantern' || i.kind === 'tower') { i.wakes = -1; i.lit = 1; }
-      st.smokers = homes.filter((_, i) => i % 2 === 0).concat(st.items.filter(i => i.kind === 'bakery'));
+      st.smokers = homes.filter((_, i) => i % 3 === 0).concat(st.items.filter(i => i.kind === 'bakery'));
       // the falling snow
       const count = Math.round(clamp(st.W * st.H / 5200, 40, 230));
       st.flakes = Array.from({ length: count }, () => ({ x: rnd() * st.W, y: rnd() * st.H, z: 0.35 + rnd() * rnd() * 0.9, p: rnd() * 6.28, k: rnd.int(3) }));
@@ -117,12 +129,13 @@
       const near = ridge(hSky * 1.0, 1, [[w * rnd(), 0.2, unit * 2.6], [w * rnd(), 0.24, unit * 2.2], [w * rnd(), 0.17, unit * 2.4]], 0.03, 31);
       fill(near, col.SHADE);
       g.fillStyle = col.SNOW; for (let i = 0; i < w / unit * 9; i++) { const x = rnd() * w, y = near(x), l = unit * (0.08 + rnd() * 0.2); g.beginPath(); g.moveTo(x - l, near(x - l) + 1); g.lineTo(x, y); g.lineTo(x + l * 0.8, near(x + l * 0.8) + 1); g.lineTo(x + l * 0.1, y + l * 0.38); g.closePath(); g.fill(); }
-      const wood = x => hSky * 1.05 - (0.09 + n1(x / unit * 1.3, 41) * 0.13) * unit;
+      const wood = x => hSky * 1.05 - (0.05 + n1(x / unit * 1.3, 41) * 0.10) * unit;
+      g.globalCompositeOperation = 'destination-out'; g.fillStyle = '#000'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 4) g.lineTo(x, wood(x) + unit * 0.055); g.lineTo(w, h); g.fill(); g.globalCompositeOperation = 'source-over';
       for (const [off, dark] of [[-0.03, '#46525f'], [0, '#222a30']]) {
         let x = -unit * 0.05;
         while (x < w + unit * 0.1) {
           const tw = unit * (0.045 + rnd() * 0.05), th = unit * (0.10 + rnd() * 0.13), y = wood(x) + off * unit;
-          g.fillStyle = dark; g.beginPath(); g.moveTo(x - tw * 0.6, h); g.lineTo(x - tw * 0.62, y + th * 0.4); g.lineTo(x - tw * 0.3, y); g.lineTo(x, y - th); g.lineTo(x + tw * 0.3, y); g.lineTo(x + tw * 0.62, y + th * 0.4); g.lineTo(x + tw * 0.6, h); g.closePath(); g.fill();
+          g.fillStyle = dark; g.beginPath(); g.moveTo(x - tw * 0.5, y + th * 0.62); g.lineTo(x - tw * 0.62, y + th * 0.4); g.lineTo(x - tw * 0.3, y); g.lineTo(x, y - th); g.lineTo(x + tw * 0.3, y); g.lineTo(x + tw * 0.62, y + th * 0.4); g.lineTo(x + tw * 0.5, y + th * 0.62); g.closePath(); g.fill();
           if (off === 0) { g.fillStyle = col.SNOW; g.beginPath(); g.moveTo(x, y - th * 1.02); g.lineTo(x - tw * 0.34, y); g.lineTo(x - tw * 0.1, y - th * 0.22); g.lineTo(x + tw * 0.08, y - th * 0.1); g.closePath(); g.fill(); g.beginPath(); g.moveTo(x - tw * 0.3, y + th * 0.02); g.lineTo(x - tw * 0.62, y + th * 0.44); g.lineTo(x - tw * 0.2, y + th * 0.24); g.lineTo(x, y + th * 0.34); g.closePath(); g.fill(); }
           x += tw * (0.55 + rnd() * 0.75);
         }
@@ -189,8 +202,8 @@
 
     /* A move becomes a string of points for the front wheels. */
     function pathFor(rec) {
-      const { v, scene } = st, s = v.streets[rec.street], line = scene.lines[rec.street].slice();
-      if (!rec.forward) line.reverse();
+      const { scene } = st, line = rec.line || scene.lines[rec.street].slice();
+      if (!rec.line && !rec.forward) line.reverse();
       const pts = [];
       let total = 0; for (let i = 1; i < line.length; i++) total += Math.hypot(line[i].x - line[i - 1].x, line[i].y - line[i - 1].y);
       const n = Math.max(2, Math.ceil(total / STEP));
@@ -203,7 +216,7 @@
         for (let i = 1; i <= 9; i++) { const a = i / 9 * Math.PI; pts.push({ x: st.front.x + nx * r * (1 - Math.cos(a)) + ux * Math.sin(a) * r, y: st.front.y + ny * r * (1 - Math.cos(a)) + uy * Math.sin(a) * r }); }
         swing = ((st.front.x + nx * 2 * r - first.x) * -first.dy + (st.front.y + ny * 2 * r - first.y) * first.dx);
       }
-      const lane = rec.lane * 0.115;
+      const lane = (rec.lane || 0) * 0.115;
       for (let i = 0; i <= n; i++) {
         const d = i / n * total, p = at(d), off = lane * ease(clamp(Math.min(d, total - d) / 0.26, 0, 1)) + swing * (1 - ease(clamp(d / 0.34, 0, 1)));
         const near = clamp(1 - d / 0.2, 0, 1), bx = swing ? 0 : (st.front.x - first.x) * near, by = swing ? 0 : (st.front.y - first.y) * near;
@@ -219,8 +232,8 @@
     function begin(rec) {
       rec.path = pathFor(rec); rec.length = rec.path[rec.path.length - 1].d; rec.d = 0; rec.i = 1;
       rec.trail = [{ fx: st.front.x, fy: st.front.y, rx: st.rear.x, ry: st.rear.y, d: 0 }];
-      const touched = [rec.street].concat((rec.refills || []).map(r => r.street));
-      rec.shot = st.scene.snapshot(st.scene.boxAround(touched));
+      const touched = rec.park ? [] : [rec.street].concat((rec.refills || []).map(r => r.street));
+      if (!rec.park) rec.shot = st.scene.snapshot(st.scene.boxAround(touched));
       st.records.push(rec);
     }
     function pointOn(rec, d) {
@@ -263,26 +276,34 @@
       }
       st.busy = true;
       const left = rec.length - rec.d, rush = st.pending.length;
-      const s = st.v.streets[rec.street], up = s.kind === 'hill' && rec.forward;
+      const s = rec.park ? {} : st.v.streets[rec.street], up = s.kind === 'hill' && rec.forward;
       const top = (rec.snowy ? 1.9 : 2.7) * (up ? 0.72 : 1) * (1 + Math.min(rush, 3) * 0.22) * (st.quiet ? 1.6 : 1);
       const brake = rush ? 99 : Math.sqrt(2 * 7 * left) + 0.25;
       st.speed = Math.min(brake, st.speed + dt * 6.5, Math.max(top, st.speed - dt * 6));
       const goal = Math.min(rec.length, rec.d + st.speed * dt);
       while (rec.d < goal - 1e-6) stepOn(rec, Math.min(goal, rec.d + STEP), true);
       st.climb = up ? 1 : 0;
-      if (hooks.progress) hooks.progress(rec, rec.d / rec.length);
+      if (hooks.progress && !rec.park) hooks.progress(rec, rec.d / rec.length);
       if (rec.d >= rec.length - 1e-6) finishMove(rec, true);
     }
     function finishMove(rec, live) {
       rec.done = true;
       for (const r of rec.refills || []) st.scene.refill(r.street, r.amount);
-      if (live && hooks.arrive) hooks.arrive(rec);
+      if (live && !rec.park && hooks.arrive) hooks.arrive(rec);
+    }
+
+    /* The night is over: into the garage, engine off. */
+    function park(node) {
+      const d = st.v.nodes[node], g = st.items.filter(i => i.kind === 'depot').sort((a, b) => Math.hypot(a.x - d.x, a.y - d.y) - Math.hypot(b.x - d.x, b.y - d.y))[0];
+      if (!g) return;
+      const l = Math.hypot(g.x - d.x, g.y - d.y) || 1;
+      st.pending.push({ park: true, line: [{ x: d.x, y: d.y }, { x: d.x + (g.x - d.x) / l * 0.36, y: d.y + (g.y - d.y) / l * 0.36 }] });
     }
 
     /* Rewinding: the plough runs backwards and the snow falls back into its place. */
     function undo() {
       if (st.pending.length) { const p = st.pending.pop(); return p; }
-      if (st.records.length > st.rewind) { st.rewind++; return st.records[st.records.length - st.rewind]; }
+      if (st.records.length > st.rewind) { st.rewind++; const r = st.records[st.records.length - st.rewind]; if (r.park && st.records.length > st.rewind) st.rewind++; return r; }
       return null;
     }
     function back(dt) {
@@ -292,23 +313,23 @@
       st.speed = Math.max(0, Math.min(5.2 + st.rewind * 1.4, (st.speed > 0 && !st.backing ? 0 : st.speed) + dt * 14)); st.backing = true;
       if (st.quiet) st.speed = 12;
       const goal = Math.max(0, rec.d - st.speed * dt);
-      if (rec.done) { rec.done = false; for (const r of rec.refills || []) if (rec.refillShot) st.scene.restore(rec.refillShot); }
+      rec.done = false;
       while (rec.d > goal + 1e-6 && rec.trail.length > 1) {
         const t = rec.trail.pop(), q = rec.trail[rec.trail.length - 1];
         st.front = { x: q.fx, y: q.fy }; st.rear = { x: q.rx, y: q.ry }; rec.d = q.d;
         const h = heading(), ux = Math.cos(h), uy = Math.sin(h);
-        st.scene.restoreNear(rec.shot, { x: q.fx + ux * REACH, y: q.fy + uy * REACH }, ux, uy);
-        if (!st.quiet && Math.random() < 0.8) {
+        if (rec.shot) st.scene.restoreNear(rec.shot, { x: q.fx + ux * REACH, y: q.fy + uy * REACH }, ux, uy);
+        if (!st.quiet && !rec.park && Math.random() < 0.8) {
           const side = Math.random() < 0.7 ? 1 : -1, o = 0.16 + Math.random() * 0.12;      // snow hops off the bank and back onto the road
           st.chunks.push({ x: q.fx + ux * 0.2 - uy * o * side, y: q.fy + uy * 0.2 + ux * o * side, z: 0.08, vx: uy * side * 0.55, vy: -ux * side * 0.55, vz: 0.75 + Math.random() * 0.4, s: 0.5 + Math.random() * 0.9, k: (Math.random() * 4) | 0 });
         }
         if (t.d <= goal) break;
       }
-      if (hooks.progress) hooks.progress(rec, rec.d / rec.length);
+      if (hooks.progress && !rec.park) hooks.progress(rec, rec.d / rec.length);
       if (rec.d <= 1e-6 || rec.trail.length <= 1) {
         const q = rec.trail[0]; st.front = { x: q.fx, y: q.fy }; st.rear = { x: q.rx, y: q.ry };
-        st.scene.restore(rec.shot); st.records.pop(); st.rewind--;
-        if (hooks.undone) hooks.undone(rec);
+        if (rec.shot) st.scene.restore(rec.shot); st.records.pop(); st.rewind--;
+        if (hooks.undone && !rec.park) hooks.undone(rec);
         if (!st.rewind) { st.backing = false; st.speed = 0; }
       }
     }
@@ -422,13 +443,14 @@
       if (p.type === 'bus' && st.bus) st.bus.go = state === 'kept';
       if (p.type === 'snowman') { const b = st.items.find(o => o.kind === 'snowman' && o.street === p.streets[0]); if (b) { b.stage = state === 'broken' ? 2 : state === 'kept' ? 1 : 0; if (state !== 'waiting') someone('child', b.x + 0.13, b.y + 0.03, { promise: i, wave: state === 'kept', stay: true }); } }
     }
+    function night() { st.over = false; st.folk = st.folk.filter(f => f.promise !== undefined); }
     const inFront = b => { let d = 0.24; let x, y; do { x = b.x + Math.cos(b.turn) * d; y = b.y + Math.sin(b.turn) * d; d -= 0.02; } while (st.scene.roadAt(x, y) < 0.0 && d > 0.1); return { x, y: Math.max(y, b.y + 0.12) }; };
 
     /* Morning: everyone comes out. mood 3 is a village that slept through it. */
     function morning(mood) {
-      st.over = true; st.blade = 0;
+      st.over = true; st.blade = 0; st.sleepIn = mood === 3 ? 2.6 : mood === 2 ? 1 : 0;
       const homes = st.items.filter(i => ['farm', 'shop', 'store', 'bath'].includes(i.kind) && st.scene.roadAt(i.x, i.y) < 0.75), names = ['man', 'child2', 'woman', 'old', 'child', 'man', 'woman', 'child2'];
-      homes.slice(0, 11).forEach((h, i) => { const q = inFront(h); someone(names[i % names.length], q.x + (i % 3 - 1) * 0.05, q.y, { wave: true, wait: 0.5 + i * 0.22, stay: true }); });
+      homes.slice(0, 11).forEach((h, i) => { const q = inFront(h); someone(names[i % names.length], q.x + (i % 3 - 1) * 0.05, q.y, { wave: true, wait: 0.7 + st.sleepIn + i * 0.22, stay: true }); });
       st.v.promises.forEach((p, i) => { if (p.type === 'snowman' && st.kept[i] !== 'broken') promise(i, 'kept'); });
       st.dawnGoal = Math.max(1.22, st.dawnGoal + 0.2);
     }
@@ -453,19 +475,21 @@
       const before = st.dawn;
       st.dawn += clamp(st.dawnGoal - st.dawn, -dt * 1.6, dt * (st.over ? 0.34 : 0.5));
       if (Math.abs(st.dawn - before) > 1e-5) { st.dawnStep = (st.dawnStep || 0) + Math.abs(st.dawn - before); if (st.dawnStep > 0.006 || st.dawn === st.dawnGoal) { st.dawnStep = 0; st.groundRect = 'all'; } }
-      for (const h of st.items) if (h.wakes !== undefined && h.wakes >= 0) { const on = st.dawn >= h.wakes && st.dawn < 1.5 ? 1 : 0; h.lit = clamp(h.lit + (on ? dt : -dt) * 3, 0, 1); }
+      if (st.over) st.overFor = (st.overFor || 0) + dt; else st.overFor = 0;
+      const awake = Math.max(st.awake || 0, st.over ? (st.overFor - st.sleepIn) * 5 : 0);
+      for (const h of st.items) if (h.wakes !== undefined && h.wakes >= 0) h.lit = clamp(h.lit + (h.turn2 < awake ? dt : -dt) * 3, 0, 1);
       for (const c of st.chunks) { c.x += c.vx * dt; c.y += c.vy * dt; c.z += c.vz * dt; c.vz -= 5.4 * dt; }
       st.chunks = st.chunks.filter(c => c.z > 0);
       // smoke
       if (!st.quiet && (st.smokeT = (st.smokeT || 0) - dt) < 0) {
         st.smokeT = 0.16;
-        for (const h of st.smokers) if (h.lit > 0.5 && Math.random() < 0.42 && st.puffs.length < 90) st.puffs.push({ x: h.x + (h.kind === 'bakery' ? -0.02 : 0.02), y: h.y - 0.05, z: 0.5, t: 0, k: (Math.random() * 4) | 0, s: 0.4 + Math.random() * 0.4 });
+        for (const h of st.smokers) if (Math.random() < (h.lit > 0.5 ? 0.42 : 0.16) && st.puffs.length < 90) st.puffs.push({ x: h.x + (h.kind === 'bakery' ? -0.02 : 0.02), y: h.y - 0.05, z: 0.5, t: 0, k: (Math.random() * 4) | 0, s: 0.4 + Math.random() * 0.4 });
       }
       for (const p of st.puffs) { p.t += dt; p.z += dt * 0.17; p.x += dt * (0.05 + 0.05 * Math.sin(p.z * 9 + p.s * 9)); }
       st.puffs = st.puffs.filter(p => p.t < 2.6);
       for (const f of st.folk) { f.t += dt; if (f.wait > 0) f.wait -= dt; else f.a = Math.min(1, f.a + dt * 4); }
       // one street at a time dries a little
-      if (st.records.length && (st.dryT = (st.dryT || 0) - dt) < 0 && !st.rewind) { st.dryT = 0.5; const r = st.records[(Math.random() * st.records.length) | 0]; if (r.done) { st.scene.settle(r.street, 26); } }
+      if (st.records.length && (st.dryT = (st.dryT || 0) - dt) < 0 && !st.rewind) { st.dryT = 0.5; const r = st.records[(Math.random() * st.records.length) | 0]; if (r.done && !r.park) st.scene.settle(r.street, 26); }
       const wind = Math.sin(st.time * 0.23) * 10 + 12;
       if (!st.quiet) for (const f of st.flakes) { f.y += dt * (16 + 34 * f.z); f.x += dt * (wind * f.z + Math.sin(st.time * 1.1 + f.p) * 9); if (f.y > st.H + 4) { f.y = -4; f.x = Math.random() * st.W; } if (f.x > st.W + 4) f.x = -4; if (f.x < -6) f.x = st.W + 2; }
     }
@@ -473,10 +497,11 @@
     function paint() {
       const { scene, print, items, spots, view = scene.view } = st;
       if (!scene) return;
-      const pal = hour(st.dawn), h = heading(), sc = (x, y, z) => scene.toScreen(x, y, z);
+      const pal = hour(st.dawn, st.mood), h = heading(), sc = (x, y, z) => scene.toScreen(x, y, z);
       const nose = sc(st.front.x + Math.cos(h) * 0.02, st.front.y + Math.sin(h) * 0.02);
       const beamOn = clamp(1.15 - st.dawn * 0.95, 0, 1) * (st.over ? clamp(1 - st.dawn, 0, 1) : 1) * (st.leaving > 0.7 ? 0 : 1);
       pal.beam = { x: nose.x, y: nose.y, dx: Math.cos(h), dy: Math.sin(h), on: beamOn };
+      pal.moonAt = st.moonAt; pal.sunAt = st.sunAt;
       pal.show = st.show >= 1 ? 1 : ease(st.show);
       const r = scene.view.S * 1.12, beamBox = [nose.x - r, nose.y - r, nose.x + r, nose.y + r];
       const box = scene.takeDirty();
@@ -503,8 +528,8 @@
       for (const q of st.poles) list.push([q.y, () => { const p = sc(q.x, q.y); put('pole', p.x, p.y, 1); }]);
       for (const f of st.folk) if (f.a > 0) list.push([f.y, () => { const hop = f.wave ? Math.abs(Math.sin(f.t * 5)) * 0.02 : 0, p = sc(f.x, f.y, hop); put(f.name + (f.wave ? (f.t * 3.4 | 0) % 2 ? 2 : 3 : 0), p.x, p.y, 1, 0, f.a); }]);
       if (st.fox && st.fox.x !== undefined) list.push([st.fox.y, () => { const f = st.fox, p = sc(f.x, f.y); put(f.sit ? 'foxsit' : 'fox' + (((f.phase / 6.283 * 6) | 0) % 6), p.x, p.y, f.hint ? 1.25 : 1, 0, f.a, f.face < 0); }]);
-      const body = { x: (st.front.x + st.rear.x) / 2, y: (st.front.y + st.rear.y) / 2 }, inGarage = st.leaving > 0 || st.parking;
-      list.push([body.y + 0.02, () => { const p = sc(body.x, body.y), s = dyn[0].size; quads.push(['dyn0', p.x - s / 2, p.y - s * 0.6, s, s, 0, 0, 1, 1, 1, 1, 1, inGarage ? clamp((1 - st.leaving) * 2.4, 0, 1) : 1, 1]); }]);
+      const body = { x: (st.front.x + st.rear.x) / 2, y: (st.front.y + st.rear.y) / 2 }, top = st.records[st.records.length - 1], inside = st.leaving > 0 ? clamp((1 - st.leaving) * 2.4, 0, 1) : top && top.park ? clamp((top.length - top.d) / 0.12, 0, 1) : 1;
+      list.push([body.y + 0.02, () => { const p = sc(body.x, body.y), s = dyn[0].size; quads.push(['dyn0', p.x - s / 2, p.y - s * 0.6, s, s, 0, 0, 1, 1, 1, 1, 1, inside, 1]); }]);
       if (st.bus) list.push([st.bus.y + 0.02, () => { const p = sc(st.bus.x, st.bus.y), s = dyn[1].size; quads.push(['dyn1', p.x - s / 2, p.y - s * 0.6, s, s, 0, 0, 1, 1, 1, 1, 1, 1, st.dawn < 1.3 ? 1 : 0]); }]);
       for (const c of st.chunks) list.push([c.y, () => { const p = sc(c.x, c.y, c.z); put('chunk' + c.k, p.x, p.y, c.s); }]);
       list.sort((a, b) => a[0] - b[0]);
@@ -542,7 +567,7 @@
       drawPlough(true);
     }
 
-    return Object.assign(st, { open, resize, tick, paint, drive, undo, foxHint, promise, morning, heading, hour });
+    return Object.assign(st, { open, resize, tick, paint, drive, undo, park, night, foxHint, promise, morning, heading, hour, press });
   }
 
   const api = { create };

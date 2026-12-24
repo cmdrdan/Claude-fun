@@ -97,23 +97,27 @@
     }
     function setLines(name, data) { fill(name, data, gl.DYNAMIC_DRAW); if (!vao[name]) layout(name, [[name, 0, 4, gl.FLOAT, false, 48, 0, 1], [name, 1, 4, gl.FLOAT, false, 48, 16, 1], [name, 2, 4, gl.FLOAT, false, 48, 32, 1]]); buf[name].count = data.length / 12; }
 
-    let land = null; const treeSize = 512;
+    let land = null; const treeSize = 512, painted = {};   // finished tree pictures, kept for the next place
     function setLand(b, leaf) {
       land = b; if (tex.heights) gl.deleteTexture(tex.heights);
       const half = b.heights; tex.heights = flat(4, b.width, 1, gl.RGBA16F, gl.RGBA, gl.FLOAT, half, gl.REPEAT);
       const kinds = Array.from(new Set(b.trees.map((t) => t.kind + '|' + t.look % 2))); if (!kinds.length) kinds.push('');
       if (tex.trees) gl.deleteTexture(tex.trees); tex.trees = gl.createTexture(); bind(5, gl.TEXTURE_2D_ARRAY, tex.trees);
       const lv = Math.log2(treeSize) + 1; gl.texStorage3D(gl.TEXTURE_2D_ARRAY, lv, gl.RGBA8, treeSize, treeSize, kinds.length);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      kinds.forEach((k, i) => { if (!k) return; const [kind, look] = k.split('|'); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, treeSize, treeSize, 1, gl.RGBA, gl.UNSIGNED_BYTE, L.paintTree(kind, leaf, +look, treeSize)); });
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
-      gl.generateMipmap(gl.TEXTURE_2D_ARRAY); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      const mine = tex.trees; land.treesReady = false;
+      const job = (function* () { // the page runs this a little at a time
+        const pics = []; for (const k of kinds) { if (!k) { pics.push(null); continue; } const key = k + '|' + leaf; if (!painted[key]) { const [kind, look] = k.split('|'); painted[key] = yield* L.growTree(kind, leaf, +look, treeSize); } pics.push(painted[key]); yield; }
+        for (let i = 0; i < pics.length; i++) { if (tex.trees !== mine) return; if (!pics[i]) continue; bind(5, gl.TEXTURE_2D_ARRAY, mine); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true); gl.texSubImage3D(gl.TEXTURE_2D_ARRAY, 0, 0, 0, i, treeSize, treeSize, 1, gl.RGBA, gl.UNSIGNED_BYTE, pics[i]); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false); yield; }
+        if (tex.trees !== mine) return; bind(5, gl.TEXTURE_2D_ARRAY, mine); gl.generateMipmap(gl.TEXTURE_2D_ARRAY); b.treesReady = true;
+      })();
+      gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D_ARRAY, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       const t = []; b.trees.slice().sort((x, y) => x.tall - y.tall).forEach((r) => t.push(r.az, r.base, r.tall, kinds.indexOf(r.kind + '|' + r.look % 2), r.flip ? -1 : 1, 0));
       fill('tree', new Float32Array(t.length ? t : [0, 0, 0, 0, 1, 0])); layout('tree', [['tree', 0, 4, gl.FLOAT, false, 24, 0, 1], ['tree', 1, 2, gl.FLOAT, false, 24, 16, 1]]); land.treeCount = b.trees.length;
       const rnd = L.random(b.seed + 5), g = [], n = b.land === 'ice' ? 0 : b.land === 'desert' ? 900 : 5200;
       let clump = 0; for (let i = 0; i < n; i++) { if (i % 14 === 0) clump = rnd(); const az = (i + rnd() * 6) / n * 2 * Math.PI, tall = Math.pow(rnd(), 2.2) * (0.5 + 1.3 * clump); g.push(az, 0.45 + tall * (b.land === 'dry' ? 1.5 : 1.25), (rnd() - 0.5) * 1.5, rnd() * 6.28); }
       fill('grass', new Float32Array(g.length ? g : [0, 0, 0, 0])); layout('grass', [['grass', 0, 4, gl.FLOAT, false, 16, 0, 1]]); land.grassCount = n;
       fill('lamp', new Float32Array(b.lights.length * 7), gl.DYNAMIC_DRAW); layout('lamp', [['lamp', 0, 4, gl.FLOAT, false, 28, 0], ['lamp', 1, 3, gl.FLOAT, false, 28, 16]]);
+      return job;
     }
     const lampData = new Float32Array(701 * 7);
 
@@ -125,7 +129,7 @@
       const space = s.space ? 1 : 0, toSky = s.toSky;
       const C = {
         uCam: v.cam, uProj: v.proj, uSize: [W, H], uBend: space ? 0 : 1, uSpace: space, uSpaceV: space, uToSky: toSky,
-        uSun: [...e.sun.dir, e.sunLux], uMoon: [...e.moon.dir, e.moonLux], uSunAir: e.sunAir, uMoonAir: e.moonAir, uLamp: e.lamp, uTown: e.townAz, uTotal: space ? 0 : e.total, uLampTint: [1.32, .98, .62], uTone: s.tone, uDpr: s.dpr
+        uSun: [...e.sun.dir, e.sunLux], uMoon: [...e.moon.dir, e.moonLux], uSunAir: e.sunAir, uMoonAir: e.moonAir, uLamp: e.lamp, uTown: e.townAz, uTotal: space ? 0 : e.total, uLampTint: [1.32, .98, .62], uTone: s.tone, uHue: s.hue, uDpr: s.dpr
       };
       gl.disable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.bindVertexArray(vao.none);
       const galSky = A.mm(GAL, [toSky[0], toSky[3], toSky[6], toSky[1], toSky[4], toSky[7], toSky[2], toSky[5], toSky[8]]);
@@ -133,7 +137,7 @@
       gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
 
       if (api.mistCount) { use('mist', C); gl.bindVertexArray(vao.mist); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, api.mistCount); }
-      for (const l of s.lines || []) if (buf[l.name] && buf[l.name].count && l.alpha > 0.003) { use('line', C, { uWidth: l.width, uAlpha: l.alpha }); gl.bindVertexArray(vao[l.name]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, buf[l.name].count); }
+      for (const l of s.lines || []) if (buf[l.name] && buf[l.name].count && l.alpha > 0.003) { use('line', C, { uWidth: l.width, uAlpha: l.alpha, uFade: l.fade ? 1 : 0 }); gl.bindVertexArray(vao[l.name]); gl.drawArraysInstanced(gl.TRIANGLES, 0, 6, buf[l.name].count); }
 
       const hideM = [...e.moon.true, space ? 2 : Math.cos(e.moon.radius * 0.985)], hideS = [...e.sun.true, space ? 2 : Math.cos(e.sun.radius)];
       const eye = [s.gain, s.dpr, s.time % 3600, s.twinkle];
@@ -141,15 +145,15 @@
       if (n) { use('star', C, { uBeta: s.beta, uEye: eye, uHide: hideM, uHide2: hideS, uGrow: s.grow }); gl.bindVertexArray(vao.star); gl.drawArrays(gl.POINTS, 0, n); }
       // planets as points, fading out where their discs take over
       const w = s.wander; if (w.length) {
-        const d = new Float32Array(w.length * 8); w.forEach((q, i) => { d.set([q.v[0], q.v[1], q.v[2], q.mag, q.col[0], q.col[1], q.col[2], q.still ? 0.16 : 0.3], i * 8); });
-        gl.bindBuffer(gl.ARRAY_BUFFER, buf.wander); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.subarray(0, 192)); use('star', C, { uBeta: [0, 0, 0], uEye: eye, uHide: hideM, uHide2: hideS, uGrow: s.grow * 1.06 }); gl.bindVertexArray(vao.wander); gl.drawArrays(gl.POINTS, 0, Math.min(24, w.length));
+        const d = new Float32Array(w.length * 8); w.forEach((q, i) => { d.set([q.enu[0], q.enu[1], q.enu[2], q.mag, q.col[0], q.col[1], q.col[2], q.still ? 0.16 : 0.3], i * 8); });
+        gl.bindBuffer(gl.ARRAY_BUFFER, buf.wander); gl.bufferSubData(gl.ARRAY_BUFFER, 0, d.subarray(0, 192)); use('star', C, { uBeta: [0, 0, 0], uToSky: [1, 0, 0, 0, 1, 0, 0, 0, 1], uBend: 0, uEye: eye, uHide: hideM, uHide2: hideS, uGrow: s.grow * 1.06 }); gl.bindVertexArray(vao.wander); gl.drawArrays(gl.POINTS, 0, Math.min(24, w.length));
       }
       gl.bindVertexArray(vao.none);
       for (const q of s.discs) disc(C, q, s);
       if (land && s.landAlpha > 0) {
         const K = land.kind, G = { uGrass: K.grass, uField0: K.field[0], uField1: K.field[1], uField2: K.field[2], uWood: K.wood, uRock: K.rock, uAmb: e.amb, uDirect: e.direct, uSnow: s.snow, uPixel: v.pixel / D2R * 0.75, uSeed: (land.seed % 977) * 0.13, uSeasonDry: s.dry, uLandK: [land.land === 'ice' ? 0.62 : 0.74, land.land === 'ice' ? -0.4 : land.land === 'fir' ? 1.9 : 9, land.land === 'ice' || land.land === 'desert' ? 0 : 1, land.land === 'ice' || land.land === 'desert' ? -1 : (K.woods - 0.34) * 0.5], uWind: s.wind, uTime: s.time % 3600, uHeightScale: 1, uLeaf: s.leafInk || K.wood.map((c) => c * 1.7) };
         if (v.lowest < 9 * D2R) { gl.bindVertexArray(vao.none); use('land', C, G); gl.drawArrays(gl.TRIANGLES, 0, 3); lamps(C, s); }
-        if (land.treeCount && v.lowest < 18 * D2R) { gl.bindVertexArray(vao.tree); use('tree', C, G); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, land.treeCount); }
+        if (land.treeCount && land.treesReady && v.lowest < 18 * D2R) { gl.bindVertexArray(vao.tree); use('tree', C, G); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 14, land.treeCount); }
         if (land.grassCount && v.lowest < 0) { gl.bindVertexArray(vao.grass); use('grass', C, G); gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 10, land.grassCount); }
       }
       gl.bindVertexArray(null);

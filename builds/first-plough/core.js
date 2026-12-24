@@ -50,7 +50,7 @@
         return o;
       }),
     };
-    for (const key of ['note', 'best', 'id', 'seed', 'new', 'route']) if (raw[key] !== undefined) v[key] = raw[key];
+    for (const key of ['note', 'best', 'id', 'seed', 'new', 'route', 'rivers', 'date']) if (raw[key] !== undefined) v[key] = raw[key];
     v.at = v.nodes.map(() => []);
     v.streets.forEach((s, i) => {
       v.at[s.a].push({ street: i, to: s.b, cost: s.ab, forward: true });

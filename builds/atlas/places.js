@@ -197,15 +197,14 @@
       for (let g = 0; g < 90; g++) {
         const h = r.pick(heads), mods = [...truth].filter((k) => k !== h && (!taste || taste[k] !== 0)); let keys;
         if (opt.fixed && g < opt.fixed.length) keys = opt.fixed[g].slice();
-        else if (!mods.length) keys = ['far', h]; else {
+        else if (!mods.length || (opt.loose && g > 60)) keys = [h]; else {
           const a = r.weighted(mods, (k) => ((taste && taste[k]) || 1) * (w.wordUse[k + L.id] ? 0.35 / w.wordUse[k + L.id] : 1)); keys = [a, h];
           if (g > 34) { const b = r.pick(mods); if (b !== a && !clash(a, b)) keys = [a, b, h]; }
         }
-        if (keys.includes('far') && !truth.has('far')) continue;
         const text = L.compound(keys, opt.plain);
-        if (text.length > max + (g > 60 ? 3 : 0) || !reg.ok(text)) continue;
-        tries.push({ text, keys, s: text.length + r.f() * 3 + g * 0.2 - (opt.fixed && g < opt.fixed.length ? 5 : 0) });
-        if (tries.length >= 3) break;
+        if (text.length > max + (g > 60 ? 3 : 0) || !reg.ok(text, opt.loose)) continue;
+        tries.push({ text, keys, s: text.length + r.f() * 3 + g * 0.2 + reg.alike(text) * 2.2 - (opt.fixed && g < opt.fixed.length ? 5 : 0) });
+        if (tries.length >= 5) break;
       }
       if (!tries.length) return null;
       tries.sort((a, b) => a.s - b.s); const t = tries[0]; reg.add(t.text);
@@ -231,7 +230,8 @@
         if (kind === 'peak' && !f.fire) { T.delete('fire'); T.delete('smoke'); }
         if (kind === 'lake') { if (!w.lakes[f.lake].closed) { T.delete('bitter'); T.delete('salt'); T.add('still'); } if (f.size > 45) T.add('deep'); }
         for (const k of ['iron', 'tin', 'copper', 'silver', 'gold']) if (['sea', 'gulf', 'bay', 'cape', 'strait', 'steppe', 'desert', 'marsh'].includes(kind)) T.delete(k);
-        f.name = coin(w, r, reg, L, T, HEAD[kind], TASTE[kind], { max: kind === 'river' ? 9 : 11, plain: kind === 'river' }) || coin(w, r, reg, w.peoples[(p + 1) % w.peoples.length].tongue, T, HEAD[kind], null, { max: 13, plain: true }) || coin(w, r, reg, L, new Set([...T, 'far']), HEAD[kind], null, { max: 13 });
+        f.name = coin(w, r, reg, L, T, HEAD[kind], TASTE[kind], { max: kind === 'river' ? 9 : 11, plain: kind === 'river' }) || coin(w, r, reg, w.peoples[(p + 1) % w.peoples.length].tongue, T, HEAD[kind], null, { max: 13, plain: true });
+        for (let q = 0; !f.name && q < w.peoples.length; q++) f.name = coin(w, r, reg, w.peoples[(p + q) % w.peoples.length].tongue, T, HEAD[kind], null, { max: 16, plain: true, loose: true });
         if (!f.name) { f.name = { text: '', keys: [], gloss: '', tongue: p }; f.nameless = true; }
         f.label = full(kind, f.name.text, r, f);
       }

@@ -66,7 +66,8 @@
   }
 
   // ---------- trees, painted once each on a small canvas. Red: light and shade. Alpha: shape. ----------
-  function paintTree(kind, leaf, look, size) {
+  // A generator, so that a big tree can be painted over several frames; paintTree does it in one go.
+  function* growTree(kind, leaf, look, size) {
     const c = document.createElement('canvas'); c.width = c.height = size;
     const g = c.getContext('2d'), rnd = random(hash(kind + look) + 17), S = size;
     g.lineCap = 'round'; g.lineJoin = 'round';
@@ -85,12 +86,12 @@
       const k = depth < 2 ? 3 : 2;
       for (let i = 0; i < k; i++) { const t = (i - (k - 1) / 2) * spread * (1.1 - 0.05 * depth) + (rnd() - 0.5) * 0.34; branch(px, py, a + t, l * (0.70 + rnd() * 0.16), w * (k === 3 ? 0.62 : 0.66), depth + 1, max, spread, droop); }
     }
-    function fit(room) { // scale the grown tree to the canvas, foot at the bottom middle
+    function* fit(room) { // scale the grown tree to the canvas, foot at the bottom middle
       let x0 = 0, x1 = 0, y0 = 0; for (const t of twigs) { x0 = Math.min(x0, t[2]); x1 = Math.max(x1, t[2]); y0 = Math.min(y0, t[3]); }
       const k = Math.min(S * (0.985 - room) / -y0, S * (0.5 - room) / Math.max(x1, -x0));
       for (const t of twigs) { t[0] = S / 2 + t[0] * k; t[2] = S / 2 + t[2] * k; t[1] = S * 0.985 + t[1] * k; t[3] = S * 0.985 + t[3] * k; t[4] *= k; }
       for (const d of dabs) { d[0] = S / 2 + d[0] * k; d[1] = S * 0.985 + d[1] * k; }
-      for (const t of twigs) { g.strokeStyle = ink(t[5]); g.lineWidth = Math.max(0.6, t[4]); g.beginPath(); g.moveTo(t[0], t[1]); g.lineTo(t[2], t[3]); g.stroke(); }
+      let n = 0; for (const t of twigs) { g.strokeStyle = ink(t[5]); g.lineWidth = Math.max(0.6, t[4]); g.beginPath(); g.moveTo(t[0], t[1]); g.lineTo(t[2], t[3]); g.stroke(); if (++n % 150 === 0) yield; }
     }
     const foliage = (list, r0, r1, n, lo, hi) => {
       const pts = []; for (const d of list) for (let i = 0; i < n; i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()) * r1 * 1.5; pts.push([d[0] + Math.cos(a) * q, d[1] + Math.sin(a) * q * 0.8]); }
@@ -101,13 +102,13 @@
     if (kind === 'round' || kind === 'tall') {
       const tall = kind === 'tall';
       branch(0, 0, -Math.PI / 2 + (rnd() - 0.5) * 0.08, tall ? 0.30 : 0.22, tall ? 0.030 : 0.036, 0, 7, tall ? 0.40 : 0.60, tall ? -0.25 : 0.12);
-      fit(leaf > 0 ? 0.045 : 0.015);
+      yield; yield* fit(leaf > 0 ? 0.045 : 0.015);
       if (leaf > 0) { // masses of leaves: dark ones low in each clump, lit ones on its upper left
         const clumps = dabs.filter((d, i) => i % 4 === 0), R = S * 0.030, pts = [];
         for (const c0 of clumps) for (let i = 0; i < 15; i++) { const a = rnd() * 6.283, q = Math.sqrt(rnd()), dx = Math.cos(a) * q, dy = Math.sin(a) * q; pts.push([c0[0] + dx * R * 1.35, c0[1] + dy * R, 0.5 - 0.32 * dy - 0.22 * dx, c0[1]]); }
         let y0 = 1e9, y1 = 0; for (const p of pts) { y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
         pts.sort((p, q) => (q[3] - p[3]) || (p[2] - q[2]));
-        for (const p of pts) { const h = 1 - (p[1] - y0) / (y1 - y0); g.fillStyle = ink((0.24 + 0.72 * p[2]) * (0.6 + 0.4 * h) + 0.1 * (rnd() - 0.5)); g.beginPath(); g.ellipse(p[0], p[1], S * (0.005 + 0.007 * rnd()), S * (0.004 + 0.004 * rnd()), rnd() * 3, 0, 6.283); g.fill(); }
+        yield; let n = 0; for (const p of pts) { if (++n % 150 === 0) yield; const h = 1 - (p[1] - y0) / (y1 - y0); g.fillStyle = ink((0.24 + 0.72 * p[2]) * (0.6 + 0.4 * h) + 0.1 * (rnd() - 0.5)); g.beginPath(); g.ellipse(p[0], p[1], S * (0.005 + 0.007 * rnd()), S * (0.004 + 0.004 * rnd()), rnd() * 3, 0, 6.283); g.fill(); }
       }
     } else if (kind === 'fir') {
       const cx = S * 0.5, top = S * 0.03, bot = S * 0.93;
@@ -135,8 +136,9 @@
     }
     return c;
   }
+  function paintTree(kind, leaf, look, size) { const g = growTree(kind, leaf, look, size); let r = g.next(); while (!r.done) r = g.next(); return r.value; }
 
-  const api = { build, paintTree, KIND, hash, random, W };
+  const api = { build, growTree, paintTree, KIND, hash, random, W };
   root.Land = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -62,7 +62,7 @@
   /* ---- overshot: pattern rows with a plain row between each ---- */
   function overshot(o) {
     const tr = [], fc = [], ft = []; let i = 0;
-    for (const [t, n] of o.rows) for (let k = 0; k < n; k++) { tr.push(t, 5 + i++ % 2); fc.push(1, 0); ft.push(1.5, 0.55); }
+    for (const [t, n] of o.rows) for (let k = 0; k < n; k++) { tr.push(t, (o.tabby || [5, 6])[i++ % 2]); fc.push(1, 0); ft.push(1.5, 0.55); }
     return draft({ threading: o.threading, tieup: o.tieup, treadling: tr, shafts: 4, colours: o.colours, weftColors: fc, weftThick: ft, set: { rowGap: 0.78, warpWide: 0.84, weftWide: 0.98 }, perCm: 9, fibre: 'wool' });
   }
 
@@ -284,7 +284,7 @@
       text: ['The simplest overshot: two blocks that are exact opposites, so there are no half tones.', 'A coloured thread floats over one block or the other on a plain ground. Used for borders, curtains and table runners.', 'Look for a crisp two-tone pattern of small and large squares.'],
       source: 'Threading as in Dryad leaflet no. 89.',
       make: () => overshot({
-        threading: '12343434121212341212123434341234', tieup: [[3, 4], [1, 2], [1, 3], [2, 4], [1, 3], [2, 4]], colours: ['wool', 'madder'],
+        threading: '12343434121212341212123434341234', tieup: [[3, 4], [1, 2], [1, 3], [2, 4]], tabby: [3, 4], colours: ['wool', 'madder'],
         rows: [[1, 2], [2, 6], [1, 6], [2, 2], [1, 6], [2, 6], [1, 2], [2, 2]]
       })
     },

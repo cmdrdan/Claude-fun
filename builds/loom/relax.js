@@ -23,6 +23,7 @@
   }
 
   /* c: {w,h,up}; o: {warpThick, weftThick, set, wash 0..1, wrapX, wrapY, from}
+     level: false keeps heights as they are, for a strip that joins others.
      Returns typed arrays of 4 numbers for each crossing.
        warp: sideways shift, height, spread, slope
        weft: same for the weft
@@ -90,7 +91,7 @@
     const M = new Float32Array(N), B = new Float32Array(N);
     let mean = 0;
     for (let i = 0; i < N; i++) { M[i] = (zw[i] + zf[i]) * 0.5; mean += M[i]; }
-    mean /= N;
+    mean = o.level === false ? 0 : mean / N;
     for (let i = 0; i < N; i++) M[i] -= mean;
     blur(M, B, 2);
     const amp = 1 + 2.4 * wash;
@@ -124,7 +125,7 @@
       for (let p = 0; p < h; p++) { const r = p * w; for (let e = 0; e < w; e++) t1[r + e] = (yf[r + e] * 0.5 + (yf[r + xl[e]] + yf[r + xr[e]]) * 0.25) * 0.992; }
       { const t = yf; yf = t1; t1 = t; }
     }
-    removeMean(xw, true); removeMean(yf, false);
+    if (o.level !== false) { removeMean(xw); removeMean(yf); }
 
     // split each shift into a smooth part, which bends the whole cloth, and what is left
     const fx = Float32Array.from(xw), fy = Float32Array.from(yf);
@@ -158,7 +159,7 @@
         for (let p = 0; p < h; p++) { const r = p * w, d = yd[p], u = yu[p]; for (let e = 0; e < w; e++) a[r + e] = tmp[r + e] * 0.5 + (tmp[d + e] + tmp[u + e]) * 0.25; }
       }
     }
-    function removeMean(a, alongX) { let m = 0; for (let i = 0; i < N; i++) m += a[i]; m /= N; for (let i = 0; i < N; i++) a[i] -= m; }
+    function removeMean(a) { let m = 0; for (let i = 0; i < N; i++) m += a[i]; m /= N; for (let i = 0; i < N; i++) a[i] -= m; }
   }
   /* Slope through the neighbours, a little eased. */
   function slope(a, b, c, d1, d2) { return 0.86 * (((b - a) / d1) * d2 + ((c - b) / d2) * d1) / (d1 + d2); }

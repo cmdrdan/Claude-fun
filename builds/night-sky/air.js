@@ -58,11 +58,12 @@
   const MW = 36, MH = 12, MS = new Float32Array(MW * MH * NQ), zeros = () => new Float64Array(NQ);
   const msAlt = (x) => { const s = 2 * x - 1; return s * abs(s) * PI / 2; };
   const msX = (alt) => { const s = max(-1, min(1, alt / (PI / 2))); return 0.5 + 0.5 * (s < 0 ? -sqrt(-s) : sqrt(s)); };
-  function buildMulti() {
+  function* buildMulti() {
     const dirs = [], ND = 24;
     for (let i = 0; i < ND; i++) { const z = 1 - 2 * (i + 0.5) / ND, a = i * 2.399963; const s = sqrt(1 - z * z); dirs.push([s * Math.cos(a), s * Math.sin(a), z]); }
     const T = zeros(), n = 16, alb = 0.2;
     for (let j = 0; j < MH; j++) for (let i = 0; i < MW; i++) {
+      if (i % 8 === 0) yield;
       const hh = (j / (MH - 1)), r = RG + 0.02 + (RT - RG - 0.05) * hh * hh, a = msAlt(i / (MW - 1)), sx = Math.cos(a), sz = Math.sin(a);
       const L2 = zeros(), F = zeros();
       for (const d of dirs) {
@@ -137,7 +138,8 @@
     return true;
   }
   let ready = false, version = 0;
-  function start() { if (!rays) { buildTransmittance(); buildMulti(); buildRays(); } }
+  function* prepare() { if (rays) return; yield; buildTransmittance(); yield; yield* buildMulti(); buildRays(); yield; }   // the slow first step, in small pieces
+  function start() { if (!rays) { const g = prepare(); while (!g.next().done); } }
   // build the slices needed for these Sun heights now; returns true if anything changed
   function need(alts) { start(); let ch = false; for (const a of alts) { const k = sliceOf(a), i = min(NS - 2, k | 0); ch = sliceTable(i) || ch; ch = sliceTable(i + 1) || ch; } return ch; }
   function buildSome(ms) { start(); const t = Date.now(); for (let k = 0; k < NS; k++) if (!done[k]) { sliceTable(k); if (Date.now() - t > ms) return false; } ready = true; return true; }
@@ -226,7 +228,7 @@
   // how far above (or below) the limit of the eye something is, in magnitudes; faint things drown near the horizon
   const margin = (mag, alt, az, s) => faintest(skyBrightness(alt, az, s)) - mag - extinction(alt) + EXT[1];
 
-  const api = { margin, version: () => version, NA, NV, NS, T1, T2, T3, SUN, G, BR, EXT, DARK, PLACES, lum, need, buildSome, isReady, scattered, level, sliceOf, vOf, zenithTwilightMag, cdOfMag, magOfCd, manMade, lampShape, nightGlow, airmass, extinction, moonLux, skyBrightness, faintest, SUNLUX,
+  const api = { margin, version: () => version, NA, NV, NS, T1, T2, T3, SUN, G, BR, EXT, DARK, PLACES, lum, need, prepare, buildSome, isReady, scattered, level, sliceOf, vOf, zenithTwilightMag, cdOfMag, magOfCd, manMade, lampShape, nightGlow, airmass, extinction, moonLux, skyBrightness, faintest, SUNLUX,
     // colour of a 1-lux white source seen through the air at this altitude, as red green blue
     transmit: (alt) => { start(); const o = zeros(); transmit(RG + H0, Math.sin(alt), o); return [max(0, mix(o, 0)), max(0, mix(o, 1)), max(0, mix(o, 2))]; } };
   root.Air = api;

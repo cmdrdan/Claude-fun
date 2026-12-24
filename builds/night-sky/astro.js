@@ -3,9 +3,9 @@
    equinox, z towards the north celestial pole), and turns into "east, north, up" for a place on Earth
    only at the end. Angles are radians unless a name says otherwise. Distances are in astronomical units.
    Good for the years 1600 to 2400. */
-(function (root) {
+(function (host) {
   'use strict';
-  const SERIES = typeof module !== 'undefined' ? require('./series.js') : root.SKY_SERIES;
+  const SERIES = typeof module !== 'undefined' ? require('./series.js') : host.SKY_SERIES;
 
   const PI = Math.PI, TAU = 2 * PI, D2R = PI / 180, R2D = 180 / PI, AS2R = D2R / 3600;
   const J2000 = 2451545.0;
@@ -384,6 +384,6 @@
     refraction, lift, angularRadius, planetMagnitude, facts, eclipticLon, ecliptic, equatorial, moonAge, moonAxes, jupiterMoons,
     horizonFor, altitudeAt, crossings, highest, root, starTemperature
   };
-  root.Astro = api;
+  host.Astro = api;
   if (typeof module !== 'undefined') module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

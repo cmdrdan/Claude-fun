@@ -30,6 +30,17 @@
   ];
   const dye = id => (DYES.find(d => d.id === id) || DYES[0]).hex;
 
+  /* What to call a colour: the pot it came from, or the plain word for it. */
+  function colourName(hex) {
+    const pot = DYES.find(d => d.hex.toLowerCase() === hex.toLowerCase()); if (pot) return pot.name;
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255), hi = Math.max(r, g, b), lo = Math.min(r, g, b), c = hi - lo, l = (hi + lo) / 2;
+    if (l < 0.13) return 'Black'; if (c < 0.09 || c / (1 - Math.abs(2 * l - 1)) < 0.12) return l > 0.86 ? 'White' : l > 0.6 ? 'Pale grey' : l > 0.3 ? 'Grey' : 'Dark grey';
+    const h = (hi === r ? ((g - b) / c + 6) % 6 : hi === g ? (b - r) / c + 2 : (r - g) / c + 4) * 60;
+    if (h > 18 && h < 70 && c < 0.28 && l > 0.45) return l > 0.74 ? 'Cream' : 'Fawn';
+    const base = h < 14 || h >= 340 ? 'red' : h < 42 ? (l < 0.45 ? 'brown' : 'orange') : h < 68 ? 'yellow' : h < 170 ? 'green' : h < 200 ? 'blue-green' : h < 258 ? 'blue' : h < 300 ? 'purple' : 'pink';
+    const w = l < 0.27 && base !== 'brown' ? 'dark ' + base : l > 0.72 ? 'pale ' + base : base; return w[0].toUpperCase() + w.slice(1);
+  }
+
   const FIBRES = {
     wool: { name: 'Wool' }, linen: { name: 'Linen' },
     cotton: { name: 'Cotton' }, silk: { name: 'Silk' }
@@ -313,7 +324,9 @@
     const rowLen = ends / perCm + 2;                    // a little to turn at each edge
     for (let p = 0; p < rows; p++) byColour[d.weftColors[p % H]].weft += rowLen * (o.pieces || 1) / 100;
     const warp = ends * warpEach / 100, weft = rows * rowLen * (o.pieces || 1) / 100;
-    return { ends, rows, repeats: ends / W, warpEach, warp, weft, total: warp + weft, widthOnLoom: ends / perCm, byColour };
+    const merged = [];                                  // two threads of one colour come off one cone
+    for (const c of byColour) { const m = merged.find(x => x.hex.toLowerCase() === c.hex.toLowerCase()); if (m) { m.warp += c.warp; m.weft += c.weft; } else merged.push(c); }
+    return { ends, rows, repeats: ends / W, warpEach, warp, weft, total: warp + weft, widthOnLoom: ends / perCm, byColour: merged };
   }
   function avgRowGap(d) { return d.set.rowGap * d.weftThick.reduce((a, b) => a + b, 0) / d.weftThick.length; }
 
@@ -325,7 +338,7 @@
   function toWIF(d) {
     const L = [], sec = n => { L.push('', `[${n}]`); }, key = (k, v) => L.push(`${k}=${v}`);
     const W = d.threading.length, H = d.treadling.length;
-    const unit = 1 / d.perCm, n4 = v => String(+v.toFixed(4));
+    const unit = 1 / d.perCm, n4 = v => String(+v.toFixed(6));
     const thickW = d.warpThick.some(t => t !== 1), thickF = d.weftThick.some(t => t !== 1);
     L.push('[WIF]'); key('Version', '1.1'); key('Date', 'April 20, 1997'); key('Developers', 'wif@mhsoft.com'); key('Source Program', 'The loom'); key('Source Version', '1');
     sec('CONTENTS');
@@ -468,15 +481,15 @@
     const rel = (spacing, thick, base, n) => {
       const o = maxKey(sect(spacing)) ? sect(spacing) : sect(thick);
       const a = Array.from({ length: n }, (_, i) => num(o[i + 1]) || base || 1), mean = median(a);
-      return a.map(v => +clamp(v / mean, 0.3, 4).toFixed(3));
+      return a.map(v => +clamp(v / mean, 0.12, 8).toFixed(3));
     };
     const ws = num(sect('warp').spacing), fs = num(sect('weft').spacing);
     const wt = num(sect('warp').thickness), ft = num(sect('weft').thickness);
     const perCm = ws ? clamp(1 / (ws * uw), 1, 60) : 8;
     const set = Object.assign({}, SETS.balanced);
-    if (ws && fs) set.rowGap = clamp(fs * uf / (ws * uw), 0.3, 3);
+    if (ws && fs) set.rowGap = clamp(fs * uf / (ws * uw), 0.2, 3);
     set.warpWide = ws && wt ? clamp(wt / ws, 0.5, 2.4) : 1;
-    set.weftWide = ws && fs ? clamp((ft ? ft * uf : fs * uf) / (ws * uw), 0.3, 3) : 1;
+    set.weftWide = ws && fs ? clamp((ft ? ft * uf : fs * uf) / (ws * uw), 0.2, 3) : 1;
 
     const title = (sect('text').title || '').trim();
     const draft = makeDraft({
@@ -495,7 +508,7 @@
     return { tieup: Array.from({ length: shafts }, (_, i) => 1 << i), treadling: lifts.slice(), levers: true };
   }
 
-  const api = {
+  const api = { colourName,
     MAX_SHAFTS, MAX_TREADLES, MAX_THREADS, DYES, FIBRES, SETS, dye, mod, clamp, lcm, gcd, maskOf, listOf, count,
     makeDraft, cloneDraft, lift, drawdown, reverseSide, floats, clapham, layers, changedCells, editPart, mirrored, straight, point,
     setShafts, setTreadles, History, yarnPlan, avgRowGap, toWIF, fromWIF, planToTreadles, hexToRgb, rgbToHex

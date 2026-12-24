@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>The loom</title>
+<meta name="claude:search" content="A working handloom in the browser. Press the treadles and weave real cloth row by row, or change the draft and watch the cloth change with it. It has a pattern book of 35 true weaves, from plain weave to tartan, satin and double weave. It can weave a word, check a cloth for long floats, and copy or open WIF drafts.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya+Sans:wght@400;500;700;800&family=Grenze+Gotisch:wght@500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="selvedge"></header>
+  <h1>The loom</h1>
+  <nav id="places" aria-label="Places">
+    <button type="button" data-place="weave" aria-pressed="true">Weave</button>
+    <button type="button" data-place="draft" aria-pressed="false">Draft</button>
+    <button type="button" data-place="cloth" aria-pressed="false">Cloth</button>
+  </nav>
+  <div id="tools">
+    <button type="button" data-sheet="book" aria-expanded="false" class="keep">Pattern book</button>
+    <div id="morelist">
+      <button type="button" data-sheet="word" aria-expanded="false">Weave a word</button>
+      <button type="button" data-sheet="checks" aria-expanded="false">Checks</button>
+      <button type="button" id="lessonsButton" aria-pressed="false">Lessons</button>
+      <button type="button" id="sound" aria-pressed="false">Sound</button>
+    </div>
+    <button type="button" id="more" class="keep" aria-expanded="false" aria-controls="morelist">More</button>
+  </div>
+
+  <main id="stage">
+    <canvas id="gl" aria-hidden="true"></canvas>
+    <canvas id="paper" tabindex="0" role="application" aria-label="The draft on squared paper. Arrow keys move, space marks a square." aria-describedby="say" hidden></canvas>
+
+    <div id="squares" class="buttons" hidden><button type="button" id="smaller" aria-label="Smaller squares">−</button><button type="button" id="bigger" aria-label="Bigger squares">+</button></div>
+
+    <button type="button" id="ticket"><span id="ticketName"></span><span id="ticketFacts"></span></button>
+
+    <section id="lesson" aria-label="Lessons" hidden>
+      <div class="lessonhead"><h2 id="lessonTitle"></h2><span id="lessonCount"></span></div>
+      <p id="lessonText" aria-live="polite"></p>
+      <div class="buttons"><button type="button" id="lessonBack">Back</button><button type="button" id="lessonNext" class="prime">Next lesson</button><button type="button" id="lessonStop">Leave lessons</button></div>
+    </section>
+
+    <div id="board" data-for="weave">
+      <p id="say" role="status"></p>
+
+      <section class="ui" data-ui="weave" aria-label="Weave">
+        <div id="pedals" role="group" aria-label="Treadles"></div>
+        <div class="buttons" id="weaveButtons">
+          <button type="button" id="auto" aria-pressed="false">Weave it for me</button>
+          <button type="button" id="nextrow" class="prime">Weave the next row</button>
+          <label id="speedwrap" hidden><span>Speed</span><input type="range" id="speed" min="0" max="100" value="45"></label>
+          <button type="button" id="unweave">Take out a row</button>
+          <button type="button" id="shuttle" aria-expanded="false"><i class="pot"></i><span>Shuttle</span></button>
+          <button type="button" id="bare">Bare warp</button>
+          <button type="button" id="keep" hidden>Keep my rows as the draft</button>
+        </div>
+      </section>
+
+      <section class="ui" data-ui="draft" aria-label="Draft" hidden>
+        <div class="tabs" role="group" aria-label="Part of the draft" id="parts">
+          <button type="button" data-part="threading" aria-pressed="true">Threading</button>
+          <button type="button" data-part="tieup" aria-pressed="false">Tie-up</button>
+          <button type="button" data-part="treadling" aria-pressed="false">Treadling</button>
+          <button type="button" data-part="colours" aria-pressed="false">Colours</button>
+          <button type="button" data-part="loom" aria-pressed="false">Loom</button>
+        </div>
+        <div class="partrow">
+          <div class="buttons undo"><button type="button" id="undo">Undo</button><button type="button" id="redo">Redo</button></div>
+          <div class="buttons" id="partTools"></div>
+        </div>
+      </section>
+
+      <section class="ui" data-ui="cloth" aria-label="Cloth" hidden>
+        <div class="buttons" id="clothButtons">
+          <div class="tabs" role="group" aria-label="How the cloth lies" id="views"><button type="button" data-view="folded" aria-pressed="true">Folded</button><button type="button" data-view="flat" aria-pressed="false">Flat</button></div>
+          <label id="zoomwrap"><span>Zoom</span><input type="range" id="zoom" min="0" max="1000" value="0"></label>
+          <button type="button" id="turn">Turn it over</button>
+          <button type="button" id="wash" aria-pressed="true">Washed</button>
+        </div>
+      </section>
+    </div>
+
+    <aside id="sheet" aria-label="" hidden>
+      <div class="sheethead"><h2 id="sheetTitle" tabindex="-1"></h2><button type="button" id="closeSheet">Close</button></div>
+      <div id="sheetBody"></div>
+    </aside>
+    <div id="potbox" role="dialog" aria-label="Dye pots" hidden></div>
+  </main>
+</div>
+<noscript><p>The loom needs JavaScript to run.</p></noscript>
+<script src="draft.js"></script>
+<script src="library.js"></script>
+<script src="relax.js"></script>
+<script src="words.js"></script>
+<script src="lessons.js"></script>
+<script src="shaders.js"></script>
+<script src="gl.js"></script>
+<script src="scenes.js"></script>
+<script src="sound.js"></script>
+<script src="stage.js"></script>
+<script src="editor.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

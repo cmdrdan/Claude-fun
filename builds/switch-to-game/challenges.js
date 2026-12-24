@@ -120,7 +120,7 @@
       hints: ['On each tick, the register should take in its own number plus one.', 'The adder adds two numbers. One is the 1. The other should be what the register holds now.', 'The adder’s answer goes into the register. What comes out of the register goes back up to the adder.']
     },
     {
-      id: 'pick2', panel: 'pick2', name: 'picker', rows: table(['r1', 'r0'], ['l3', 'l2', 'l1', 'l0'], s => [3, 2, 1, 0].map(n => n === s.r1 * 2 + s.r0)), inputs: ['r1', 'r0'], labels: { r1: 'twos', r0: 'ones', l0: 'row 0', l1: 'row 1', l2: 'row 2', l3: 'row 3' }, outputs: ['l3', 'l2', 'l1', 'l0'],
+      id: 'pick2', panel: 'pick2', name: 'picker', rows: table(['r1', 'r0'], ['l0', 'l1', 'l2', 'l3'], s => [0, 1, 2, 3].map(n => n === s.r1 * 2 + s.r0)), inputs: ['r1', 'r0'], labels: { r1: 'twos', r0: 'ones', l0: 'row 0', l1: 'row 1', l2: 'row 2', l3: 'row 3' }, outputs: ['l0', 'l1', 'l2', 'l3'],
       given: [['not1.out', 'and0.a'], ['not0.out', 'and0.b'], ['not1.out', 'and1.a'], ['r0', 'and1.b']],
       hints: ['Row 0 and row 1 are done. Each AND listens for one number: row 1 is “not twos, and ones”.', 'Row 2 is the number 10 in twos: twos on, ones off. Row 3 is 11: both on.', 'Row 2’s AND takes the twos wire, and the NOT of the ones. Row 3’s AND takes both wires as they are.']
     }

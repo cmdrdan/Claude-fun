@@ -3,11 +3,11 @@
 :root {
   --face: "Ysabeau Office", "Gill Sans", "Gill Sans Nova", "Optima", "Candara", "Trebuchet MS", sans-serif;
   --paper: #35120f; --paper2: #210907; --ink: #ffdccb; --ink2: #eab09a; --rule: #6e2c23; --press: #55201a; --fill: #f2a88b; --onfill: #2a0a06;
-  --sky-ink: #f4ece6; --sky-halo: rgba(5, 8, 16, .55);
+  --sky-ink: #fffaf6; --sky-halo: rgba(5, 8, 16, .7);
   --side: 0px;
 }
 body.day { --paper: #eceee9; --paper2: #dfe3dd; --ink: #35110d; --ink2: #6b3a31; --rule: #bcc3ba; --press: #d3d9d1; --fill: #7c2618; --onfill: #fbf3ee; }
-body.lightsky { --sky-ink: #14202c; --sky-halo: rgba(255, 255, 255, .5); }
+body.lightsky { --sky-ink: #050a12; --sky-halo: rgba(255, 255, 255, .6); }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; overflow: hidden; background: #0a0d14; }
 body { font-family: var(--face); font-size: 17px; line-height: 1.38; color: var(--ink); -webkit-text-size-adjust: 100%; }
@@ -69,8 +69,9 @@ label.field > input, label.field > select { margin-top: 4px; font-weight: 420; }
 fieldset { border: 0; margin: 0 0 4px; padding: 0; }
 legend { font-weight: 620; padding: 0; margin: 20px 0 6px; }
 .choice { display: flex; flex-wrap: wrap; gap: 0; border: 1.5px solid var(--ink2); border-radius: 4px; overflow: hidden; }
-.choice button { flex: 1 1 auto; min-height: 44px; padding: 6px 10px; }
+.choice button { flex: 1 1 auto; min-height: 44px; padding: 6px 5px; }
 .choice button + button { border-left: 1.5px solid var(--ink2); }
+.choice button[aria-pressed=true] + button[aria-pressed=true] { border-left-color: var(--onfill); }
 .choice button[aria-pressed=true] { background: var(--fill); color: var(--onfill); font-weight: 600; }
 .choice button:not([aria-pressed=true]):hover { background: var(--press); }
 .choice button:focus-visible { outline-offset: -5px; box-shadow: none; outline-color: currentColor; }

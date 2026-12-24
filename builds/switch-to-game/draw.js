@@ -120,6 +120,7 @@
   P.window = function (x, y, w, h) { this.x0 = x; this.y0 = y; this.W = x + w; this.H = y + h; };
   P.level = function (wire) { return Math.round(this.glow[wire] * (LEVELS - 1)); };
   P.text = function (str, x, y, size, color, align, font, base) {
+    if (this.mute) return;
     const c = this.ctx;
     c.font = (font === HEAD ? '' : '700 ') + size + 'px ' + (font || FONT);
     c.fillStyle = color; c.textAlign = align || 'center'; c.textBaseline = base || 'middle';
@@ -140,6 +141,7 @@
     depth = depth || 0;
     if (this.hits && w > 14) this.hits.push({ inst, x: ox, y: oy, w, h, s, depth });
     if (def.id === 'nand') { this.nand(inst, ox, oy, s); return; }
+    if (this.glass && depth === 1 && !def.strip) { this.lid(inst, ox, oy, s, w, h, depth); return; }
     const t = forceOpen ? 1 : this.openness(def, w);
     if (t < 1) this.closed(inst, ox, oy, s, w, h);
     if (t > 0) {
@@ -148,6 +150,18 @@
       this.open(inst, ox, oy, s, w, h, depth, forceOpen);
       if (t < 1) c.restore();
     }
+  };
+
+  /* On the wiring boards a piece has a lid of tinted glass: its name on top, its works below. */
+  P.lid = function (inst, ox, oy, s, w, h, depth) {
+    const def = inst.c.def, c = this.ctx, name = (inst.part && inst.part.label) || def.name, base = INK.tints[def.tint || 0];
+    this.ground(def, ox, oy, w, h, false);
+    c.save(); c.globalAlpha *= 0.4; this.mute = true; this.open(inst, ox, oy, s, w, h, depth, true); this.mute = false; c.restore();
+    let words = name.split(' '); if (words.length > 2) words = [words.slice(0, -1).join(' '), words[words.length - 1]];
+    const z = Math.min(h * 0.26, w / (Math.max(3.2, ...words.map(x => x.length)) * 0.68), 30);
+    c.lineJoin = 'round';
+    words.forEach((t, i) => { const y = oy + h / 2 + (i - (words.length - 1) / 2) * z * 1.05; c.font = '700 ' + z + 'px ' + FONT; c.textAlign = 'center'; c.textBaseline = 'middle'; c.strokeStyle = base; c.lineWidth = z * 0.42; c.strokeText(t, ox + w / 2, y); });
+    words.forEach((t, i) => this.text(t, ox + w / 2, oy + h / 2 + (i - (words.length - 1) / 2) * z * 1.05, z, '#fff'));
   };
 
   P.ground = function (def, ox, oy, w, h, open) {
@@ -161,7 +175,7 @@
 
   P.open = function (inst, ox, oy, s, w, h, depth, forced) {
     const def = inst.c.def, big = def.big || def.id === 'memory';
-    if (!(big && forced)) this.ground(def, ox, oy, w, h, true);
+    if (!(big && forced) && !(this.mute && depth === 1)) this.ground(def, ox, oy, w, h, true);
     if (!def.over) this.wires(inst, ox, oy, s);
     const kids = inst.c.kids, over = def.over;
     for (let i = 0; i < kids.length; i++) {
@@ -277,16 +291,19 @@
       this.lampRow(inst.pin(outName), ox + pad, oy + h * 0.55, w - 2 * pad, h * 0.3);
       return;
     }
-    const size = Math.min(h * 0.3, w / Math.max(3.4, name.length * 0.62), 30);
+    let title = name, size = Math.min(h * 0.3, w / Math.max(3.4, name.length * 0.62), 30);
+    if (size < 7 && def.name.length < name.length) { title = def.name; size = Math.min(h * 0.3, w / Math.max(3.4, title.length * 0.62), 30); }
     if (size > 5) {
-      const words = name.split(' ');
+      const words = title.split(' ');
       if (words.length > 1 && w < 260) { const z = Math.min(h * 0.24, w / (Math.max(...words.map(x => x.length)) * 0.66)); words.forEach((t, i) => this.text(t, ox + w / 2, oy + h / 2 + (i - (words.length - 1) / 2) * z * 1.05, z, '#fff')); }
-      else this.text(name, ox + w / 2, oy + h / 2, size, '#fff');
+      else this.text(title, ox + w / 2, oy + h / 2, size, '#fff');
     }
     if (w > 30) this.chipPins(inst, ox, oy, s, w);
   };
   P.chipPins = function (inst, ox, oy, s, w) {
-    const def = inst.c.def, c = this.ctx, r = Math.max(1.3, Math.min(5, w * 0.045));
+    const def = inst.c.def, c = this.ctx;
+    if (def.gap === undefined) { const q = Object.values(def.pins).filter(p => (p.bits || 1) === 1); def.gap = q.reduce((g, a, i) => q.slice(i + 1).reduce((g, b) => Math.min(g, Math.hypot(a.x - b.x, a.y - b.y)), g), 1e6); }
+    const r = Math.max(1.1, Math.min(5, w * 0.045, def.gap * s * 0.42));
     for (const name in def.pins) { const pin = def.pins[name]; if ((pin.bits || 1) > 1) continue; c.beginPath(); c.arc(ox + pin.x * s, oy + pin.y * s, r, 0, 7); c.fillStyle = LAMP[this.level(inst.ports[inst.c.ports[name]])]; c.fill(); c.lineWidth = Math.max(0.5, r * 0.3); c.strokeStyle = '#fff'; c.stroke(); }
   };
 
@@ -330,7 +347,7 @@
   P.nand = function (inst, ox, oy, s) {
     const c = this.ctx, w = 100 * s, la = this.level(inst.ports[0]), lb = this.level(inst.ports[1]), lo = this.level(inst.ports[2]);
     if (w < 7) { c.fillStyle = INK.nand; c.fillRect(ox, oy, w, 80 * s); if (w > 3) { c.fillStyle = LAMP[lo]; c.fillRect(ox + w * 0.3, oy + 50 * s, w * 0.4, 30 * s); } return; }
-    const t = this.openness(inst.c.def, w), lw = Math.max(0.7, Math.min(8, 6 * s));
+    const t = this.glass ? 0 : this.openness(inst.c.def, w), lw = Math.max(0.7, Math.min(8, 6 * s));
     c.lineCap = 'butt'; c.lineWidth = lw;
     c.strokeStyle = WIRE[la]; c.beginPath(); c.moveTo(ox + 22 * s, oy); c.lineTo(ox + 22 * s, oy + 10 * s); c.stroke();
     c.strokeStyle = WIRE[lb]; c.beginPath(); c.moveTo(ox + 78 * s, oy); c.lineTo(ox + 78 * s, oy + 10 * s); c.stroke();

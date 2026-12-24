@@ -190,15 +190,15 @@
       function nameTown(c, people, extra) {
         const L = w.peoples[people].tongue, K = siteKinds(w, c), T = facts(w, c, 'town'), wt = { mouth: 5, meeting: 3, harbour: 3, ford: 3, lake: 2.6, pass: 4, mine: 4, well: 3, hill: 1.6, cape: 2, island: 2, wood: 1, field: 1.2, strand: 1 };
         for (const k of ['smoke', 'fire']) T.delete(k); const D = w.deposits.find((d) => dist(X[d.cell], Y[d.cell], X[c], Y[c]) < 9); if (D && !K.mine) K.mine = { deposit: D.id };
-        const heads = []; for (const k in K) for (let q = 0; q < Math.round(wt[k] * 2); q++) heads.push(k); if (!heads.length || r.chance(0.12)) heads.push('home');
+        const worn = (k) => w.wordUse[k + '/' + L.id] || 0, heads = []; for (const k in K) for (let q = 0; q < Math.max(1, Math.round(wt[k] * 4 / (1 + worn(k) * 0.55))); q++) heads.push(k); for (const k of ['home', 'hearth', 'market']) for (let q = 0; q < Math.round((heads.length ? 1.6 : 4) / (1 + worn(k) * 0.4)) + (heads.length ? 0 : 1); q++) heads.push(k);
         const via = K.mouth || K.ford, fixed = [], from = {};
         if (via && w.rivers[via.river].feature !== undefined) { const rk = w.features[w.rivers[via.river].feature].name.keys, h = K.mouth ? 'mouth' : 'ford'; if (rk.length === 2 && r.chance(0.72)) { fixed.push([rk[0], 'river', h], [rk[0], h]); from.river = via.river; } }
         if (K.mine && D && r.chance(0.8)) fixed.unshift([D.kind, 'mine']);
         const taste = { gull: 0.6, low: 0.5, north: 0.7, south: 0.7, east: 0.7, west: 0.7, gold: 2, silver: 2, iron: 2, tin: 2, copper: 2, salt: 2, white: 1.6, wind: 1.4 };
         if (extra) for (const k of extra) { T.add(k); taste[k] = 5; }
-        const nm = coin(w, r, reg, L, T, heads, taste, { max: 9, fixed }) || coin(w, r, reg, L, new Set([...T, 'far', 'new']), ['home', ...heads], null, { max: 13 });
+        const nm = coin(w, r, reg, L, T, heads, taste, { max: 9, fixed }) || coin(w, r, reg, L, T, ['home', ...heads], null, { max: 13 }) || coin(w, r, reg, L, T, ['home', ...heads], null, { max: 15, plain: true, loose: true });
         if (!nm) return null;
-        const head = nm.keys[nm.keys.length - 1]; nm.site = head === 'home' ? {} : { [head]: K[head] }; if (from.river !== undefined && fixed.some((f) => f.join() === nm.keys.join())) nm.river = from.river;
+        const head = nm.keys[nm.keys.length - 1]; w.wordUse[head + '/' + L.id] = worn(head) + 1; nm.site = K[head] ? { [head]: K[head] } : {}; if (from.river !== undefined && fixed.some((f) => f.join() === nm.keys.join())) nm.river = from.river;
         nm.year = year; nm.kinds = Object.keys(K); return nm;
       }
       function found(c, people, parent, o) {

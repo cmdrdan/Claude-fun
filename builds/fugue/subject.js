@@ -127,6 +127,14 @@
     else { span = Math.max(8, last.t + 1); while (!strongAt(span)) span++; }
     var out = { raw: raw, bar: bar, beats: beatBar, key: key, keyRivals: keys.slice(1, 3), notes: notes, rel: rel, tonic: tonic, span: span, end: end, overlap: last.t >= span };
     out.answer = answerOf(out);
+    /* if the tune's last note would grate against the next voice's first, let it finish first */
+    if (out.overlap) {
+      var L1 = rel.length - 1, sh = out.answer.shift;
+      var grate = function (a, b) { var g = T.mod(a - b, 12); return g === 1 || g === 2 || g === 6 || g === 10 || g === 11; };
+      var ans = place(out, 'answer', key, 4), sub = place(out, 'subject', key, 4);
+      var m = function (n) { return T.midi(n.s, n.a); };
+      if (grate(m(sub[L1]), m(ans[0])) || grate(m(ans[L1]), m(sub[0]))) { out.span += bar === 16 ? 8 : 12; out.overlap = false; }
+    }
     out.fast = rel.filter(function (n) { return n.d === 1; }).length;
     out.pulse = out.fast >= 3 ? 1 : 2;
     out.low = low;
@@ -149,10 +157,11 @@
       if (rel[i].t >= 8 && i > 1) break;
       if (d(i) === 4) { head = i; if (!(rel[i + 1] && d(i + 1) === 4 && rel[i + 1].x === 0)) break; }
     }
-    if (head >= 0) {
+    /* only an opening on the fifth, or a leap to it straight from the first note, needs bending */
+    var from = head;
+    while (from > 0 && d(from - 1) === 4) from--;
+    if (head >= 0 && from <= 1) {
       var tail = head;
-      var from = head;
-      while (from > 0 && d(from - 1) === 4) from--;
       /* try to bend back at once, or a note or two later; take the smoothest */
       var best = null;
       for (var k = head + 1; k <= Math.min(n, head + 4); k++) {
@@ -166,12 +175,11 @@
       tail = best ? best.k : tail;
     }
     /* a tune that has moved to the key of the fifth: raised fourth rising to the fifth at the end */
-    var mod = -1;
+    var mod = -1, bestM = null;
     if (n > 4 && d(n - 1) === 4 && rel[n - 1].x === 0) {
       for (i = n - 2; i >= Math.max(0, n - 5); i--) if (d(i) === 3 && rel[i].x === 1 && rel[i + 1].n === rel[i].n + 1) mod = i;
       if (mod > 0) {
         /* everything from here on is heard in the new key; go back as far as it stays true */
-        var bestM = null;
         for (var j = Math.max(1, Math.floor(n / 2) - 1); j <= mod; j++) {
           if (shift[j] === 3) continue;
           var cc = joinCost(rel[j - 1], rel[j], shift[j - 1], 3) + (mod - j) * 0.15;
@@ -182,7 +190,7 @@
       }
     }
     for (i = 0; i < n; i++) if (shift[i] !== 4) bent.push(i);
-    return { shift: shift, bent: bent, type: bent.length ? 'tonal' : 'real', key: dom, modulates: mod > 0 };
+    return { shift: shift, bent: bent, type: bent.length ? 'tonal' : 'real', key: dom, modulates: mod > 0, from: mod > 0 && bestM ? bestM.j : n };
   }
   function inOther(r, key, dom) {
     var s = key.letter + r.n, a = key.sig[T.mod(s, 7)] + r.x;
@@ -217,7 +225,7 @@
         if (sh === 4) {
           var dk = T.relatedKey(key, 4, key.mode);
           a = dk.sig[T.mod(s, 7)] + fixAlter(r, st, i, dk);
-        } else if (T.mod(r.n, 7) === 4 && r.x === 0) a = key.sig[T.mod(s, 7)];
+        } else if (i < st.answer.from) a = key.sig[T.mod(s, 7)] + r.x;
         else {
           /* heard in the key of the fifth, answered in the home key */
           var y = inOther(r, st.key, st.answer.key);
@@ -239,6 +247,17 @@
       else out.push({ t: r.t, d: r.d, s: s, a: a });
     }
     return out;
+  }
+  /* is a placed line still the same tune? Each move may differ by a half step at
+     most (major against minor), more only where an answer bends */
+  function faithful(st, form, line) {
+    var rel = st.rel, sh = st.answer.shift;
+    for (var i = 1; i < rel.length; i++) {
+      var was = rel[i].semi - rel[i - 1].semi, now = T.midi(line[i].s, line[i].a) - T.midi(line[i - 1].s, line[i - 1].a);
+      if (form === 'inverted') was = -was;
+      if (Math.abs(was - now) > (form === 'answer' && sh[i] !== sh[i - 1] ? 3 : 1)) return false;
+    }
+    return true;
   }
   /* carry an accidental into a key of the other mode */
   function fixAlter(r, st, i, key) {
@@ -432,7 +451,7 @@
     return best.raw;
   }
 
-  var S = { PRESETS: PRESETS, parseTune: parseTune, tuneOf: tuneOf, findKeys: findKeys, spell: spell, study: study, place: place, moveAccidental: fixAlter, troubles: troubles, advise: advise, weight: weight, fromWord: fromWord, plain: plain, nameIn: nameIn };
+  var S = { PRESETS: PRESETS, parseTune: parseTune, tuneOf: tuneOf, findKeys: findKeys, spell: spell, study: study, place: place, faithful: faithful, moveAccidental: fixAlter, troubles: troubles, advise: advise, weight: weight, fromWord: fromWord, plain: plain, nameIn: nameIn };
   root.FugueSubject = S;
   if (typeof module !== 'undefined') module.exports = S;
 })(typeof self !== 'undefined' ? self : globalThis);

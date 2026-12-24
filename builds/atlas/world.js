@@ -14,7 +14,7 @@
       w.word = seed;
       // the wind is named for where it comes from
       w.windName = COMPASS[(Math.round(w.wind.a / (A.core.TAU / 8)) + 4) % 8];
-      w.features = P.makeFeatures(w); yield { stage: 'names' };
+      yield { stage: 'ground', w }; w.features = P.makeFeatures(w); yield { stage: 'names' };
       w.deposits = P.deposits(w, r);
       w.peoples = P.peoples(w, r, seed);
       w.register = A.tongue.register(); w.wordUse = {};

@@ -71,13 +71,13 @@
     user = user || {};
     const D = {};
 
-    function def(id, d) {
+    function def(id, d, ready) {
       d.id = id;
       d.parts = d.parts || [];
       d.partById = {};
       d.parts.forEach(p => { if (p.s === undefined) p.s = 1; d.partById[p.id] = p; });
       d.wires = (d.wires || []).map(w => Array.isArray(w) ? { from: w[0], to: w[1] } : w);
-      if (user[id]) {
+      if (user[id] && !ready) {
         d.wires = d.wires.filter(w => w.fixed).concat(user[id].map(w => ({ from: w[0], to: w[1] })));
         d.byReader = true;
       }
@@ -123,7 +123,7 @@
       def('xor', {
         name: 'XOR', w: 440, h: 520, tint: 4, pins: { a: IN(110, 0), b: IN(330, 0), out: OUT(220, 520) },
         parts: XOR4_PARTS(), wires: user.xor4.map(w => ({ from: w[0], to: w[1] }))
-      });
+      }, true);
       D.xor.byReader = true;
     }
     def('half', {
@@ -160,8 +160,8 @@
       name: 'chooser', short: 'choose', w: 440, h: 560, tint: 8,
       pins: { a: IN(80, 0), pick: IN(220, 0), b: IN(360, 0), out: OUT(220, 560) },
       parts: [
-        { id: 'not', def: 'not', x: 172, y: 70, s: 96 / 300 }, { id: 'and1', def: 'and', x: 30, y: 205, s: 0.38 },
-        { id: 'and2', def: 'and', x: 281, y: 205, s: 0.38 }, { id: 'or', def: 'or', x: 155, y: 385, s: 0.38 }],
+        { id: 'not', def: 'not', x: 172, y: 38, s: 96 / 300 }, { id: 'and1', def: 'and', x: 30, y: 172, s: 0.38 },
+        { id: 'and2', def: 'and', x: 281, y: 172, s: 0.38 }, { id: 'or', def: 'or', x: 155, y: 362, s: 0.38 }],
       wires: [['a', 'and1.a'], ['pick', 'not.a'], ['not.out', 'and1.b'], ['pick', 'and2.a'], ['b', 'and2.b'],
         ['and1.out', 'or.a'], ['and2.out', 'or.b'], ['or.out', 'out']]
     });
@@ -171,7 +171,7 @@
         name: 'chooser', short: 'choose', w: 440, h: 560, tint: 8,
         pins: { a: IN(80, 0), pick: IN(220, 0), b: IN(360, 0), out: OUT(220, 560) },
         parts: CHOOSER4_PARTS(), wires: user.chooser4.map(w => ({ from: w[0], to: w[1] }))
-      });
+      }, true);
       D.chooser.byReader = true;
     }
 
@@ -770,7 +770,7 @@
       ps['a' + i] = IN(X(i) + 90 * FS, 0); ps['b' + i] = IN(X(i) + 230 * FS - 6, 0); ps['s' + i] = OUT(X(i) + 330 * FS, 640);
       parts.push({ id: 'x' + i, def: 'xor', x: X(i) + 48, y: 120, s: 0.27 }, { id: 'f' + i, def: 'full', x: X(i), y: 330, s: FS });
       ws.push({ from: 'a' + i, to: 'f' + i + '.a', fixed: true }, { from: 'b' + i, to: 'x' + i + '.a', fixed: true }, { from: 'x' + i + '.out', to: 'f' + i + '.b', fixed: true }, { from: 'f' + i + '.sum', to: 's' + i, fixed: true });
-      if (i) ws.push({ from: 'f' + (i - 1) + '.carry', to: 'f' + i + '.c', fixed: true });
+      if (i) { const x0 = X(i - 1) + 105 * FS, x1 = X(i) + 385 * FS, g = (X(i) + 460 * FS + X(i - 1)) / 2, yb = 330 + 640 * FS; ws.push({ from: 'f' + (i - 1) + '.carry', to: 'f' + i + '.c', fixed: true, pts: [[x0, yb], [x0, yb + 18], [g, yb + 18], [g, 312], [x1, 312], [x1, 330]] }); }
     }
     ws.push(['sub', 'x0.b'], ['sub', 'x1.b'], ['sub', 'x2.b'], ['sub', 'x3.b'], ['sub', 'f0.c']);
     def('sub4', { name: 'adder that can take away', w: 800, h: 640, tint: 6, pins: ps, parts, wires: ws });

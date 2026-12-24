@@ -160,15 +160,15 @@
       const endsF = r.pick([['a', 'i'], ['e', 'a'], ['i', 'is'], ['a', 'en'], ['u', 'a'], ['ia', 'e']]), endsM = r.pick([['o', 'an'], ['ur', 'ar'], ['en', 'os'], ['', 'o'], ['ik', 'im'], ['', 'on']]);
       const names = new Set();
       L.person = (sex) => {
-        for (let g = 0; g < 80; g++) {
-          const p = proto.prof, sh = r.pick(['CVC', 'CVC', 'CVCVC', 'VC']), w = [];
+        for (let g = 0; g < 900; g++) {
+          const p = proto.prof, sh = r.pick(g < 80 ? ['CVC', 'CVC', 'CVCVC', 'VC'] : ['CVCVC', 'VCVC', 'CVCV', 'CVCCV']), w = [];
           for (let i = 0; i < sh.length; i++) { if (sh[i] === 'V') w.push(r.pick(p.v)); else splitC(i === sh.length - 1 && p.co.length && r.chance(0.6) ? r.pick(p.co) : r.pick(p.on)).forEach((q) => w.push(q)); }
           const e = r.pick(sex === 'f' ? endsF : endsM); if (e === 'ia') w.push('i', 'a'); else e.split('').forEach((q) => w.push(q));
           const s = cap(L.spell(L.wear(w))); const low = s.toLowerCase();
-          if (s.length < 3 || s.length > 8 || names.has(low) || RUDE.test(low) || ENGLISH.has(low)) continue;
+          if (s.length < 3 || s.length > (g < 80 ? 8 : 9) || names.has(low) || RUDE.test(low) || ENGLISH.has(low)) continue;
           names.add(low); return s;
         }
-        return 'Anon';
+        return cap(L.word(r.pick(MEAN)));
       };
       const given = { f: [], m: [] };
       L.given = (sex) => { // a people reuses a small stock of names, as peoples do
@@ -188,16 +188,17 @@
 
     /* the register of place names: no two alike */
     function register() {
-      const used = [], set = new Set();
+      const used = [], set = new Set(), first = {};
       return {
         used,
-        ok(s) {
-          const low = s.toLowerCase();
+        alike(s) { return first[s.toLowerCase().slice(0, 4)] || 0; },
+        ok(s, loose) { // loose: only refuse the very same name
+          const low = s.toLowerCase(); if (loose) return s.length > 2 && s.length < 18 && !set.has(low) && !RUDE.test(low) && !ENGLISH.has(low);
           if (s.length < 3 || s.length > 13 || set.has(low) || RUDE.test(low) || ENGLISH.has(low)) return false;
           for (const u of used) if (edits(u, low) < 2) return false;
           return true;
         },
-        add(s) { const low = s.toLowerCase(); set.add(low); used.push(low); }
+        add(s) { const low = s.toLowerCase(), f = low.slice(0, 4); set.add(low); used.push(low); first[f] = (first[f] || 0) + 1; }
       };
     }
 

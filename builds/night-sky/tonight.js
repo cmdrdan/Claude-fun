@@ -46,7 +46,7 @@
     return env;
   }
   // sky brightness, totality included
-  function bright(alt, az, env) { const l = Air.skyBrightness(alt, az, env); if (!env.total) return l; const s = Math.max(0, Math.sin(alt)); return l + 5.6 * Math.exp(-9 * s) + 0.3; }
+  function bright(alt, az, env) { const l = Air.skyBrightness(alt, az, env); if (!env.total) return l; const s = Math.max(0, Math.sin(alt)); return l + 5.6 * Math.exp(-16 * s) + 0.3; }
   const margin = (mag, alt, az, env) => Air.faintest(bright(alt, az, env)) - mag - Air.extinction(alt) + Air.EXT[1];
 
   // ---------- the night around a moment ----------
@@ -124,7 +124,7 @@
       const ref = b ? b.env : darkest, f = ref.moonFacts, name = phaseName(f.age);
       if (b && f.lit > 0.015) {
         const rs = A.crossings(obs, 'moon', n.from, n.to, undefined, 20), up = rs.find((c) => c.up), down = rs.find((c) => !c.up); let near = null;
-        for (const q of ['jupiter', 'venus', 'saturn', 'mars', 'mercury']) { const s = ref.seen[q], sep = A.angle(s.enu, ref.moon.enu); if (s.alt > 0.03 && sep < 7 * D2R && (!near || sep < near.sep)) near = { q, sep, s }; }
+        for (const q of ['jupiter', 'venus', 'saturn', 'mars', 'mercury']) { const s = ref.seen[q], sep = A.angle(s.enu, ref.moon.enu); if (s.alt > 0.03 && sep < 7 * D2R && margin(A.facts(ref.m, q).mag, A.lift(s.alt), s.az, ref) > 0.35 && (!near || sep < near.sep)) near = { q, sep, s }; }
         let t = f.lit > 0.985 ? 'Fully lit' : Math.round(f.lit * 100) + '% lit'; t = cap(where(b.alt, b.az)) + ' at ' + clock(b.jd) + '. ' + t + (up && down ? (up.jd < down.jd ? ', up from ' + clock(up.jd) + ' to ' + clock(down.jd) : ', down at ' + clock(down.jd) + ' and back at ' + clock(up.jd)) : up ? ', rising at ' + clock(up.jd) : down ? ', setting at ' + clock(down.jd) : ', up all night') + '.';
         if (f.lit > 0.6) t += ' Its light hides the faint stars.';
         items.push({ id: 'moon', kind: 'moon', title: cap(name), text: t, jd: b.jd, alt: b.alt, az: b.az, score: 2.1 + (f.lit < 0.35 ? 0.4 : 0) });

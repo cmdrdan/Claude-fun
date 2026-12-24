@@ -7,6 +7,8 @@
 ; Whatever hangs over the edge falls off.
 ; Three perfect drops in a row make the block grow.
 
+         jump begin           ; first, step over the settings
+
 ; ----- change these and the game changes -----
 
 firstblock: .....######.....  ; the block you start with
@@ -263,7 +265,272 @@ lost:      0    ; 1 when the game is over
 floor:     ################
 `;
 
-  const Programs = { STACK };
+  // The same machine, another list of numbers, another game.
+  const TUNNEL = `; TUNNEL. Steer the dot. Do not touch the walls.
+; Left and right move it, and the walls come down to meet it.
+; Every so often they close in and come faster.
+
+         jump begin           ; first, step over the settings
+
+; ----- change these and the game changes -----
+
+firstgap:  ...##########...   ; the way through, to start with
+firstpace: 8                  ; beats between one row and the next
+fastest:   4                  ; it gets no faster than this
+hurry:     40                 ; rows before it gets harder
+closings:  6                  ; how often the walls close in
+
+; ----- a new game -----
+
+begin:   get firstgap
+         put gap
+         get firstpace
+         put pace
+         get hurry
+         put untilhurry
+         get closings
+         put closingsleft
+         get middle
+         put ship
+         get 0
+         put score
+         put lost
+         get 255
+paint:   put spot             ; two straight walls,
+         point spot           ; from the bottom row up
+         get firstgap
+         xor alldots          ; a wall is wherever the gap is not
+         put there
+         get spot
+         sub 1
+         put spot
+         sub 239
+         jumpzero turn
+         get spot
+         jump paint
+
+; ----- wait a few beats, and watch the buttons -----
+
+turn:    get pace
+         put count
+         get 0
+         put steer
+beat:    wait                 ; there are 60 beats a second
+         get buttons
+         or steer             ; so that a quick tap still counts
+         put steer
+         get count
+         sub 1
+         put count
+         jumpzero move
+         jump beat
+
+; ----- lift the dot off the screen and move it -----
+
+move:    point 253
+         get there
+         xor ship
+         put there
+         get steer
+         and 4                ; the left button
+         jumpzero noleft
+         get ship
+         jumpminus noleft     ; it is at the edge already
+         left
+         put ship
+noleft:  get steer
+         and 1                ; the right button
+         jumpzero scroll
+         get ship
+         and 1
+         jumpzero goright
+         jump scroll
+goright: get ship
+         right
+         put ship
+
+; ----- every row takes what the row above it holds -----
+
+scroll:  get 255
+next:    put to
+         sub 1
+         put from
+         point from
+         get there
+         put held
+         point to
+         get held
+         put there
+         get from
+         sub 240
+         jumpzero newrow
+         get from
+         jump next
+
+; ----- a new row at the top -----
+
+newrow:  get chance           ; a number that leaps about:
+         left                 ; five times itself, and a bit more
+         left
+         add chance
+         add 77
+         put chance
+         left                 ; two of its dots decide,
+         and chance           ; so one time in four
+         jumpminus bend       ; the tunnel changes its way
+         jump drift
+bend:    get way
+         xor 1
+         put way
+drift:   get way              ; 0 is right, 1 is left
+         jumpzero toright
+         get gap
+         jumpminus bounce     ; no further, it is at the edge
+         left
+         put gap
+         jump wall
+toright: get gap
+         and 1
+         jumpzero slide
+bounce:  get way
+         xor 1
+         put way
+         jump wall
+slide:   get gap
+         right
+         put gap
+wall:    point 240
+         get gap
+         xor alldots
+         put there
+
+; ----- did the dot meet a wall? -----
+
+         get score
+         add 1
+         put score
+         point 253
+         get there
+         and ship
+         jumpzero safe
+         jump crash
+safe:    get there
+         or ship
+         put there
+
+; ----- harder, now and then -----
+
+         get untilhurry
+         sub 1
+         put untilhurry
+         jumpzero harder
+         jump turn
+harder:  get hurry
+         put untilhurry
+         get closingsleft
+         jumpzero faster
+         sub 1
+         put closingsleft
+         get gap              ; keep only the dots that have
+         left                 ; a neighbour on their right
+         and gap
+         put gap
+faster:  get pace
+         sub fastest
+         jumpzero turn
+         get pace
+         sub 1
+         put pace
+         jump turn
+
+; ----- the end -----
+
+crash:   get 1
+         put lost
+         get 24
+         put count
+flash:   put sound            ; a falling note
+         point 253
+         get there
+         xor ship
+         put there
+         wait
+         wait
+         wait
+         get count
+         sub 1
+         put count
+         jumpzero quiet
+         left
+         jump flash
+quiet:   put sound
+letgo:   wait                 ; wait until no button is down,
+         get buttons
+         jumpzero ready
+         jump letgo
+ready:   wait                 ; and then until one is
+         get buttons
+         jumpzero ready
+         jump begin
+
+; ----- numbers the program keeps -----
+
+alldots: ################
+middle:  .......#........
+gap:     0
+ship:    0
+pace:    0
+count:   0
+steer:   0
+spot:    0
+to:      0
+from:    0
+held:    0
+way:     0
+chance:  1974
+untilhurry:   0
+closingsleft: 0
+score:   0
+lost:    0
+`;
+
+  // Step 13. Two lines are missing on purpose.
+  const TIMES = `; 6 times 7, by adding
+
+again:   get answer    ; add 6 to the answer
+         add six
+         put answer
+
+                       ; one turn done, so
+         sub 1         ; turns goes down by 1
+
+         jumpzero done ; no turns left?
+         jump again
+done:    stop
+
+six:     6
+turns:   7
+answer:  0
+`;
+  const TIMES_DONE = TIMES.replace('                       ; one turn done, so', '         get turns     ; one turn done, so').replace('turns goes down by 1\n', 'turns goes down by 1\n         put turns\n');
+
+  // Step 14
+  const SLIDE = `; one dot on row 250, sliding to the right
+
+begin:   get dot
+again:   put row 250
+         wait
+         wait
+         wait
+         wait
+         right
+         jumpzero begin
+         jump again
+
+dot:     .......#........
+`;
+
+  const Programs = { STACK, TUNNEL, TIMES, TIMES_DONE, SLIDE };
   if (typeof window !== 'undefined') window.Programs = Programs;
   if (typeof module !== 'undefined') module.exports = Programs;
 })();

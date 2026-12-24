@@ -10,19 +10,20 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Ysabeau+Office:ital,wght@0,300..700;1,300..700&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body class="night">
+<body class="night waking">
 <main id="stage" aria-label="The sky">
   <canvas id="sky" tabindex="0" role="img" aria-label="The sky above the hill. Drag or use the arrow keys to look around, plus and minus to zoom."></canvas>
   <canvas id="names" aria-hidden="true"></canvas>
 </main>
 
 <header id="top">
-  <h1>The sky over <button id="placeName" type="button">Greenwich</button></h1>
+  <h1><span id="lead">The sky over</span> <button id="placeName" type="button">Greenwich</button></h1>
   <p id="when"><button id="dateName" type="button">Tonight</button></p>
   <p id="zoneName"></p>
 </header>
 
 <p id="glass" aria-live="polite"></p>
+<p id="wake">Letting your eyes get used to the dark</p>
 
 <aside id="panel" aria-label="Notebook" hidden>
   <div id="page" tabindex="-1"></div>

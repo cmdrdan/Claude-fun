@@ -1,6 +1,7 @@
 /* engine.js: keeps the one computer on this page running in step with the clock on the wall.
 
-   At full speed the clock ticks as often as the program needs, up to 240 ticks a frame. In slow
+   At full speed the clock ticks as often as the program needs, up to 360 ticks in a sixtieth of a
+   second, or fewer if this device cannot keep up. In slow
    motion each tick is let out a few waves at a time, so you can watch it travel. Either way every
    tick is worked out gate by gate by sim.js. */
 (function () {
@@ -66,7 +67,7 @@
     if (this.speed === FULL && !this.askTick) {
       if (m.half) m.finishTick();
       const stopAt = performance.now() + 9;
-      let left = Math.round(Math.max(4, dt / 16.7) * 240 / 1), took = 0; left = Math.min(480, Math.round(dt / 16.7 * 240));
+      let left = Math.min(560, Math.round(dt / 16.7 * 360)), took = 0;
       sum.fill(0); watching = 0;
       const sample = () => { for (let i = 0; i < n; i++) sum[i] += val[i]; watching++; };
       while (left > 0) {

@@ -164,7 +164,7 @@ vec3 colourOf(Hit s){
 /* Yarn detail: two plies twisted together, fibres running along the twist. */
 void yarn(Hit s, float cellPx, inout vec3 alb, inout vec2 slope, out vec3 T){
   float r = h11(float(s.id) * 1.7 + s.kind * 19.0);
-  float phi = asin(clamp(s.u, -0.999, 0.999)) / 3.14159;      // -0.5..0.5 round the front
+  float phi = asin(clamp(s.u * uSide, -0.999, 0.999)) / 3.14159;  // -0.5..0.5 round the front; seen from behind, across is reversed
   float pitch = uFib2.x;
   float turn = s.along / pitch * (0.93 + 0.14 * r) + 0.12 * sin(s.along * 0.7 + r * 40.0) + r * 7.0;
   float th = (turn * 2.0 + phi) * 3.14159;
@@ -174,7 +174,7 @@ void yarn(Hit s, float cellPx, inout vec3 alb, inout vec2 slope, out vec3 T){
   float sn = sin(th), ply = abs(sn), g = 1.0 - smoothstep(0.0, 0.5, ply);
   alb *= 1.0 - uFib.z * 0.5 * g * g * fade;
   float dg = cos(th) * sign(sn) * (1.0 - smoothstep(0.15, 0.95, ply)) * uFib.z * fade;
-  slope -= (al * (2.0 / pitch) + ac * 0.9) * dg * 0.62;
+  slope -= (al * (2.0 / pitch) + ac * (0.9 * uSide)) * dg * 0.62;
   // fibres follow the twist
   float c = turn + phi * 0.5;
   vec2 f1 = vec2(c * 0.31 + r * 3.1, s.along * 0.045 + r * 5.3);
@@ -184,7 +184,7 @@ void yarn(Hit s, float cellPx, inout vec3 alb, inout vec2 slope, out vec3 T){
   slope += ac * st * uFib2.y * 1.6;
   float lo = texture(uNoise, vec2(s.along * 0.021 + r * 3.7, r * 9.1)).g - 0.5;
   alb *= 1.0 + lo * 0.2;
-  T = normalize(vec3(al + ac * (1.57 / pitch + st * uFib2.y * 0.9), dot(slope, al) + n2 * uFib2.y * 0.7));
+  T = normalize(vec3(al + ac * (1.57 / pitch * uSide + st * uFib2.y * 0.9), dot(slope, al) + n2 * uFib2.y * 0.7));
 }
 
 /* Loose fibres standing off the surface. */
@@ -265,7 +265,7 @@ vec4 cloth(vec2 P, vec3 L, vec3 V, float sun, vec2 dx, vec2 dy, vec2 frag){
         // a nap of loose fibres carries a little of each colour across its neighbours
         float lod = log2(max(float(textureSize(uFarA, 0).x) / uFarTile.x * 2.2, 1.0));
         vec4 nap = textureLod(uFarA, fuv, lod);
-        c = mix(c, nap.rgb / max(textureLod(uFarB, fuv, lod).a, 0.1) * (uSkyCol + uKeyCol * 0.62 * sun), 0.16 * uFib2.z * uNap);
+        c = mix(c, nap.rgb / max(textureLod(uFarB, fuv, lod).a, 0.1) * (uSkyCol + uKeyCol * 0.62 * sun), 0.16 * uFib2.z * uNap * (1.0 - smoothstep(16.0, 46.0, cellPx)));
       }
       if(uMarkOn > 0.0) c = markTint(c, markAt(s.cell, s.kind));
       near4 = vec4(c, 1.0);

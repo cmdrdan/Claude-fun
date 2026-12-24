@@ -267,6 +267,8 @@
         work: (c) => {
           const k = c.work.kind, t = c.town, p = c.by, late = c.late, took = Y - c.work.started, be = c.because && c.because.length;
           const L = late > 0 ? say('late', [() => S`, ${years(late)} late`, J(() => S`, only ${years(late)} after it was promised`), () => S` after ${years(took)} of work`, () => S``]) : say('ontime', [J(() => S`, on time, to general surprise`), () => S` in ${years(took)}`, () => S``, () => S` after ${years(took)} of work`]);
+          // the dead do not cut ribbons
+          if (!c.alive) { const thing = { bridge: 'bridge', light: 'lighthouse', walls: 'ring of walls', granary: 'granary', dyke: 'dyke', temple: 'temple', library: 'library', mole: 'harbour mole', aqueduct: 'aqueduct', tower: 'star tower' }[k], over = k === 'bridge' && c.river ? S` over ${F(c.river)}` : ''; return [...say('w-late', [() => S`The ${thing}${over} at ${T(t)} was finished${L}.`, () => S`${T(t)} finished its ${thing}${over}${L}.`]), ...say('w-dead', [() => S` ${N(p, 1)}, who began it, had died in ${String(p.died)}.`, () => S` ${N(p, 1)} had drawn it and did not live to see it.`, () => S` It was the work of ${N(p, 1)}, who had died before it was done.`])]; }
           const body = {
             bridge: () => say('bridge', [
               J(() => S`${T(t)} finished its bridge over ${F(c.river)}${L}. ${N(p)}, the engineer, crossed it first, on foot, twice.`),
@@ -328,7 +330,7 @@
               () => S`${N(p)} finished a star tower at ${T(t)}${L}.`
             ])
           }[k]();
-          return [...body, ...(!c.alive ? say('w-dead', [() => S` ${N(p, 1)} had died before it was done.`, () => S` ${N(p, 1)}, who began it, did not see it finished.`]) : [])];
+          return body;
         },
         lane: (c) => say('lane', [
           J(() => S`${N(c.by)} of ${T(c.town)} found a safe course to ${T(c.to)} and sold it to three captains in one evening.`),
@@ -393,9 +395,9 @@
           if (c.how === 'revolt') return [...say('rise-rev', [
             J(() => S`${T(t)} threw out the officers of ${Rl(c.was)}. ${N(p)}, who had been ${r.pick(['a grain merchant', 'a captain of the watch', 'a judge', 'a horse dealer', 'the mayor'])} that morning, was ${ti} of ${Rl(R)}${mean}, by night.`),
             () => S`${N(p)} raised ${T(t)} against ${Rl(c.was)} and won. The new state is called ${Rl(R)}${mean}.`,
-            J(() => S`${T(t)} stopped paying ${Rl(c.was)} and waited to see what would happen. When nothing did, ${N(p)} became ${ti}, and it was ${Rl(R)}${mean}.`),
+            J(() => S`${T(t)} stopped paying ${Rl(c.was)} and waited to see what would happen. When nothing did, ${N(p)} became ${ti}, and the place was called ${Rl(R)}${mean}.`),
             () => S`${T(t)} broke away from ${Rl(c.was)}. ${N(p)} was made ${ti} of ${Rl(R)}${mean}.`,
-            () => S`A rising at ${T(t)} succeeded, and ${Rl(R)}${mean} was cut out of ${Rs(c.was)} with ${N(p)} at its head.`
+            () => S`A rising at ${T(t)} succeeded, and ${Rl(R)}${mean ? [...mean, ','] : ''} was cut out of ${Rs(c.was)} with ${N(p)} at its head.`
           ]), ...revoltWhy(c.why, c.was, t), ...(more ? say('rise-more', [() => S` ${more} went with it.`, () => S` ${more} followed.`]) : [])];
           if (c.how === 'rival') return [...say('rise-riv', [
             () => S`${N(p)} would not be ruled by ${his(p)} own family. ${She(p)} held ${T(t)}${more ? S`, ${more}` : ''} and had ${him(p)}self crowned ${ti} there.`,
@@ -443,7 +445,7 @@
         ]),
         death: (c) => {
           const p = c.by, R = c.realm, ti = [TN(R, p)], a = Y - p.born, len = c.len, reign = len < 1 ? 'less than a year' : years(len);
-          const how = { murder: () => say('d-mur', [() => S`was stabbed at dinner by ${r.pick(['a cousin', 'a steward', 'two of the guests'])}`, J(() => S`was found at the foot of a tower that ${he(p)} had no reason to climb`), J(() => S`died of a mushroom`), () => S`was murdered`, () => S`was smothered in bed`]), battle: () => say('d-bat', [() => S`was killed in the fighting`, () => S`died of wounds taken in the war`]), plague: () => say('d-pl', [J(() => S`died of the sickness like everybody else`), () => S`died of the sickness`]), old: () => say('d-old', [J(() => S`died of being ${a}`), J(() => S`died, aged ${a}, correcting a secretary`), () => S`died in bed at ${a}`, () => S`died at ${a}`]), fever: () => S`died of a fever at ${a}`, fall: () => say('d-fall', [J(() => S`fell from a wall ${he(p)} was inspecting`), J(() => S`fell through ice at ${a}`), () => S`was killed by a fall`]), chill: () => say('d-chill', [J(() => S`took a chill at a funeral and was the next one`), () => S`died of a chill at ${a}`]), feast: () => say('d-feast', [J(() => S`died at table, at ${a}, on the ninth course`), () => S`died after a feast, at ${a}`]), horse: () => say('d-horse', [J(() => S`was thrown by a horse ${he(p)} had been told about`), () => S`was thrown from a horse and killed`]), stairs: () => say('d-stairs', [J(() => S`fell down the stairs at ${a}, and people were careful to say \u201cfell\u201d`), () => S`died of a fall on the stairs, at ${a}`]), rope: () => S`was hanged` }[c.how];
+          const how = { murder: () => say('d-mur', [() => S`was stabbed at dinner by ${r.pick(['a cousin', 'a steward', 'two of the guests'])}`, J(() => S`was found at the foot of a tower that ${he(p)} had no reason to climb`), J(() => S`died of a mushroom`), () => S`was murdered`, () => S`was smothered in bed`]), battle: () => say('d-bat', [() => S`was killed in the fighting`, () => S`died of wounds taken in the war`]), plague: () => say('d-pl', [J(() => S`died of the sickness like everybody else`), () => S`died of the sickness`]), old: () => say('d-old', [J(() => S`died of being ${a}`), J(() => S`died, aged ${a}, correcting a secretary`), () => S`died in bed at ${a}`, () => S`died at ${a}`]), fever: () => S`died of a fever at ${a}`, fall: () => say('d-fall', [J(() => S`fell from a wall ${he(p)} was inspecting`), J(() => S`fell through ice at ${a}`), () => S`was killed by a fall`]), chill: () => say('d-chill', [J(() => S`took a chill at a funeral and was the next one`), () => S`died of a chill at ${a}`]), feast: () => say('d-feast', [J(() => S`died at table, at ${a}, on the ninth course`), () => S`died in the night of a feast day, at ${a}`]), horse: () => say('d-horse', [J(() => S`was thrown by a horse ${he(p)} had been told about`), () => S`was thrown from a horse and killed`]), stairs: () => say('d-stairs', [J(() => S`fell down the stairs at ${a}, and people were careful to say \u201cfell\u201d`), () => S`died of a fall on the stairs, at ${a}`]), rope: () => S`was hanged` }[c.how];
           const epi = p.epithet ? say('epi', [() => S` People called ${him(p)} ${p.epithet}.`, () => S` ${She(p)} is remembered as ${full(p)} ${p.epithet}.`]) : [];
           return [...say('death', [() => S`${ti} of ${Rs(R)} ${how ? how() : 'died'}, after ruling for ${reign}.`, () => S`${ti} ${how ? how() : 'died'}. ${She(p)} had ruled ${Rs(R)} for ${reign}.`, J(() => S`${ti} ${how ? how() : 'died'}. The coins with ${his(p)} face on them had only just been finished.`, len < 3)]), ...epi];
         },

@@ -10,8 +10,8 @@
 
     const INK = '#14263b', SEA = [28, 92, 112], SHOAL = [98, 172, 172], LINE = '214,238,226';
     const TINT = [[0, 0, 0], [122, 186, 186], [250, 251, 248], [226, 228, 218], [190, 209, 172], [194, 214, 150], [221, 229, 172], [216, 203, 208], [184, 214, 190], [235, 223, 156], [244, 211, 134], [220, 212, 144], [234, 214, 134], [168, 205, 142]];
-    const HUES = [ // hand colouring for realms: wash, edge
-      ['#e8607a', '#c02f50'], ['#f2c22e', '#b98405'], ['#5fa8dc', '#1f6aa8'], ['#f08a3c', '#c25a10'], ['#a579cf', '#6d3fa0'], ['#4fb58a', '#14794f'], ['#d987b8', '#a63f82'], ['#9bb53a', '#5f7a0c'], ['#c98d62', '#8a4c22']
+    const HUES = [ // hand colouring for realms: wash, edge, lettering
+      ['#e8607a', '#c02f50', '#7d1330'], ['#f2c22e', '#b98405', '#5e4200'], ['#5fa8dc', '#1f6aa8', '#123f6b'], ['#f08a3c', '#c25a10', '#74320a'], ['#a579cf', '#6d3fa0', '#43206b'], ['#4fb58a', '#14794f', '#0a4a30'], ['#d987b8', '#a63f82', '#66204d'], ['#9bb53a', '#5f7a0c', '#3a4c05'], ['#8d98ad', '#4b5a72', '#2b374b']
     ];
 
     /* ---- turning the mesh into lines ---- */
@@ -71,14 +71,16 @@
     }
 
     /* rivers: through the cells they really drain, eased into curves */
-    function riverLine(w, v) {
+    function riverLine(w, v, moved) {
       const m = w.mesh, P = []; const cs = v.cells;
       for (let k = 0; k < cs.length; k++) {
         const c = cs[k]; if (c < 0) continue; let x = m.x[c], y = m.y[c]; const lake = w.lakeOf[c] >= 0, sea = !!w.sea[c];
         if (k === cs.length - 1 && k > 0) { const b = cs[k - 1]; if (sea || lake) { x = lerp(m.x[b], x, sea ? 0.8 : 0.9); y = lerp(m.y[b], y, sea ? 0.8 : 0.9); } }
-        P.push({ x, y, f: k === cs.length - 1 && k > 0 ? w.flow[cs[k - 1]] : w.flow[c], lake, sea, s: w.slope[c] });
+        if (k === cs.length - 1 && k > 0 && moved.has(c)) { const q = moved.get(c); x = q[0]; y = q[1]; }
+        P.push({ x, y, c, f: k === cs.length - 1 && k > 0 ? w.flow[cs[k - 1]] : w.flow[c], lake, sea, s: w.slope[c] });
       }
-      for (let it = 0; it < 2; it++) for (let i = 1; i < P.length - 1; i++) { if (P[i].lake) continue; const a = P[i - 1], b = P[i + 1], p = P[i], k = it ? 0.25 : 0.35; p.x = p.x * (1 - k) + (a.x + b.x) * k / 2; p.y = p.y * (1 - k) + (a.y + b.y) * k / 2; }
+      for (let it = 0; it < 7; it++) { let px = P[0].x, py = P[0].y; for (let i = 1; i < P.length - 1; i++) { const p = P[i], b = P[i + 1], ox = p.x, oy = p.y; if (!p.lake) { p.x = p.x * 0.5 + (px + b.x) * 0.25; p.y = p.y * 0.5 + (py + b.y) * 0.25; } px = ox; py = oy; } }
+      for (let i = 0; i < P.length - (v.end === 'river' ? 1 : 0); i++) if (!moved.has(P[i].c)) moved.set(P[i].c, [P[i].x, P[i].y]);
       const parts = []; let run = [];
       const flush = () => { if (run.length > 1) parts.push(run); run = []; };
       for (let i = 0; i < P.length; i++) { // skip stretches under lakes, but touch both shores
@@ -136,25 +138,27 @@
     }
 
     /* ---- everything the tiles need, made once per world ---- */
-    function prepare(w, makeCanvas) {
-      const m = w.mesh, g = rasterMap(m, 0.5), zz = new Float32Array(m.n);
+    function* prepare(w, makeCanvas, grid) {
+      const m = w.mesh, g = grid || rasterMap(m, 0.5), zz = new Float32Array(m.n); yield;
       for (let i = 0; i < m.n; i++) zz[i] = w.sea[i] ? w.z[i] : w.surf[i];
       const H = heights(m, g, zz, w.sea), S = { w, g, H, levels: {}, make: makeCanvas };
       S.hAt = (x, y) => { const X = clamp(x * g.R - 0.5, 0, g.W - 1.001), Y = clamp(y * g.R - 0.5, 0, g.H - 1.001), i = X | 0, j = Y | 0, u = X - i, v = Y - j, k = j * g.W + i; return lerp(lerp(H[k], H[k + 1], u), lerp(H[k + g.W], H[k + g.W + 1], u), v); };
-      const cutSea = (a, b) => clamp((w.surf[a] + 6) / (w.surf[a] + 6 - w.z[b] * 0.7), 0.3, 0.72);
+      yield; const cutSea = (a, b) => clamp((w.surf[a] + 6) / (w.surf[a] + 6 - w.z[b] * 0.7), 0.3, 0.72);
       S.coast = outline(m, (i) => !w.sea[i], cutSea).map((l, k) => { // steep shores are ragged, flat ones are smooth
         let s = 0, c = 0; for (let i = 0; i < l.who.length; i += 2) { s += w.slope[l.who[i]]; c++; } return shoreline(l, clamp(0.42 + s / c / 45, 0.42, 0.95), k * 9973 + 17);
       });
-      S.lakes = w.lakes.map((L) => ({ lake: L, shores: outline(m, (i) => w.lakeOf[i] === L.id, () => 0.5).map((l, k) => shoreline(l, 0.4, L.id * 7919 + k * 31 + 3)) }));
-      S.rivers = []; for (const v of w.rivers) if (!v.hidden) S.rivers.push(...riverLine(w, v));
+      yield; S.lakes = w.lakes.map((L) => ({ lake: L, shores: outline(m, (i) => w.lakeOf[i] === L.id, () => 0.5).map((l, k) => shoreline(l, 0.4, L.id * 7919 + k * 31 + 3)) }));
+      yield; S.moved = new Map(); S.rivers = []; for (const v of w.rivers) if (!v.hidden) S.rivers.push(...riverLine(w, v, S.moved));
       S.rivers.sort((a, b) => a.max - b.max);
-      S.wash = landWash(w, S, makeCanvas); S.sea = seaWash(w, S, makeCanvas);
-      S.sites = w.history.towns.map((t) => ({ x: t.x, y: t.y }));
+      yield; S.wash = yield* landWash(w, S, makeCanvas); yield; S.sea = seaWash(w, S, makeCanvas);
+      S.isSea = (x, y) => { if (x < 1 || y < 1 || x > m.W - 1 || y > m.H - 1) return true; return S.hAt(x, y) < -2; };
+      const lp = new Path2D(); for (const c of [...S.coast, ...S.lakes.flatMap((q) => q.shores)]) { let first = true; for (const k of c.chunks) { const q = detail(c, k, 2); if (first) lp.moveTo(q[0], q[1]); first = false; for (let i = 2; i < q.length; i += 2) lp.lineTo(q[i], q[i + 1]); } lp.closePath(); } S.landPath = lp;
+      S.sites = [];
       return S;
     }
 
     // watercolour under everything: biome tints, bled into one another, with a little relief
-    function landWash(w, S, make) {
+    function* landWash(w, S, make) {
       const g = S.g, m = w.mesh, c = make(g.W, g.H), x = c.getContext('2d'), img = x.createImageData(g.W, g.H), d = img.data, n = noise2(w.seed + '/paint'), H = S.H;
       const col = new Float32Array(m.n * 3);
       for (let i = 0; i < m.n; i++) {
@@ -164,12 +168,12 @@
       // bleed the tints
       const q = new Float32Array(col.length);
       for (let k = 0; k < 3; k++) { for (let i = 0; i < m.n; i++) for (let c3 = 0; c3 < 3; c3++) { let s = col[3 * i + c3] * 2, cc = 2; for (let e = m.off[i]; e < m.off[i + 1]; e++) { s += col[3 * m.nbr[e] + c3]; cc++; } q[3 * i + c3] = s / cc; } col.set(q); }
-      for (let j = 0; j < g.H; j++) for (let i = 0; i < g.W; i++) {
+      yield; for (let j = 0; j < g.H; j++) { if (j % 100 === 99) yield; for (let i = 0; i < g.W; i++) {
         const k = j * g.W + i, t = g.T[k], p = k * 4; if (t < 0) { d[p + 3] = 0; continue; } const a = m.tri[t], b = m.tri[t + 1], c2 = m.tri[t + 2], u = g.b1[k], v = g.b2[k], o = 1 - u - v;
         const hx = H[Math.min(H.length - 1, k + 2)] - H[Math.max(0, k - 2)], hy = H[Math.min(H.length - 1, k + 2 * g.W)] - H[Math.max(0, k - 2 * g.W)]; const lit = clamp((hx + hy) * -0.00042, -0.2, 0.12), gr = 1 + 0.045 * n(i / 17, j / 17) + 0.02 * n(i / 4, j / 4);
         for (let z = 0; z < 3; z++) { let q1 = (col[3 * a + z] * o + col[3 * b + z] * u + col[3 * c2 + z] * v) * gr; q1 = lit > 0 ? q1 + (255 - q1) * lit * -0 + 0 : q1; const sh = lit < 0 ? -lit : 0; q1 = lit > 0 ? q1 * (1 - lit * 0) + (255 - q1) * lit * 1.4 : lerp(q1, [128, 122, 168][z], sh * 1.5); d[p + z] = clamp(q1, 0, 255); }
         d[p + 3] = 255;
-      }
+      } }
       x.putImageData(img, 0, 0); return c;
     }
     function seaWash(w, S, make) {
@@ -183,8 +187,10 @@
     }
 
     /* ---- where the symbols go at one scale (screen pixels per map unit) ---- */
-    function level(S, L) {
-      if (S.levels[L]) return S.levels[L];
+    const run = (g) => { let r; do r = g.next(); while (!r.done); return r.value; };
+    const level = (S, L) => run(levelSteps(S, L));
+    function* levelSteps(S, L) {
+      if (S.levels[L]) return S.levels[L]; let work = 0;
       const w = S.w, m = w.mesh, s = Math.pow(2, L / 2), out = [], hi = Math.max(420, w.peakM * 0.3), K = Math.pow(s, 0.36), cell = 48 / s, G = new Map();
       const near = (x, y, rx, ry, list) => { const a = Math.floor((x - rx) / cell), b = Math.floor((x + rx) / cell), c = Math.floor((y - ry) / cell), e = Math.floor((y + ry) / cell); for (let i = a; i <= b; i++) for (let j = c; j <= e; j++) { const q = list.get(i * 4096 + j); if (q) for (const o of q) { const dx = (o.x - x) / Math.max(rx, o.rx), dy = (o.y - y) / Math.max(ry, o.ry); if (dx * dx + dy * dy < 1) return true; } } return false; };
       const put = (o, list) => { const k = Math.floor(o.x / cell) * 4096 + Math.floor(o.y / cell); if (!list.has(k)) list.set(k, []); list.get(k).push(o); };
@@ -192,24 +198,26 @@
       const land = []; for (let i = 0; i < m.n; i++) if (!w.sea[i] && w.lakeOf[i] < 0 && w.surf[i] > 110) land.push(i);
       land.sort((a, b) => w.surf[b] - w.surf[a] || a - b);
       for (const i of land) {
-        const h = w.surf[i], x = m.x[i], y = m.y[i], mt = h > hi, r = h / w.peakM; if (!mt && w.slope[i] < 6.5) continue; if (w.shore[i] < (mt ? 7 : 9) / s) continue;
-        const W = (mt ? lerp(17, 37, smooth(0.25, 0.95, r)) : lerp(10, 15, smooth(110, hi, h))) * K * (0.86 + 0.28 * h2(i, 3)), rx = W * (mt ? 0.5 : 0.95) / s, ry = W * (mt ? 0.34 : 0.62) / s;
-        if (near(x, y, rx, ry, G) || !clear(x, y, (mt ? 9 : 8) / s + W * 0.3 / s)) continue; if (!mt && h2(i, 11) < 0.25) continue;
-        const o = { x, y, rx, ry, W, t: mt ? 0 : 1, i, h: W * (mt ? lerp(0.62, 1.02, smooth(0.25, 1, r)) : 0.42) }; put(o, G);
+        if (++work % 2500 === 0) yield; const h = w.surf[i], x = m.x[i], y = m.y[i], mt = h > hi, r = h / w.peakM; if (!mt && w.slope[i] < 8.5) continue; if (w.shore[i] < (mt ? 7 : 9) / s) continue;
+        const W = (mt ? lerp(19, 46, smooth(0.25, 0.98, r)) : lerp(10, 15, smooth(110, hi, h))) * K * (0.86 + 0.28 * h2(i, 3)), rx = W * (mt ? 0.6 : 1.12) / s, ry = W * (mt ? 0.3 : 0.7) / s;
+        if (near(x, y, rx, ry, G) || !clear(x, y, (mt ? 9 : 8) / s + W * 0.3 / s)) continue; if (!mt && h2(i, 11) < (w.biome[i] === 10 ? 0.62 : 0.4)) continue;
+        const o = { x, y, rx, ry, W, t: mt ? 0 : 1, i, h: W * (mt ? lerp(0.5, 0.8, smooth(0.25, 1, r)) : 0.36) }; put(o, G);
         if (mt) shape(S, o, s, W / s); o.hot = w.biome[i] === 10 || w.biome[i] === 9 || w.biome[i] === 12; o.snow = w.temp[i] < -3.2 ? clamp((-3.2 - w.temp[i]) / 7 + 0.34, 0, 0.8) : 0; o.fire = i === w.volcano || (w.volcano >= 0 && (m.x[w.volcano] - x) * (m.x[w.volcano] - x) + (m.y[w.volcano] - y) * (m.y[w.volcano] - y) < 30); out.push(o);
       }
+      const glade = noise2(w.seed + '/glade');
       /* plants: a jittered lattice, thinned by how thick the growth is */
       const kind = [0, 0, 0, 0, 3, 2, 0, 5, 6, 7, 8, 9, 10, 4], step = 6.1 * Math.pow(s, 0.26) / s, rowH = step * 0.8, g = S.g;
-      for (let j = 0; j * rowH < m.H; j++) for (let k = 0; k * step < m.W; k++) {
+      for (let j = 0; j * rowH < m.H; j++) { if ((work += m.W / step) > 9000) { work = 0; yield; } for (let k = 0; k * step < m.W; k++) {
         const a = h2(k * 3 + 1, j * 5 + L * 97), b = h2(k * 7 + 2, j * 11 + L * 57), x = (k + (j & 1) * 0.5 + (a - 0.5) * 0.8) * step, y = (j + (b - 0.5) * 0.8) * rowH;
         const t = g.T[Math.min(g.H - 1, (y * g.R) | 0) * g.W + Math.min(g.W - 1, (x * g.R) | 0)]; if (t < 0) continue; const u = g.b1[Math.min(g.H - 1, (y * g.R) | 0) * g.W + Math.min(g.W - 1, (x * g.R) | 0)], v = g.b2[Math.min(g.H - 1, (y * g.R) | 0) * g.W + Math.min(g.W - 1, (x * g.R) | 0)];
         const i = m.tri[t + (u > 0.5 ? 1 : v > 0.5 ? 2 : 0)], bi = w.biome[i]; if (bi < 3 || w.sea[m.tri[t]] || w.sea[m.tri[t + 1]] || w.sea[m.tri[t + 2]] || w.lakeOf[i] >= 0) continue;
-        const kd = kind[bi], q = h2(k * 13 + L, j * 17); let ok = false;
-        if (kd === 2 || kd === 3 || kd === 4) ok = q < smooth(0.36, 0.68, w.wood[i]) * 1.05; else if (kd === 5) ok = q < 0.1; else if (kd === 6) ok = q < 0.2; else if (kd === 7) ok = q < 0.05; else if (kd === 8) ok = q < 0.06; else if (kd === 9) ok = q < 0.15; else if (kd === 10) ok = q < 0.075; else if (bi === 6) ok = q < 0.028;
+        const kd = kind[bi], q = h2(k * 13 + L, j * 17); let ok = false; const cl = glade(x / 26, y / 26) * 0.5 + (s > 2.4 ? glade(x / 8 + 40, y / 8) * 0.75 * Math.min(1, (s - 2.4) / 4) : 0);
+        if (kd === 2 || kd === 3 || kd === 4) ok = q < smooth(0.3, 0.72, w.wood[i] + cl) * lerp(1.02, 0.8, clamp((s - 1.5) / 6, 0, 1)); else if (kd === 5) ok = q < 0.1; else if (kd === 6) ok = q < 0.2; else if (kd === 7) ok = q < 0.05; else if (kd === 8) ok = q < 0.06; else if (kd === 9) ok = q < 0.15; else if (kd === 10) ok = q < 0.075; else if (bi === 6) ok = q < 0.028;
         if (!ok) continue; if (w.surf[i] > hi * 1.02 && q > 0.5) continue; if (near(x, y - 1.5 / s, 2 / s, 1 / s, G)) continue;
         const fr = w.riverOf[i] >= 0 && w.flow[i] > 6000 ? 0.4 : 1; if (h2(k, j * 3 + 1) > fr) continue; if (!clear(x, y, 9.5 / s * Math.min(1.5, K))) continue;
-        out.push({ x, y, t: bi === 6 ? 11 : kd, v: (h2(k * 5, j * 9) * 6) | 0, W: 9 * K, h: 11 * K });
-      }
+        out.push({ x, y, t: bi === 6 ? 11 : kd, v: (h2(k * 5, j * 9) * 6) | 0, W: 9 * K, h: 11 * K, q: 0.78 + 0.5 * h2(k * 9, j * 13) });
+      } }
+      yield;
       out.sort((a, b) => a.y - b.y || a.x - b.x);
       // index by rows of tiles
       const T = 256 / s, idx = new Map(); out.forEach((o, n) => { const k = Math.floor(o.y / T); if (!idx.has(k)) idx.set(k, []); idx.get(k).push(n); });
@@ -320,14 +328,14 @@
       for (const v of S.rivers) { if (v.max < T1 || !inBox(v)) continue; const q = curve(v.q, Math.min(3, dep), v.id * 977); lines.push(q); }
       const width = (f) => clamp(0.34 + 0.0072 * Math.sqrt(Math.max(0, f - T1 * 0.4)) * Math.pow(s, 0.42), 0.35, 9);
       const pass = (extra, col, cut) => { g.strokeStyle = col; g.lineCap = 'round'; for (const q of lines) { let i = 0; while (i < q.length - 1) { const w0 = width(q[i][2]); let e = i + 1; while (e < q.length - 1 && e - i < 14 && Math.abs(width(q[e][2]) - w0) < 0.28) e++; if (q[i][2] > T1 * 0.35 && (!cut || w0 > cut)) { g.lineWidth = Math.max(0.3, w0 + extra); g.beginPath(); g.moveTo((q[i][0] - X) * s, (q[i][1] - Y) * s); for (let k = i + 1; k <= e; k++) g.lineTo((q[k][0] - X) * s, (q[k][1] - Y) * s); g.stroke(); } i = e; } } };
-      g.save(); g.clip(land); pass(1.15, INK, 0); g.restore(); pass(-0.1, '#4f9fb0', 1.05);
+      g.save(); g.clip(land); pass(0.95, '#164763', 0); g.restore(); pass(-0.35, '#62aebb', 1.15);
       /* lakes */
       for (const L2 of S.lakes) { const sh = L2.shores.filter((q) => q.chunks.some(inBox)); if (!sh.length) continue; const P = shorePath(sh, box, dep, X, Y, s); g.save(); g.clip(P, 'evenodd'); g.fillStyle = L2.lake.closed ? '#9cc7bd' : '#5fabb6'; g.fillRect(0, 0, size, size); g.lineJoin = 'round'; for (const [d, al] of [[9, 0.35], [5.2, 0.6], [2.2, 0.9]]) { g.strokeStyle = `rgba(${LINE},${al})`; g.lineWidth = 2 * d + 0.8; g.stroke(P); g.strokeStyle = L2.lake.closed ? '#9cc7bd' : '#5fabb6'; g.lineWidth = 2 * d - 0.8; g.stroke(P); } g.restore(); g.strokeStyle = INK; g.lineWidth = 0.95; g.stroke(P); }
       /* symbols, from the back of the scene to the front */
       const V = level(S, L), st = stamps(S, V.K, dpr), r0 = Math.floor((Y - 6 / s) / V.T), r1 = Math.floor((Y + span + 60 * V.K / s) / V.T);
       for (let r = r0; r <= r1; r++) for (const n of V.idx.get(r) || []) {
         const o = V.list[n], px = (o.x - X) * s, py = (o.y - Y) * s; if (px < -o.W || px > size + o.W || py < -4 || py > size + o.h + 8) continue;
-        if (o.t === 0) mountain(g, px, py + o.h * 0.42, o); else if (o.t === 1) hill(g, px, py + o.h * 0.4, o); else g.drawImage(st.c, o.v * st.B * dpr, o.t * st.B * dpr, st.B * dpr, st.B * dpr, px - st.B / 2, py - st.B * 0.82, st.B, st.B);
+        if (o.t === 0) mountain(g, px, py + o.h * 0.42, o); else if (o.t === 1) hill(g, px, py + o.h * 0.4, o); else g.drawImage(st.c, o.v * st.B * dpr, o.t * st.B * dpr, st.B * dpr, st.B * dpr, px - st.B * o.q / 2, py - st.B * o.q * 0.82, st.B * o.q, st.B * o.q);
       }
     }
     /* little waves on open water, the poster-painter's way */
@@ -342,7 +350,7 @@
       g.stroke();
     }
 
-    A.art = { INK, SEA, HUES, outline, prepare, drawTile, level, rasterMap, heights, formingPicture, shorePath, depthFor, relax };
+    A.art = { INK, SEA, HUES, outline, nx, pv, run, prepare, drawTile, level, levelSteps, rasterMap, heights, formingPicture, shorePath, depthFor, relax };
   };
   (root.ATLAS_PARTS = root.ATLAS_PARTS || []).push(factory);
   factory(root.ATLAS = root.ATLAS || {});

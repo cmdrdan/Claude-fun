@@ -51,12 +51,12 @@
     switch (d) {
       case 0: return k === 0 ? (bass ? 1.4 : 2.0) : BAD;
       case 1: return k === 1 || k === 2 ? 0 : BAD;
-      case 2: return k === 3 || k === 4 ? 0.7 : BAD;
-      case 3: return k === 5 ? (bass ? 0.7 : 1.3) : k === 4 ? 4 : BAD;
-      case 4: return k === 7 ? (bass ? 0.9 : 1.9) : k === 6 ? 4.5 : BAD;
+      case 2: return k === 3 || k === 4 ? 0.4 : BAD;
+      case 3: return k === 5 ? (bass ? 0.4 : 0.9) : k === 4 ? 4 : BAD;
+      case 4: return k === 7 ? (bass ? 0.5 : 1.4) : k === 6 ? 4.5 : BAD;
       case 5: return k === 8 ? (ds > 0 ? 2.8 : 4) : k === 9 ? (ds > 0 ? 3.2 : 5) : BAD;
       case 6: return k === 9 ? 7 : BAD;
-      case 7: return k === 12 ? (bass ? 1.6 : 3.2) : BAD;
+      case 7: return k === 12 ? (bass ? 1.3 : 3.0) : BAD;
       default: return BAD;
     }
   }
@@ -202,8 +202,10 @@
   /* raised sixth and seventh of the minor keep to their road */
   function minorOk(key, q, r) {
     if (key.mode !== 'min') return 0;
-    var d = T.mod(q.s - key.letter, 7), x = q.a - key.sig[T.mod(q.s, 7)];
-    var e = T.mod(r.s - key.letter, 7), y = r.a - key.sig[T.mod(r.s, 7)];
+    var d = (q.s - key.letter + 7) % 7;
+    if (d < 5) return 0;
+    var e = (r.s - key.letter + 7) % 7;
+    var x = q.a - key.sig[q.s % 7], y = r.a - key.sig[r.s % 7];
     if (d === 5 && x === 1 && e === 6 && y === 0) return BAD;
     if (d === 6 && x === 0 && e === 5 && y === 1) return BAD;
     if (d === 6 && x === 0 && e === 0 && r.s > q.s) return 2.2;
@@ -212,8 +214,6 @@
   }
 
   var passBuf = [0, 0, 0, 0, 0, 0];
-
-  function Gen(eng) { this.eng = eng; }
 
   /* All figures one free voice could play in this beat. */
   function freeCells(o) {
@@ -227,7 +227,7 @@
     function push(rh, seq, extra) {
       var i, n = seq.length, cost = extra + st.w0[rh.id];
       var lim = top[rh.id] || (top[rh.id] = [BAD, BAD, BAD, BAD, BAD]);
-      if (cost - 3.5 > lim[4]) return;
+      if (cost - 2.6 > lim[4]) return;
       cost += melody(o, seq);
       for (i = 0; i < n; i++) {
         var off = seq[i].m - o.center, over = (off < 0 ? -off : off) - 6;
@@ -277,7 +277,7 @@
     /* continue a figure from note q over the remaining onsets */
     function extend(rh, idx, seq, q, cost) {
       var lm = top[rh.id];
-      if (lm && cost + st.w0[rh.id] - 3.5 > lm[4]) return;
+      if (lm && cost + st.w0[rh.id] - 2.6 > lm[4]) return;
       if (idx === rh.on.length) { push(rh, seq, cost); return; }
       var tick = rh.on[idx];
       var fast = (rh.on[idx + 1] || 4) - tick === 1 || tick % 2 === 1;
@@ -324,7 +324,11 @@
     /* figures that begin with a new note on the beat */
     if (!o.noOnset) {
       var from = P ? P.s - 7 : lowStep(o.lo), to = P ? P.s + 7 : lowStep(o.hi) + 1;
-      for (var s = from; s <= to; s++) {
+      /* nearest notes first, so that dear figures are dropped early */
+      var mid = P ? P.s : lowStep(o.center), span = Math.max(to - mid, mid - from);
+      for (var sk = 0; sk <= 2 * span; sk++) {
+        var s = mid + (sk & 1 ? -((sk + 1) >> 1) : sk >> 1);
+        if (s < from || s > to) continue;
         var q = chordTone(s), base = 0;
         if (P && o.ob) {
           var dd = s - P.s;
@@ -432,10 +436,19 @@
           if (d * e > 0 && Math.abs(q.m - m2.m) > 12) c += 3;
           if (ad === 1 && ae === 1 && d === e) c -= 0.22;            // running on
           if (q.m === m2.m && d !== 0) {
-            c += 0.5;
+            c += 0.7;
             if (m3 !== null && m3.m === m1.m) { c += 1.6; if (m4 !== null && m4.m === q.m) c += 2.5; }
           }
           if (d === 0 && e === 0) c += 2.5;
+          /* circling on the spot: five notes within a third say nothing */
+          if (m4 !== null) {
+            var hi = q.s, lo = q.s;
+            if (m1.s > hi) hi = m1.s; else if (m1.s < lo) lo = m1.s;
+            if (m2.s > hi) hi = m2.s; else if (m2.s < lo) lo = m2.s;
+            if (m3.s > hi) hi = m3.s; else if (m3.s < lo) lo = m3.s;
+            if (m4.s > hi) hi = m4.s; else if (m4.s < lo) lo = m4.s;
+            if (hi - lo <= 2) c += hi - lo < 2 ? 2 : 1.1;
+          }
         }
       }
       m4 = m3; m3 = m2; m2 = m1; m1 = q;
@@ -535,7 +548,7 @@
         opts.push({ ch: ch, cost: cc, x: x });
       }
       opts.sort(function (a, b) { return a.cost - b.cost; });
-      var nOpt = Math.min(opts.length, spec.chords ? 6 : 5);
+      var nOpt = Math.min(opts.length, width < 8 ? 3 : spec.chords ? 6 : 5);
       for (ci = 0; ci < nOpt; ci++) {
         if (ci > 0 && opts[ci].cost > opts[0].cost + 6) break;
         if (st.c + opts[ci].cost - 4 > this.worst) break;
@@ -665,6 +678,11 @@
     for (i = freeV.length - 1; i >= 0; i--) {
       v = freeV[i];
       var list = this.cellsFor(st, spec, chord, v, memo);
+      if (spec.vox[v].like) {
+        /* a figure to be repeated: the exact copy is much the best, but not forced */
+        var lk = spec.vox[v].like, cc = copyCell(st, v, lk.back, lk.shift, spec.key, chord);
+        if (cc) { var ccost = checkCopy(cc, st, v, chord, spec, this); if (ccost < BAD) { cc.cost = ccost - 2.6; list = [cc].concat(list); } }
+      }
       if (!list.length) return;
       var next = [], cut = worst;
       for (var pi = 0; pi < partials.length; pi++) {
@@ -925,10 +943,11 @@
       if (bct && sounding >= 2) {
         if (bl === chord.root) cost += chord.dim ? 1.6 : 0;
         else if (bl === chord.third) cost += 0.35;
-        else if (bl === chord.fifth) cost += sounding >= 3 ? 3.2 : 1.6;
+        else if (bl === chord.fifth) cost += spec.bassLetter === bl ? 0 : sounding >= 3 ? 3.2 : 1.6;
         else cost += 1.0;
       }
-      if (spec.bassRoot && (bl !== chord.root || spec.bassRoot > 50 && lowV !== this.bassV)) cost += spec.bassRoot;
+      if (spec.bassLetter !== undefined && (bl !== spec.bassLetter || lowV !== this.bassV)) cost += 25;
+      if (spec.bassRoot && (bl !== chord.root || lowV !== this.bassV)) return BAD;
     }
     /* which chord notes sound */
     var cnt = [0, 0, 0, 0, 0, 0, 0], third = 0, rootN = 0;
@@ -965,7 +984,8 @@
       if (spec.pulse === 1 && !a1) cost += 1.0;
       if (spec.pulse !== 1 && a1) cost += (spec.fastCost === undefined ? 1 : spec.fastCost) * a1;
       if (a1 > 1) cost += (a1 - 1) * 1.0;
-      if (a2 > 2) cost += (a2 - 2) * 0.7;
+      if (a2 > 1) cost += (a2 - 1) * (n > 2 ? 0.7 : 0.2);
+      if (a2 > 2) cost += 0.6;
       if (!a0) cost += spec.strong >= 2 ? 5 : 2.6;
       else if (a0 === 1 && spec.strong === 3 && sounding >= 3) cost += 0.6;
       if (a0 === n && n > 2) cost += spec.strong === 3 ? 0.1 : 0.5;
@@ -986,11 +1006,11 @@
       if (sm >= BAD) return BAD;
       cost += sm;
     }
-    if (spec.settle && lowV !== this.bassV) return BAD;
+    if (spec.settle) for (v = 0; v < this.bassV; v++) if (cells[v].m[3] >= 0 && cells[v].m[3] < cells[this.bassV].m[3]) return BAD;
     if (spec.settle) for (v = 0; v < n; v++) if (p.obs[v]) return BAD;
     if (spec.top && cells[0].m[0] >= 0) {
       var td = T.deg(spec.key, cells[0].s[0]);
-      if (spec.top.indexOf(td) < 0) cost += 6;
+      if (spec.top.indexOf(td) < 0) cost += 12;
     }
     return cost;
   };
@@ -1005,12 +1025,12 @@
         var ns = f.s[0] + sh, a = spec.key.sig[T.mod(ns, 7)];
         x = { s: ns, a: a, m: T.midi(ns, a), on: f.on & 1 };
         if (c.kind === 'free') {
-          if (!x.on) { if (c.s[3] !== ns) return BAD; }
+          if (!x.on) { if (c.s[3] !== ns) cost += 3; }
           else {
-            if (p.obs[v] && Math.abs(ns - c.s[3]) > 1) return BAD;
-            if (p.obs[v] & DOWN && ns > c.s[3] || p.obs[v] & UP && ns < c.s[3]) return BAD;
+            if (p.obs[v] && Math.abs(ns - c.s[3]) > 1) cost += 3;
+            else if (p.obs[v] & DOWN && ns > c.s[3] || p.obs[v] & UP && ns < c.s[3]) cost += 3;
             var lp = leap(c.s[3], c.a[3], c.m[3], ns, a, x.m, v === this.bassV);
-            if (lp >= 9) { if (lp >= BAD) return BAD; cost += 3; }
+            if (lp >= 7) cost += 3;
           }
         }
       }
@@ -1022,7 +1042,7 @@
       var cv = p.cells[v], ci = p.cells[i];
       if (cv.m[3] === q.m || ci.m[3] === r.m) continue;
       var i0 = T.interval(cv.s[3], cv.m[3], ci.s[3], ci.m[3]), i1 = T.interval(q.s, q.m, r.s, r.m);
-      if (i0 === i1 && (i0 === 5 || i0 === 8)) return BAD;
+      if (i0 === i1 && (i0 === 5 || i0 === 8)) cost += 3;
     }
     return cost;
   };

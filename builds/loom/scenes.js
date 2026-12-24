@@ -417,7 +417,7 @@ void main(){
     /* zoom 0 shows the whole piece, 1 shows a few threads. */
     function tableCamera(w, h, o) {
       const asp = w / h, fov = 0.5, z = o.zoom, hung = o.kind === 'hung';
-      const D0 = Math.max(hung ? 11.5 : 8.6, (hung ? 7.0 : 7.3) / 2 / (Math.tan(fov / 2) * asp)), D1 = (o.closest || 0.1) / 2 / (Math.tan(fov / 2) * Math.min(1, asp));
+      const D0 = Math.max(hung ? 11.5 : 8.6, (hung ? 7.0 : asp < 1 ? 6.75 : 7.3) / 2 / (Math.tan(fov / 2) * asp)), D1 = (o.closest || 0.1) / 2 / (Math.tan(fov / 2) * Math.min(1, asp));
       const dist = D0 * Math.pow(D1 / D0, z);
       const ease = smooth(0, 0.55, z), yaw = (o.yaw || 0) * (1 - ease * 0.8) + (hung ? -0.16 : 0.24) * (1 - ease);
       const pitch = hung ? 0.1 * (1 - ease) : (0.80 + (1.33 - 0.80) * ease) + (o.tip || 0);

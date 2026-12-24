@@ -6,6 +6,7 @@
   'use strict';
 
   const SIZE = 512;       // the plank tile
+  let shared = null;
 
   /* One tile with four papers in it: r plank grain, g fine speck, b soft blotches, a rubbing marks. */
   function plank() {
@@ -44,7 +45,7 @@
   uniform sampler2D uMap, uSnow, uGrain, uMarks;
   uniform vec2 uRes, uGrid; uniform float uCell, uPx, uK, uDpr, uSky, uTime;
   uniform vec3 uPaper, uWash, uShade, uDeep, uInk, uWater, uSkyTop, uSkyLow, uSun, uWarm, uMargin;
-  uniform vec4 uBeam; uniform float uBeamOn, uWashAmt, uSunUp, uMoon; uniform vec2 uLight;
+  uniform vec2 uPlace; uniform vec4 uBeam; uniform float uBeamOn, uWashAmt, uSunUp, uMoon; uniform vec2 uLight;
   vec3 over(vec3 a, vec3 b, float t){ return mix(a, b, clamp(t, 0., 1.)); }
   void main(){
     vec2 p = vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y);
@@ -60,10 +61,10 @@
       float grain = (g.r - .5);
       col = mix(uSkyTop, uSkyLow, smoothstep(.15, 1.05, t + grain * .16));
       col = over(col, uPaper, smoothstep(.62, .78, g.r) * .10 + smoothstep(.7, .9, g.g) * .06);
-      vec2 c = vec2(uRes.x * .74, uSky * (1.02 - uSunUp * .62)); float R = uSky * .23;
+      vec2 c = vec2(uRes.x * uPlace.y, uSky * (1.02 - uSunUp * .62)); float R = uSky * .23;
       float d = length(p - c + cut * .3) - R;
       col = over(col, uSun, (1. - smoothstep(-1., 1., d)) * step(.001, uSunUp) * (.94 - smoothstep(.7, .95, g.g) * .25));
-      vec2 m = vec2(uRes.x * .2, uSky * (.34 + (1. - uMoon) * .8)); float M = uSky * .13;
+      vec2 m = vec2(uRes.x * uPlace.x, uSky * (.34 + (1. - uMoon) * .8)); float M = uSky * .13;
       float dm = length(p - m + cut * .25);
       col = over(col, mix(uSkyLow, uPaper, .25), (1. - smoothstep(M * 1.9, M * 1.95, dm)) * uMoon * .32);
       col = over(col, uPaper, (1. - smoothstep(M - 1., M + 1., dm)) * uMoon * (.92 - smoothstep(.6, .9, g.r) * .22));
@@ -76,14 +77,16 @@
       vec3 n = normalize(vec3(-slope * 1.7, 1.)), L = normalize(vec3(uLight, .82));
       float d = dot(n, L) / L.z + (g.r - .5) * .10 + (g.g - .5) * .05;
       float t = (p.y - uSky) / (uRes.y - uSky);
-      float land = smoothstep(.012, .03, road);
+      float land = smoothstep(.006, .020, road);
       float bokashi = .62 + .38 * smoothstep(.55, 1., t) + .30 * (1. - smoothstep(0., .22, t));
-      float grainy = .52 + .62 * smoothstep(.30, .62, g.r + (g2.b - .5) * .3);
+      float grainy = .66 + .46 * smoothstep(.30, .62, g.r + (g2.b - .5) * .3);
       col = uPaper;
       col = over(col, uWash, land * uWashAmt * bokashi * grainy);
       col = over(col, uShade, (1. - smoothstep(.83, .90, d)) * .92);
       col = over(col, uDeep, (1. - smoothstep(.50, .58, d)) * .9);
-      col = over(col, uPaper, smoothstep(1.06, 1.13, d) * .95);
+      col = over(col, uPaper, smoothstep(mix(1.05, 1.13, land), mix(1.12, 1.19, land), d) * .9);
+      // a thin cut line along the kerb keeps a buried road readable
+      col = over(col, uShade, (1. - smoothstep(.006, .014, abs(road - .010))) * (1. - smoothstep(.2, .4, s.b)) * .85);
       // open water, with the current cut in thin lines
       float w = 1. - smoothstep(-.012, .008, water);
       float cutline = smoothstep(.40, .47, abs(fract(water * 13. + (g2.b - .5) * 1.4) - .5)) * smoothstep(.45, .6, g.b + .15);
@@ -94,11 +97,11 @@
       float bare = s.b + (g.g - .5) * .16 * step(.02, s.b);
       float b = smoothstep(.36, .50, bare);
       vec3 tar = uInk;
-      tar = over(tar, uDeep, smoothstep(.45, .95, g.a) * .16 + smoothstep(.62, .85, g.r) * .13);
+      tar = over(tar, uDeep, smoothstep(.45, .95, g.a) * .13 + smoothstep(.70, .95, g2.r) * .07);
       tar = over(tar, uShade, smoothstep(.36, .46, bare) * (1. - smoothstep(.60, .72, bare)) * .75);
       tar = over(tar, uDeep, smoothstep(.90, .98, s.b) * .62);
-      float streak = texture2D(uGrain, vec2(q.x / 900., q.y / 230.) + .21).r;
-      tar = over(tar, mix(uSkyLow, uPaper, .42), smoothstep(.50, .74, streak + (g.b - .5) * .3) * smoothstep(.2, 1., s.a) * .62);
+      float shine = texture2D(uGrain, vec2(q.x / 330., q.y / 120.) + .21).b * .75 + g2.b * .25;
+      tar = over(tar, mix(uSkyLow, uPaper, .72), smoothstep(.645, .68, shine + (g.r - .5) * .12) * smoothstep(.2, .9, s.a) * .55);
       col = over(col, tar, b);
       // rails on a bridge
       float rail = (1. - smoothstep(.006, .016, abs(road - .004))) * (1. - smoothstep(.0, .03, water));
@@ -195,7 +198,7 @@
       for (let i = 0; i < MAX; i++) idx.set([i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 2, i * 4 + 1, i * 4 + 3], i * 6);
       ibo = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ibo); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
       const C = gl.CLAMP_TO_EDGE, R = gl.REPEAT, Li = gl.LINEAR;
-      grain = texture(Li, R); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIZE, SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, api.tile || (api.tile = plank()));
+      grain = texture(Li, R); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, SIZE, SIZE, 0, gl.RGBA, gl.UNSIGNED_BYTE, api.tile || (api.tile = shared || (shared = plank())));
       tex = { map: texture(Li, C), snow: texture(Li, C), marks: texture(Li, C), sheetInk: texture(Li, C), sheetGlow: texture(Li, C), backInk: texture(Li, C), backGlow: texture(Li, C), dynInk: [texture(Li, C), texture(Li, C)], dynGlow: [texture(Li, C), texture(Li, C)] };
       gl.bindTexture(gl.TEXTURE_2D, tex.backGlow); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
       fboTex = texture(gl.NEAREST, C); fbo = gl.createFramebuffer();
@@ -247,7 +250,7 @@
         gl.uniform1i(u.uMap, 0); gl.uniform1i(u.uSnow, 1); gl.uniform1i(u.uGrain, 2); gl.uniform1i(u.uMarks, 3);
         gl.uniform2f(u.uRes, W, H); gl.uniform2f(u.uGrid, info.gw, info.gh); gl.uniform1f(u.uCell, info.T * dpr); gl.uniform1f(u.uPx, info.S * dpr); gl.uniform1f(u.uK, info.k); gl.uniform1f(u.uDpr, dpr); gl.uniform1f(u.uSky, info.sky * dpr);
         for (const [n, v] of [['uPaper', pal.paper], ['uWash', pal.wash], ['uShade', pal.shade], ['uDeep', pal.deep], ['uInk', pal.ink], ['uWater', pal.water], ['uSkyTop', pal.skyTop], ['uSkyLow', pal.skyLow], ['uSun', pal.sun], ['uWarm', pal.warm], ['uMargin', pal.margin]]) gl.uniform3f(u[n], v[0], v[1], v[2]);
-        gl.uniform1f(u.uWashAmt, pal.washAmt); gl.uniform1f(u.uSunUp, pal.sunUp); gl.uniform1f(u.uMoon, pal.moon); gl.uniform2f(u.uLight, pal.light[0], pal.light[1]);
+        gl.uniform1f(u.uWashAmt, pal.washAmt); gl.uniform1f(u.uSunUp, pal.sunUp); gl.uniform1f(u.uMoon, pal.moon); gl.uniform2f(u.uPlace, pal.moonAt, pal.sunAt); gl.uniform2f(u.uLight, pal.light[0], pal.light[1]);
         const b = pal.beam; gl.uniform4f(u.uBeam, b.x * dpr, b.y * dpr, b.dx, b.dy); gl.uniform1f(u.uBeamOn, b.on);
         gl.bindBuffer(gl.ARRAY_BUFFER, quadBuf); const at = gl.getAttribLocation(pg.p, 'aPos'); gl.enableVertexAttribArray(at); gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
         gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
@@ -297,7 +300,14 @@
     return api;
   }
 
-  const api = { create };
+  /* The grain alone, as a picture for the pages around the print. */
+  function grainPicture() {
+    const t = shared || (shared = plank()), c = document.createElement('canvas'); c.width = c.height = SIZE; const g = c.getContext('2d'), im = g.createImageData(SIZE, SIZE);
+    for (let i = 0; i < t.length; i += 4) { const v = Math.max(0, Math.min(1, (t[i] + (t[i + 1] - 128) * 0.25 - 150) / 46)); im.data[i] = im.data[i + 1] = im.data[i + 2] = 250; im.data[i + 3] = v * 105; }
+    g.putImageData(im, 0, 0); return c.toDataURL();
+  }
+
+  const api = { create, grainPicture };
   if (typeof globalThis !== 'undefined') globalThis.PloughPrint = api;
   if (typeof module !== 'undefined') module.exports = api;
 })();

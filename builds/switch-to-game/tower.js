@@ -39,7 +39,7 @@
   const T = Tower.prototype;
   T.fresh = function () { this.root = this.engine.machine.root; this.painter = new Draw.Painter(this.ctx, this.engine.defs, this.engine.glow); this.painter.val = this.engine.machine.circuit.val; this.painter.labels = true; };
   T.layout = function (W, H) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1), wide = W > 620, root = this.root;
+    const dpr = Math.min(2, window.devicePixelRatio || 1), wide = W > 760, root = this.root;
     this.W = W; this.wide = wide;
     const a16 = Draw.placeOf(root, 'cpu.adder').inst.c.def, xor = DIGIT + '.half1.xor';
     const gate = this.engine.defs.xor.partById.nand ? '.nand' : '.n1';
@@ -60,20 +60,21 @@
       y = big + g;
       let h = Math.round(W * A.cpu.h / A.cpu.w); add('cpu', 0, y, W, h, A.cpu, 'cpu', 'Its processor', { open: 1 }); y += h + g;
       h = Math.round(W * A.adder.h / A.adder.w); add('adder', 0, y, W, h, A.adder, 'cpu.adder', 'The adder in it', { open: 0.45 }); y += h + g;
-      h = Math.max(200, H - y); const dw = h * 0.74, xw = h * 0.86, nw = Math.min(h * 1.3, W * 0.36), gap = (W - dw - xw - nw) / 2;
+      h = Math.max(200, H - y); const gap = Math.min(84, W * 0.075), rest = W - 2 * gap, dw = Math.round(rest * 0.29), xw = Math.round(rest * 0.31), nw = rest - dw - xw;
       add('digit', 0, y, dw, h, A.digit, DIGIT, 'One digit of it', { open: 0.4 });
       add('xor', dw + gap, y, xw, h, A.xor, xor, 'One gate in that', { open: 0.6 });
       add('nand', W - nw, y, nw, h, A.nand, xor + gate, 'Two switches', { open: 1 });
       y += h;
     } else {
-      const g = 20, s = Math.min(168, W * 0.46);
+      const g = 20, s = Math.min(230, W * 0.46), mid = W > 520;
       this.screen = { x: 6, y: 6, size: s - 12 }; add('screen', 0, 0, s, s, null, 'memory.k15', 'The game');
       this.side = { x: s + 14, y: 0, w: W - s - 14, h: s };
       y = s + g;
+      const P = mid ? A.cpu : A.cpuRight, D = mid ? A.adder : A.someDigits;
       let h = Math.round(W * A.computer.h / A.computer.w); add('computer', 0, y, W, h, A.computer, '', 'The computer', { open: 1 }); y += h + g;
-      h = Math.round(W * A.cpuRight.h / A.cpuRight.w); add('cpu', 0, y, W, h, A.cpuRight, 'cpu', 'Its processor', { open: 1 }); y += h + g;
-      h = Math.round(W * A.someDigits.h / A.someDigits.w); add('adder', 0, y, W, h, A.someDigits, 'cpu.adder', 'The adder in it', { open: 0.36 }); y += h + g;
-      h = 132; const dw = 96, xw = 104, nw = 122, gap = (W - dw - xw - nw) / 2;
+      h = Math.round(W * P.h / P.w); add('cpu', 0, y, W, h, P, 'cpu', 'Its processor', { open: 1 }); y += h + g;
+      h = Math.round(W * D.h / D.w); add('adder', 0, y, W, h, D, 'cpu.adder', 'The adder in it', { open: 0.36 }); y += h + g;
+      h = Math.round(Math.max(132, W * 0.31)); const gap = W * 0.055, rest = W - 2 * gap, dw = Math.round(rest * 0.29), xw = Math.round(rest * 0.32), nw = rest - dw - xw;
       add('digit', 0, y, dw, h, A.digit, DIGIT, 'One digit', { open: 0.28 });
       add('xor', dw + gap, y, xw, h, A.xor, xor, 'One gate', { open: 0.35 });
       add('nand', W - nw, y, nw, h, A.nand, xor + gate, 'Two switches', { open: 0.6 });
@@ -126,11 +127,17 @@
   };
   // the camera that shows a piece whole, clear of the panels at the edges
   L.camFor = function (path) {
-    const r = area(this.root, path), p = this.pad, w = this.W - p.l - p.r, h = this.H - p.t - p.b, z = Math.min(w / r.w, h / r.h) * (path === '' ? 1 : 0.94);
-    return { x: r.x + r.w / 2 - ((p.l - p.r) / 2) / z, y: r.y + r.h / 2 - ((p.t - p.b) / 2) / z, z };
+    const r = area(this.root, path); let best = null;
+    // there may be two clear areas: beside the card, or below it for long flat pieces
+    [this.pad].concat(this.pad.below || []).forEach(p => {
+      const w = this.W - p.l - p.r, h = this.H - p.t - p.b, z = Math.min(w / r.w, h / r.h) * (path === '' ? 1 : 0.94);
+      if (h > 60 && (!best || z > best.z * 1.02)) best = { x: r.x + r.w / 2 - ((p.l - p.r) / 2) / z, y: r.y + r.h / 2 - ((p.t - p.b) / 2) / z, z };
+    });
+    return best;
   };
-  L.jump = function (path) { this.cam = this.camFor(path); this.flight = null; };
+  L.jump = function (path) { this.cam = this.camFor(path); this.flight = null; this.aim = path; };
   L.fly = function (path, ms) {
+    this.aim = path;
     const to = this.camFor(path), from = this.cam || this.camFor('');
     if (calm.matches) { this.cam = to; this.flight = null; return; }
     const legs = [], span = c => ({ x0: c.x - this.W / 2 / c.z, x1: c.x + this.W / 2 / c.z, y0: c.y - this.H / 2 / c.z, y1: c.y + this.H / 2 / c.z });
@@ -169,11 +176,15 @@
     p.frame(this.W, this.H, this.dpr); p.hits = []; p.openAt = this.openAt || 1;
     p.piece(this.root, this.W / 2 - k.x * k.z, this.H / 2 - k.y * k.z, k.z, true);
     this.hits = p.hits; p.hits = null;
-    // which piece are we in? the deepest one that fills most of the view
-    const cx = this.W / 2 + (this.pad.l - this.pad.r) / 2, cy = this.H / 2 + (this.pad.t - this.pad.b) / 2, w = this.W - this.pad.l - this.pad.r, h = this.H - this.pad.t - this.pad.b;
-    let here = null; this.hits.forEach(q => { if (q.x <= cx && q.y <= cy && q.x + q.w >= cx && q.y + q.h >= cy && (q.w > w * 0.55 || q.h > h * 0.55)) if (!here || q.depth > here.depth) here = q; });
-    const path = here ? pathOf(this.root, here.inst) : ''; this.here = here;
-    if (path !== this.path) { this.path = path; if (this.onHere) this.onHere(path, here ? here.inst : this.root); }
+    // which piece are we in? the one we flew to, or after steering by hand the smallest that still fills the view
+    let path = this.aim, inst;
+    if (path === undefined) {
+      const cx = this.W / 2, cy = this.H / 2; let here = null;
+      const over = q => q && (q.w > this.W * 0.96 || q.h > this.H * 0.96), line = [];
+      this.hits.forEach(q => { if (q.x > cx || q.y > cy || q.x + q.w < cx || q.y + q.h < cy) return; line[q.depth] = q; if (q.depth === 0 || (over(line[q.depth - 1]) && (q.w > this.W * 0.5 || q.h > this.H * 0.5))) here = q; });
+      inst = here ? here.inst : this.root; path = pathOf(this.root, inst);
+    } else inst = path ? this.root.at(path) : this.root;
+    if (path !== this.path) { this.path = path; if (this.onHere) this.onHere(path, inst); }
   };
   /* The road from the root to a piece, by looking for it. Pieces know their own first wire. */
   function pathOf(root, inst) {
@@ -187,11 +198,11 @@
   L.tapAt = function (x, y) {
     const w = this.W - this.pad.l - this.pad.r, h = this.H - this.pad.t - this.pad.b;
     let best = null;
-    (this.hits || []).forEach(q => { if (x < q.x - 6 || y < q.y - 6 || x > q.x + q.w + 6 || y > q.y + q.h + 6) return; if (q.w > w * 0.7 || q.h > h * 0.8 || q.inst === this.root) return; if (!best || q.depth < best.depth) best = q; });
+    (this.hits || []).forEach(q => { if (x < q.x - 6 || y < q.y - 6 || x > q.x + q.w + 6 || y > q.y + q.h + 6) return; if (q.inst === this.root || q.w > this.W * 0.8 && q.h > h * 0.5 || q.w > w * 0.9 && q.h > h * 0.9 || this.aim !== undefined && this.aim && q.inst === this.root.at(this.aim)) return; if (!best || q.depth < best.depth) best = q; });
     if (best) { this.tour = null; this.fly(pathOf(this.root, best.inst)); }
   };
   L.zoomBy = function (f, x, y) {
-    this.flight = null; this.tour = null; const k = this.cam, min = this.camFor('').z * 0.8, z = Math.max(min, Math.min(60000, k.z * f)); f = z / k.z;
+    this.flight = null; this.tour = null; this.aim = undefined; const k = this.cam, min = this.camFor('').z * 0.8, z = Math.max(min, Math.min(60000, k.z * f)); f = z / k.z;
     const px = k.x + (x - this.W / 2) / k.z, py = k.y + (y - this.H / 2) / k.z; k.z = z; k.x = px - (x - this.W / 2) / z; k.y = py - (y - this.H / 2) / z; this.keep();
   };
   L.keep = function () { const r = this.root.c.def, k = this.cam; k.x = Math.max(0, Math.min(r.w, k.x)); k.y = Math.max(0, Math.min(r.h, k.y)); };
@@ -204,7 +215,7 @@
       const old = this.points.get(e.pointerId), p = at(e);
       if (this.points.size === 1) {
         if (!moved && Math.hypot(p[0] - start[0], p[1] - start[1]) < 7) return;
-        if (!moved) { moved = true; this.flight = null; this.tour = null; this.cam = Object.assign({}, this.cam); }
+        if (!moved) { moved = true; this.flight = null; this.tour = null; this.aim = undefined; this.cam = Object.assign({}, this.cam); }
         this.cam.x -= (p[0] - old[0]) / this.cam.z; this.cam.y -= (p[1] - old[1]) / this.cam.z; this.keep();
       } else {
         const other = [...this.points].find(q => q[0] !== e.pointerId)[1], d0 = Math.hypot(old[0] - other[0], old[1] - other[1]), d1 = Math.hypot(p[0] - other[0], p[1] - other[1]);
@@ -218,7 +229,7 @@
     cv.addEventListener('wheel', e => { e.preventDefault(); this.cam = Object.assign({}, this.cam); this.zoomBy(Math.exp(-e.deltaY * (e.deltaMode ? 0.05 : 0.0018)), ...at(e)); }, { passive: false });
     cv.addEventListener('keydown', e => {
       const s = 60 / this.cam.z, k = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[e.key];
-      if (k) { e.preventDefault(); this.flight = null; this.cam = Object.assign({}, this.cam); this.cam.x += k[0]; this.cam.y += k[1]; this.keep(); }
+      if (k) { e.preventDefault(); this.flight = null; this.tour = null; this.aim = undefined; this.cam = Object.assign({}, this.cam); this.cam.x += k[0]; this.cam.y += k[1]; this.keep(); }
       if (e.key === '+' || e.key === '=') { this.cam = Object.assign({}, this.cam); this.zoomBy(1.4, this.W / 2, this.H / 2); } if (e.key === '-') { this.cam = Object.assign({}, this.cam); this.zoomBy(1 / 1.4, this.W / 2, this.H / 2); }
       if (e.key === 'Enter') this.tapAt(this.W / 2, this.H / 2); if (e.key === 'Backspace') this.out();
     });

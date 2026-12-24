@@ -15,7 +15,7 @@ Baghdad|Iraq|33.3152|44.3661|Asia/Baghdad|desert
 Bangkok|Thailand|13.7563|100.5018|Asia/Bangkok|palm
 Beijing|China|39.9042|116.4074|Asia/Shanghai|green
 Berlin|Germany|52.5200|13.4050|Europe/Berlin|green
-Bogota|Colombia|4.7110|-74.0721|America/Bogota|green
+Bogot\u00e1|Colombia|4.7110|-74.0721|America/Bogota|green
 Brisbane|Australia|-27.4698|153.0251|Australia/Brisbane|palm
 Buenos Aires|Argentina|-34.6037|-58.3816|America/Argentina/Buenos_Aires|green
 Burgos|Spain|42.3439|-3.6969|Europe/Madrid|dry
@@ -87,7 +87,7 @@ Rio de Janeiro|Brazil|-22.9068|-43.1729|America/Sao_Paulo|palm
 Rome|Italy|41.9028|12.4964|Europe/Rome|dry
 San Francisco|United States|37.7749|-122.4194|America/Los_Angeles|dry
 Santiago|Chile|-33.4489|-70.6693|America/Santiago|dry
-Sao Paulo|Brazil|-23.5505|-46.6333|America/Sao_Paulo|palm
+S\u00e3o Paulo|Brazil|-23.5505|-46.6333|America/Sao_Paulo|palm
 Seattle|United States|47.6062|-122.3321|America/Los_Angeles|fir
 Seoul|South Korea|37.5665|126.9780|Asia/Seoul|green
 Shanghai|China|31.2304|121.4737|Asia/Shanghai|green
@@ -102,7 +102,7 @@ Tashkent|Uzbekistan|41.2995|69.2401|Asia/Tashkent|dry
 Tehran|Iran|35.6892|51.3890|Asia/Tehran|desert
 Tokyo|Japan|35.6762|139.6503|Asia/Tokyo|green
 Toronto|Canada|43.6532|-79.3832|America/Toronto|green
-Tromso|Norway|69.6492|18.9553|Europe/Oslo|ice
+Troms\u00f8|Norway|69.6492|18.9553|Europe/Oslo|ice
 Ulaanbaatar|Mongolia|47.8864|106.9057|Asia/Ulaanbaatar|dry
 Ushuaia|Argentina|-54.8019|-68.3030|America/Argentina/Ushuaia|ice
 Vancouver|Canada|49.2827|-123.1207|America/Vancouver|fir

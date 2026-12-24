@@ -48,14 +48,18 @@
      front of the machine would. */
   M.writeRow = function (r, n) {
     const I = this.inputs;
+    this.finishTick();
     this.setNumber(I.load, 1); this.setNumber(I.loadRow, r); this.setNumber(I.loadData, n); this.settle();
     this.setNumber(I.loadWrite, 1); this.settle();
     this.setNumber(I.loadWrite, 0); this.settle();
     this.setNumber(I.load, 0); this.settle();
   };
   M.load = function (rows) {
+    // a three-line program that leaves 0 in every register: get 0, point 0, stop
+    [1 << 12 | NUMBER, 13 << 12 | NUMBER, 0].forEach((n, r) => this.writeRow(r, n));
+    this.restart();
+    for (let i = 0; i < 5; i++) this.tick();
     const I = this.inputs;
-    this.finishTick();
     this.setNumber(I.load, 1);
     for (let r = 0; r < 256; r++) {
       this.setNumber(I.loadRow, r); this.setNumber(I.loadData, rows[r] || 0); this.settle();

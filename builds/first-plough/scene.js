@@ -30,8 +30,8 @@
     let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
     for (const s of v.streets) for (const p of Core.polyline(v, s, 10)) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
     if (!(x1 >= x0)) { x0 = 0; x1 = 3; y0 = 0; y1 = 2; }
-    const sky = Math.round(clamp(H * (tall ? 0.17 : 0.19), 56, 170));
-    const padX = 0.48, padTop = 0.62, padBottom = 0.5;
+    const sky = Math.round(clamp(H * (tall ? 0.18 : 0.21), 56, 190));
+    const padX = 0.5, padTop = 0.66, padBottom = 0.62;
     const S = Math.min((W - 12) / (x1 - x0 + padX * 2), (H - sky) / ((y1 - y0 + padTop + padBottom) * k), clamp(Math.min(W, H) * 0.32, 96, 168));
     const roomY = H - sky - (y1 - y0 + padTop + padBottom) * k * S;
     return {
@@ -143,8 +143,8 @@
       const y = wy(j);
       for (let i = 0; i < gw; i++) {
         const q = j * gw + i, x = wx(i), d = road[q];
-        let z = fbm(x * 0.9, y * 0.9, seed) * 0.16 + fbm(x * 3.2, y * 3.2, seed + 3) * 0.035;
-        for (const m of hills) { const e = Math.hypot(x - m.x, y - m.y) / m.r; if (e < 1) z += 0.17 * (1 - e * e) * (1 - e * e); }
+        let z = fbm(x * 0.9, y * 0.9, seed) * 0.13 + fbm(x * 3.2, y * 3.2, seed + 3) * 0.02;
+        for (const m of hills) { const e = Math.hypot(x - m.x, y - m.y) / m.r; if (e < 1) z += 0.11 * (1 - e * e) * (1 - e * e); }
         const base = z;
         if (d < 0.2) {
           const kerb = Math.exp(-Math.pow((d - 0.05) / 0.05, 2)) * 0.032 * (0.6 + 0.8 * noise(x * 6, y * 6, seed + 9));
@@ -197,6 +197,15 @@
       touch(...r);
     }
 
+    /* Streets another plough has already done. */
+    v.streets.forEach((s, i) => {
+      if (s.kind !== 'clear') return;
+      const l = lines[i];
+      for (let p = 1; p < l.length; p++) {
+        const dx = l[p].x - l[p - 1].x, dy = l[p].y - l[p - 1].y, len = Math.hypot(dx, dy), n = Math.max(1, Math.ceil(len / 0.05));
+        for (let m = 0; m < n; m++) sweep({ x: l[p - 1].x + dx * m / n, y: l[p - 1].y + dy * m / n }, { x: l[p - 1].x + dx * (m + 1) / n, y: l[p - 1].y + dy * (m + 1) / n }, dx / len, dy / len, -BLADE, BLADE, 1);
+      }
+    });
     /* Cells of one street, for wind and for drying. */
     const cells = v.streets.map(() => []);
     for (let q = 0; q < n; q++) if (owner[q] >= 0 && road[q] < 0.14) cells[owner[q]].push(q);
@@ -310,6 +319,8 @@
     const { v, view, roadAt, waterAt, edges } = scene, rnd = Core.random(seed ^ 0x51ed), rise = view.c / view.k;
     const items = [], taken = [];
     const free = (x, y, r) => taken.every(t => { const dx = t.x - x, dy = (t.y - y); return dx * dx + dy * dy > (t.r + r) * (t.r + r); });
+    /* Would a tree here stand in front of a house? */
+    const masks = (x, y, tall) => items.some(o => o.r > 0.19 && y > o.y && y - o.y < tall * rise + 0.1 && Math.abs(o.x - x) < o.r + 0.02);
     /* Would something this tall, standing here, cover a road, a corner or a stream? */
     const hides = (x, y, hw, tall) => {
       for (let z = 0; z <= tall; z += 0.09) for (const dx of [-hw, 0, hw]) if (roadAt(x + dx, y - z * rise) < 0.015) return true;
@@ -321,16 +332,15 @@
     v.depots.forEach((d, di) => {
       const p = v.nodes[d];
       let best = null;
-      for (let a = 0; a < 24; a++) {
-        const t = a / 24 * Math.PI * 2, dist = 0.5;
-        const x = p.x + Math.cos(t) * dist, y = p.y + Math.sin(t) * dist;
-        let room = roadAt(x, y);
-        for (const [ex, ey] of [[0.24, 0], [-0.24, 0], [0, 0.2], [0, -0.2]]) room = Math.min(room, roadAt(x + ex, y + ey) + 0.12);
-        for (const z of [0.15, 0.3, 0.45]) room = Math.min(room, roadAt(x, y - z * rise) + 0.12);
+      for (let a = 0; a < 32; a++) for (const dist of [0.46, 0.54, 0.62]) {
+        const t = a / 32 * Math.PI * 2, x = p.x + Math.cos(t) * dist, y = p.y + Math.sin(t) * dist;
+        let room = 0.2 - dist * 0.35;
+        for (const [ex, ey] of [[0.25, 0.1], [-0.25, 0.1], [0.25, -0.12], [-0.25, -0.12], [0, 0.22]]) room -= Math.max(0, 0.05 - roadAt(x + ex, y + ey)) * 3;
+        for (const z of [0.15, 0.3, 0.42, 0.52]) for (const ex of [-0.22, 0, 0.22]) room -= Math.max(0, 0.03 - roadAt(x + ex, y - 0.1 - z * rise)) * 3;
         if (waterAt(x, y) < 0.3) room -= 1;
-        if (x < edges.left + 0.3 || x > edges.right - 0.3 || y > edges.bottom - 0.25 || y < edges.top + 0.4) room -= 0.8;
+        room -= 4 * (Math.max(0, edges.left + 0.27 - x) + Math.max(0, x - edges.right + 0.27) + Math.max(0, y - edges.bottom + 0.34)) + (y < edges.top + 0.5 ? 1 : 0);
         if (taken.some(o => Math.hypot(o.x - x, o.y - y) < 0.6)) room -= 1;
-        room += Math.sin(t) < 0.3 ? 0.03 : 0;
+        room += Math.sin(t) < 0 ? 0.02 : 0;
         if (!best || room > best.room) best = { room, x, y, t };
       }
       add('depot', best.x, best.y, 0.33, { turn: Math.atan2(p.y - best.y, p.x - best.x), node: d, second: di === 1 });
@@ -362,7 +372,7 @@
       && q.x > edges.left + 0.32 && q.x < edges.right - 0.32 && q.y < edges.bottom - 0.2 && q.y - tall * rise > edges.top + 0.1;
     for (const sp of special) {
       const mine = rnd.shuffle(spots.filter(q => q.street === sp.street)).sort((a, b) => a.gap - b.gap);
-      const q = sp.small ? mine.find(m => fits(m, 0.12, 0.2, 0.14)) : mine.find(m => fits(m, 0.24, 0.42, 0.27));
+      const q = sp.small ? mine.find(m => fits(m, 0.12, 0.2, 0.14)) : mine.find(m => fits(m, 0.27, 0.58, 0.3)) || mine.find(m => fits(m, 0.25, 0.46, 0.28));
       const at = q || mine[0];
       if (at) add(sp.kind, at.x, at.y, sp.small ? 0.16 : 0.28, { turn: at.turn, street: sp.street });
     }
@@ -381,8 +391,8 @@
     for (const q of rnd.shuffle(spots).sort((a, b) => a.gap - b.gap)) {
       if (built >= wanted) break;
       const kind = kinds[built % kinds.length], big = kind === 'farm' ? 0.29 : 0.25;
-      if (!fits(q, big - 0.02, kind === 'farm' ? 0.5 : 0.44, big)) continue;
-      add(kind, q.x, q.y, big + 0.03, { turn: q.turn + (rnd() - 0.5) * 0.16, street: q.street });
+      if (!fits(q, big + 0.01, 0.6, big + 0.02)) continue;
+      add(kind, q.x, q.y, big + 0.05, { turn: q.turn + (rnd() - 0.5) * 0.16, street: q.street });
       built++;
     }
     // where no house fits near a road, let a few stand further back
@@ -396,22 +406,22 @@
     const mark = rnd.pick(['shrine', 'tower', 'shrine', 'tower', 'lantern']);
     for (let t = 0; t < 120; t++) {
       const x = edges.left + 0.4 + rnd() * (edges.right - edges.left - 0.8), y = edges.top + 0.7 + rnd() * (edges.bottom - edges.top - 0.9);
-      if (roadAt(x, y) < 0.14 || roadAt(x, y) > 0.8 || !free(x, y, 0.2) || hides(x, y, 0.13, mark === 'tower' ? 0.75 : 0.36) || waterAt(x, y) < 0.2) continue;
+      if (roadAt(x, y) < 0.14 || roadAt(x, y) > 0.8 || !free(x, y, 0.2) || hides(x, y, 0.13, mark === 'tower' ? 0.95 : 0.42) || waterAt(x, y) < 0.2) continue;
       add(mark, x, y, 0.2); break;
     }
 
     // trees: close woods at the edges, a few in the village
     const span = (edges.right - edges.left) * (edges.bottom - edges.top);
-    for (let t = 0; t < span * 26; t++) {
+    for (let t = 0; t < span * 24; t++) {
       const x = edges.left - 0.1 + rnd() * (edges.right - edges.left + 0.2), y = edges.top + 0.05 + rnd() * (edges.bottom - edges.top + 0.35);
-      const d = roadAt(x, y), wood = scene.fbm(x * 0.7 + 9, y * 0.7, 71);
-      const far = Math.min(1, Math.max(0, (d - 0.45) / 0.9));
-      if (wood < 0.56 - far * 0.13 + (y < edges.top + 0.5 ? -0.1 : 0)) continue;
+      const d = roadAt(x, y), wood = scene.fbm(x * 0.55 + 9, y * 0.8, 71);
+      const far = Math.min(1, Math.max(0, (d - 0.45) / 0.9)), up = Math.min(1, (y - edges.top) / 1.5), side = Math.min(1, Math.max(0, (Math.abs(x - (edges.left + edges.right) / 2) / (edges.right - edges.left) - 0.36) * 9));
+      if (wood < 0.60 - far * 0.06 - side * 0.10) continue;
       const roll = rnd();
       const kind = far > 0.15 ? (roll < 0.8 ? 'cedar' : roll < 0.9 ? 'bare' : 'pine') : (roll < 0.3 ? 'cedar' : roll < 0.62 ? 'bare' : roll < 0.8 ? 'kaki' : 'pine');
-      const size = kind === 'cedar' ? 0.75 + rnd() * 0.5 : 0.8 + rnd() * 0.35, tall = (kind === 'cedar' ? 0.72 : 0.5) * size;
-      if (d < 0.07 || !free(x, y, 0.1 + (1 - far) * 0.05) || hides(x, y, 0.08, tall) || waterAt(x, y) < 0.08) continue;
-      add(kind, x, y, 0.1, { size });
+      const size = (kind === 'cedar' ? 0.6 + rnd() * rnd() * 0.75 : 0.8 + rnd() * 0.35) * (0.55 + 0.45 * up), tall = (kind === 'cedar' ? 1.2 : 0.74) * size, girth = kind === 'cedar' ? 0.10 * size : kind === 'pine' ? 0.15 * size : 0.13 * size;
+      if (d < 0.07 || !free(x, y, (0.05 + (1 - far) * 0.09) * (0.5 + 0.5 * up)) || hides(x, y, girth, tall) || waterAt(x, y) < 0.08 || masks(x, y, tall)) continue;
+      add(kind, x, y, 0.1 * (0.5 + 0.5 * up), { size });
     }
     // small things
     for (let t = 0; t < span * 5; t++) {

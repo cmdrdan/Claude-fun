@@ -56,7 +56,7 @@
   function fromPixel(px, py) { const x = (px - W / 2 - view.sx) / kpx, y = -(py - H / 2 - view.sy) / kpx, r = x * x + y * y, c = [2 * x / (1 + r), 2 * y / (1 + r), (1 - r) / (1 + r)]; return A.mtv(cam, c); }
   const azAlt = (e) => ({ az: A.mod(Math.atan2(e[0], e[1]), TAU), alt: Math.asin(A.clamp(e[2], -1, 1)) });
   function raise(e) { if (state.mode === 'paths') return e; const l = Math.hypot(e[0], e[1]), a = A.lift(Math.asin(A.clamp(e[2], -1, 1))); return l < 1e-9 ? e : [e[0] / l * Math.cos(a), e[1] / l * Math.cos(a), Math.sin(a)]; }
-  const seen = (v) => raise(A.mv(scene.toSky, v));     // J2000 direction to where it appears
+  const seen = (v) => raise(A.unit(A.mv(scene.toSky, v)));     // J2000 direction to where it appears
   function lookAt(az, alt, fov, ms) {
     alt = A.clamp(alt, -10 * D2R, 88 * D2R); const from = { az: view.az, alt: view.alt, fov: view.fov }; let d = A.mod(az - from.az + PI, TAU) - PI;
     fov = fov || view.fov; const far = Math.hypot(d * Math.cos(alt), alt - from.alt); const time = calm.matches ? 0 : ms === undefined ? 500 + Math.min(1300, far * 700 + Math.abs(Math.log(fov / from.fov)) * 330) : ms;
@@ -67,26 +67,27 @@
     view.az = A.mod(move.from.az + move.d * s, TAU); view.alt = move.from.alt + (move.alt - move.from.alt) * s; view.fov = Math.exp(Math.log(move.from.fov) * (1 - s) + Math.log(move.fov) * s);
     if (u >= 1) move = null;
   }
-  const FOV_MIN = 0.22 * D2R, FOV_MAX = 165 * D2R;
+  const FOV_MIN = 0.045 * D2R, FOV_MAX = 165 * D2R;
   const homeFov = () => 75 * D2R;
 
   // ---------- the eye ----------
-  const LEVELS = [[-4.2, 0.0030], [-3.7, 0.0036], [-3, 0.0062], [-2, 0.015], [-1, 0.036], [0, 0.080], [1, 0.14], [2, 0.21], [3, 0.30], [4.3, 0.38]];
+  const LEVELS = [[-4.2, 0.0024], [-3.7, 0.0028], [-3.35, 0.0044], [-3, 0.0070], [-2, 0.015], [-1, 0.036], [0, 0.080], [1, 0.14], [2, 0.21], [3, 0.30], [4.3, 0.38]];
   function toneFor(l) { // adapted brightness in cd/m2 to the four numbers the drawing uses
     const g = A.clamp(Math.log10(l), -4.2, 4.3); let i = 0; while (i < LEVELS.length - 2 && LEVELS[i + 1][0] < g) i++;
     const a = LEVELS[i], b = LEVELS[i + 1], u = (g - a[0]) / (b[0] - a[0]), day = A.clamp((g + 2.6) / 2.2, 0, 1);
-    const contrast = g < -3 ? 0.98 : g < -1.5 ? 0.98 - 0.24 * (g + 3) / 1.5 : g < 1.5 ? 0.74 : 0.74 + 0.2 * Math.min(1, (g - 1.5) / 1.5);
-    return [l, Math.exp(Math.log(a[1]) * (1 - u) + Math.log(b[1]) * u), contrast, 0.62 + 0.40 * day];
+    const contrast = g < -3 ? 0.98 + 0.92 * Math.min(1, (-3 - g) / 0.7) : g < -1.5 ? 0.98 - 0.24 * (g + 3) / 1.5 : g < 1.5 ? 0.74 : 0.74 + 0.2 * Math.min(1, (g - 1.5) / 1.5);
+    return [l, Math.exp(Math.log(a[1]) * (1 - u) + Math.log(b[1]) * u), contrast, 0.42 + 0.60 * day];
   }
+  function hueFor(l) { const n = A.clamp((-0.6 - Math.log10(l)) / 2, 0, 1); return [1 - 0.42 * n, 1, 1 + 0.62 * n]; }
   function screenColour(c, t) { // the same as tone() in shaders.js
-    const Y = Math.max(1e-9, Air.lum(c)), D = 1 - Math.exp(-t[1] * Math.pow(Y / t[0], t[2])), k = t[3] * (1 - 0.55 * D * D);
-    return c.map((x) => Math.pow(A.clamp((1 + (x / Y - 1) * k) * D, 0, 1), 1 / 2.2));
+    const Y = Math.max(1e-9, Air.lum(c)), D = 1 - Math.exp(-t[1] * Math.pow(Y / t[0], t[2])), k = t[3] * (1 - 0.55 * D * D), h = hueFor(t[0]);
+    return c.map((x, i) => Math.pow(A.clamp((h[i] + (x / Y - h[i]) * k) * D, 0, 1), 1 / 2.2));
   }
   function skyColour(alt, az, env) {
     const s = Math.max(0, Math.sin(alt)), n = Air.nightGlow(alt), m = Air.manMade(env.zenith) * Air.lampShape(alt, az - env.townAz), o = [n * .98 + m * 1.32, n + m * .98, n * 1.02 + m * .62];
     if (env.sunAlt > -0.34 && env.sunLeft > 0) Air.scattered(alt, az - env.sunAz, env.sunAlt).forEach((x, i) => { o[i] += x * Air.SUNLUX * env.sunLeft; });
     if (env.moonAlt > -0.14) Air.scattered(alt, az - env.moonAz, env.moonAlt).forEach((x, i) => { o[i] += x * env.moonLux; });
-    if (env.total) [[9, .19], [5.2, .27], [2.6, .52]].forEach((q, i) => { o[i] += q[0] * Math.exp(-9 * s) + q[1]; });
+    if (env.total) [[9, .19], [5.2, .27], [2.6, .52]].forEach((q, i) => { o[i] += q[0] * Math.exp(-16 * s) + q[1]; });
     return o;
   }
 
@@ -101,6 +102,7 @@
   const PCOL = {}; A.PLANETS.forEach((p) => { PCOL[p] = Render.PLANET_INK[p][0]; });
   const IDENT = [1, 0, 0, 0, 1, 0, 0, 0, 1];
   const eclFrame = (() => { const e = A.Rx(23.4392911 * D2R); return [-e[3], -e[4], -e[5], e[0], e[1], e[2], e[6], e[7], e[8]]; })(); // ecliptic north up, longitude running left
+  function flatten(e) { if (state.mode === 'paths') return 1; const a = Math.asin(A.clamp(e[2], -1, 1)); return 0.02 / Math.max(0.008, A.lift(a + 0.01) - A.lift(a - 0.01)); } // how much the air squashes a disc, upside down
   function poleAxes(pole, d) { const a = A.unit(A.cross(pole, Math.abs(A.dot(pole, d)) > 0.999 ? [1, 0, 0] : d)), b = A.cross(pole, a); return [...a, ...b, ...pole]; }
 
   // ---------- build one frame's scene ----------
@@ -111,9 +113,10 @@
     s.gain = A.clamp(3.0 * Math.log10(homeFov() / view.fov), 0, 6.2); s.grow = 1 + A.clamp(Math.log2(homeFov() / view.fov) * 0.05, -0.05, 0.3);
     // what the eye has settled to
     let sum = 0, low = 1e9, n = 0; for (const [a, d] of [[88, 0], [45, 0], [45, 90], [45, 180], [45, 270], [14, 0], [14, 90], [14, 180], [14, 270]]) { const l = T.bright(a * D2R, env.sunAz + d * D2R, env); sum += Math.log(l); low = Math.min(low, l); n++; }
+    for (const [x, y] of [[0, 0], [-0.3, 0], [0.3, 0], [0, 0.25], [0, -0.2]]) { const q = azAlt(fromPixel(W / 2 + view.sx + x * W, H / 2 + view.sy - y * H)); sum += Math.log(T.bright(Math.max(0.05, q.alt), q.az, env)) * 1.5; n += 1.5; } // and what it is turned to
     const want = path ? 2.2e-4 : Math.exp(sum / n); if (adapt === null) adapt = want; else adapt = Math.exp(Math.log(adapt) + (Math.log(want) - Math.log(adapt)) * (state.rate > 100 ? 0.5 : 0.16));
-    s.tone = toneFor(adapt); s.eyeLimit = path ? 6.6 : Air.faintest(low); s.faintest = s.eyeLimit + s.gain; s.nightness = path ? 1 : A.clamp((s.eyeLimit - 1.2) / 3, 0, 1);
-    s.twinkle = path || calm.matches || state.rate > 100 ? 0 : 1; s.wayStrength = 1;
+    s.tone = toneFor(adapt); s.hue = hueFor(adapt); s.eyeLimit = path ? 6.6 : Air.faintest(low); s.faintest = s.eyeLimit + s.gain; s.nightness = path ? 1 : A.clamp((s.eyeLimit - 1.2) / 3, 0, 1);
+    s.twinkle = path || calm.matches || state.rate > 100 ? 0 : 1; s.wayStrength = 1.2;
     const down = (v) => { const e = A.unit(A.mv(toSky, v)); return e; };
     const sunSeen = raise(env.sun.enu), moonSeen = raise(env.moon.enu), rs = A.angularRadius('sun', env.sun.dist), rm = A.angularRadius('moon', env.moon.dist);
     const lv = (alt) => { const g = Air.level(alt); return [Air.sliceOf(alt), Math.min(1, g), g]; }, light = daylight(env);
@@ -125,10 +128,10 @@
       const b = path ? { v: A.geo(m, id).v } : A.see(p, id), f = A.facts(m, id), u = A.unit(b.v), rad = A.angularRadius(id, f.dist), px = rad / pixel / dpr, big = A.clamp((px - 1.1) / 1.6, 0, 1), e = A.unit(A.mv(toSky, b.v));
       s.bodies[id] = { id, v: u, enu: e, mag: f.mag, px, f };
       if (path && id !== paths.id) continue;
-      s.wander.push({ v: u, mag: f.mag + big * 5, col: PCOL[id], still: true });
+      if (big < 1) s.wander.push({ v: u, mag: f.mag + big * 5, col: PCOL[id], still: true });
       if (big > 0 && e[2] > -0.05) {
         const pole = down(A.POLE[id] || [0, -0.3977772, 0.9174821]), clear = path ? 1 : A.clamp(T.margin(f.mag, Math.asin(e[2]), Math.atan2(e[0], e[1]), env) / 4 + 0.1, 0, 1);
-        s.discs.push({ what: 2, dir: e, seen: raise(e), radius: rad, reach: rad * (id === 'saturn' ? 2.5 : 1.2), light: down(A.scale(f.sunDist ? A.geo(m, id).helio : [1, 0, 0], -1)), axes: poleAxes(pole, e), bright: clear * big, kind: [id === 'jupiter' ? 1 : id === 'saturn' ? 2 : 0, id === 'jupiter' ? 0.069 : id === 'saturn' ? 0.108 : 0, 0, 0], ink: Render.PLANET_INK[id][0], ink2: Render.PLANET_INK[id][1], ring: id === 'saturn' ? [1.24, 2.27, 0, 0] : [0, 0, 0, 0] });
+        s.discs.push({ what: 2, dir: e, seen: raise(e), radius: rad, reach: rad * (id === 'saturn' ? 2.5 : 1.2), light: down(A.scale(f.sunDist ? A.geo(m, id).helio : [1, 0, 0], -1)), axes: poleAxes(pole, e), bright: clear * big, kind: [id === 'jupiter' ? 1 : id === 'saturn' ? 2 : 0, id === 'jupiter' ? 0.069 : id === 'saturn' ? 0.108 : 0, flatten(e), 0], ink: Render.PLANET_INK[id][0], ink2: Render.PLANET_INK[id][1], ring: id === 'saturn' ? [1.24, 2.27, 0, 0] : [0, 0, 0, 0] });
       }
       if (id === 'jupiter' && s.gain > 1.6) {
         const N = A.unit(A.sub(A.POLE.jupiter, A.scale(u, A.dot(A.POLE.jupiter, u)))), W2 = A.scale(A.cross(N, u), -1); s.moons = [];
@@ -140,8 +143,9 @@
       const toSun = A.unit(A.sub(env.sun.v, env.moon.v)), axis = A.unit(A.mv(toSky, A.sub(A.scale(A.unit(A.geo(m, 'sun').v), -A.geo(m, 'moon').dist), p.here))), k = A.geo(m, 'moon').dist / env.moon.dist;
       const lit = env.moonFacts.lit, dim = A.clamp((s.eyeLimit + 2) / 6, 0, 1);
       const ax = A.mm(A.moonAxes(m), [toSky[0], toSky[3], toSky[6], toSky[1], toSky[4], toSky[7], toSky[2], toSky[5], toSky[8]]);
-      s.discs.push({ what: 1, dir: env.moon.enu, seen: moonSeen, radius: rm, reach: 0.17, light: down(toSun), air: Air.transmit(Math.max(0.0005, env.moonAlt)), axes: ax, bright: 4300, kind: [0.5 * Math.pow(1 - lit, 1.2) + 0.0005, 0, 0, 0], glare: 0.34 * Math.pow(lit, 0.7) * dim * Math.min(1, env.moonShade * 1.2), shadow: axis, shadowR: [env.shadow.umbra * k, env.shadow.penumbra * k, 0, 0] });
+      s.discs.push({ what: 1, dir: env.moon.enu, seen: moonSeen, radius: rm, reach: 0.17, light: down(toSun), air: Air.transmit(Math.max(0.0005, env.moonAlt)), axes: ax, bright: 4300, kind: [0.5 * Math.pow(1 - lit, 1.2) + 0.0005, Math.max(1.3, 3900 * Math.max(0.12, lit) * env.moonShade) * Math.pow(Air.transmit(Math.max(0.0005, env.moonAlt))[1] / 0.85, 0.7), 0, 0], glare: 0.34 * Math.pow(lit, 0.7) * dim * Math.min(1, env.moonShade * 1.2), shadow: axis, shadowR: [env.shadow.umbra * k, env.shadow.penumbra * k, 0, 0] });
     }
+    for (const q of s.wander) q.enu = seen(q.v);         // worked out here, where numbers have more digits
     s.pixel = pixel; return s;
   }
 
@@ -195,30 +199,33 @@
     if (g <= 0.01) return;
     ink.globalAlpha = alpha * g; ink.fillText(text, bx, by);
   }
+  let keepOff = [];                                    // the parts of the window covered by words and buttons
   const lightInk = () => document.body.classList.contains('lightsky');
   function drawNames() {
-    ink.setTransform(dpr2, 0, 0, dpr2, 0, 0); ink.clearRect(0, 0, W, H); boxes.length = 0; ink.textBaseline = 'alphabetic';
+    ink.setTransform(dpr2, 0, 0, dpr2, 0, 0); ink.clearRect(0, 0, W, H); boxes.length = 0; ink.textBaseline = 'alphabetic'; for (const r of keepOff) boxes.push(r);
     const s = scene, night = s.nightness, sky = state.mode === 'sky', pale = lightInk(); ink.fillStyle = pale ? '#14202c' : '#eef1f4'; ink.shadowColor = pale ? 'rgba(255,255,255,.55)' : 'rgba(4,8,18,.75)'; ink.shadowBlur = 5;
     const above = (e) => !sky || e[2] > Math.sin(land.skyline(Math.atan2(e[0], e[1])) * D2R);
     // the chosen thing: a fine ring and its name
     if (state.pick) { const v = vecOf(state.pick), e = v && seen(v), q = e && toPixel(e); if (q && e[2] > -0.02 && !state.pick.startsWith('figure:') && state.pick !== 'milkyway') {
-      const b = s.bodies[state.pick], r = Math.max(15, state.pick === 'moon' || state.pick === 'sun' ? 0.0047 / s.pixel / dpr + 8 : b ? b.px * (state.pick === 'saturn' ? 2.4 : 1) + 11 : state.pick.startsWith('mist:') ? Math.min(90, C.MIST.find((x) => x.id === state.pick.slice(5)).major / 120 * D2R / s.pixel / dpr + 8) : 0);
+      const b = s.bodies[state.pick], r = Math.max(15, state.pick === 'moon' || state.pick === 'sun' ? s.env2[state.pick].radius / s.pixel / dpr + 9 : b ? b.px * (state.pick === 'saturn' ? 2.4 : 1) + 11 : state.pick.startsWith('mist:') ? Math.min(90, C.MIST.find((x) => x.id === state.pick.slice(5)).major / 120 * D2R / s.pixel / dpr + 8) : 0);
       ink.globalAlpha = 0.85; ink.strokeStyle = ink.fillStyle; ink.lineWidth = 1.25; ink.beginPath(); ink.arc(q[0], q[1], r, 0, TAU); ink.stroke();
-      const t = T.cap(titleOf(state.pick)); label(t, q[0], q[1], 18, '560', 1, q[0] > W - 190 ? 'right' : 'left', 6 + (r > 20 ? 0 : 0) - 0, 'pick', true); if (r > 12) { /* keep the name clear of the ring */ boxes.push([q[0] - r, q[1] - r, q[0] + r, q[1] + r]); } } }
+      const t = T.cap(titleOf(state.pick)); const lf = q[0] > W - 190 - r; label(t, q[0] + (lf ? -r + 4 : r - 4), q[1], 18, '560', 1, lf ? 'right' : 'left', 6, 'pick', true); boxes.push([q[0] - r, q[1] - r, q[0] + r, q[1] + r]); } }
     if (sky) { // the points of the compass, on the horizon
       const wide = view.fov > 100 * D2R; T.WINDS.forEach((w, i) => { if (wide && i % 2) return; const a = i * PI / 4, q = toPixel([Math.sin(a) * Math.cos(-0.028), Math.cos(a) * Math.cos(-0.028), Math.sin(-0.028)]); if (!q) return; ink.save(); ink.fillStyle = '#f6efe9'; ink.shadowColor = 'rgba(0,0,0,.7)'; label(T.cap(w), q[0], q[1], i % 2 ? 16 : 19, i % 2 ? '450' : '560', 0.86, 'center', 5, 'w' + i); ink.restore(); });
     }
-    if (!state.labels) { ink.globalAlpha = 1; return; }
+    if (!state.labels) { drawPathNotes(); drawMeteors(); ink.globalAlpha = 1; return; }
     const put = (id, name, v, mag, size, style, alpha, need) => { if (state.pick === id) return; const e = seen(v); if (!above(e)) return; const q = toPixel(e); if (!q || q[0] < -60 || q[1] < -30 || q[0] > W + 60 || q[1] > H + 30) return; const g = visibleMag(mag, e); if (g < need) return; const b = s.bodies[id]; const off = b && b.px > 6 ? b.px * (id === 'saturn' ? 2.3 : 1) : 0; label(name, q[0] + off, q[1], size, style, alpha * Math.min(1, (g - need) / 0.6 + 0.25), 'left', 5, id); };
     if (sky) { if (state.pick !== 'moon' && s.env.moon.alt > 0 && s.env.hidden < 0.01) { const q = toPixel(seen(s.env.moon.v)); if (q && above(seen(s.env.moon.v))) label('Moon', q[0] + 0.0046 / s.pixel / dpr, q[1], 17, '480', 0.95, 'left', 5, 'moon'); } if (state.pick !== 'sun' && s.env.sun.alt > 0) { const q = toPixel(seen(s.env.sun.v)); if (q && above(seen(s.env.sun.v))) label('Sun', q[0] + 0.0047 / s.pixel / dpr + 16, q[1], 17, '480', 0.95, 'left', 5, 'sun'); } }
     for (const id in s.bodies) { if (!sky && id !== paths.id) continue; const b = s.bodies[id]; put(id, T.TITLE[id], b.v, b.mag, 17, '480', 0.95, id === 'uranus' || id === 'neptune' ? 1.2 : 0.2); }
     if (s.moons && s.bodies.jupiter.px > 3) for (const q of s.moons) put('jm' + q.name, q.name, q.v, 5, 14.5, '430', 0.75, 0.3);
+    drawPathNotes();
     const deep = Math.log2(homeFov() / view.fov); // how far zoomed in
     const lim = 1.25 + Math.max(0, deep) * 1.35 + (W < 600 ? -0.4 : 0);
     if (night > 0.05) for (let i = 0; i < 700; i++) { if (stars.mag[i] > lim) break; const nm = stars.name[i]; if (!nm && deep < 2.5) continue; if (nm === 'Toliman' && deep < 7) continue; put('star:' + i, nm || C.starName(stars, i), starVec(i), stars.mag[i], 15, '400', 0.72, 0.6); }
     if (night > 0.4 && deep > 1.2) for (const f of C.MIST) if (f.mag < 50) put('mist:' + f.id, f.name, f.v, f.mag + 1, 15, 'italic 400', 0.7, 0.2);
-    if (night > 0.15 && view.fov > 9 * D2R) { const size = W < 600 ? 15.5 : 18; for (const f of C.figures) { const e = seen(f.v); if (!above(e)) continue; const q = toPixel(e); if (!q) continue; const main = figureWeight(f); if (main < (view.fov > 95 * D2R ? 3 : view.fov > 55 * D2R ? 2 : 1)) continue; if (state.pick === 'figure:' + f.id) label(f.name, q[0], q[1], size + 2, 'italic 560', 1, 'center', 5, 'f' + f.id, true); else label(f.name, q[0], q[1], size, 'italic 380', 0.56 * night, 'center', 5, 'f' + f.id); } }
-    drawPathNotes(); drawMeteors();
+    const show = (e) => { if (!sky) return 1; const q = azAlt(e); return A.clamp((Air.faintest(T.bright(q.alt, q.az, s.env)) - 0.9) / 2.5, 0, 1); };
+    if (view.fov > 9 * D2R && s.env.sunAlt < -0.03 || !sky) { const size = W < 600 ? 15.5 : 18; for (const f of C.figures) { const e = seen(f.v); if (!above(e)) continue; const q = toPixel(e); if (!q) continue; const main = figureWeight(f); if (main < (view.fov > 95 * D2R ? 3 : view.fov > 55 * D2R ? 2 : 1)) continue; if (state.pick === 'figure:' + f.id) label(f.name, q[0], q[1], size + 2, 'italic 560', 1, 'center', 5, 'f' + f.id, true); else { const g = show(e); if (g > 0.08) label(f.name, q[0], q[1], size, 'italic 400', 0.66 * g, 'center', 5, 'f' + f.id); } } }
+    drawMeteors();
     ink.globalAlpha = 1; ink.shadowBlur = 0;
   }
   const weightCache = {};
@@ -260,7 +267,7 @@
       if (state.mode !== 'paths') paths.back = { t: state.t, live: state.live, az: view.az, alt: view.alt, fov: view.fov, rate: state.rate };
       Object.assign(paths, { id, from: r.a, to: r.b, points: r.pts, stations: r.st, playing: true }); state.mode = 'paths'; state.rate = 0; state.live = false; state.t = A.msFromJd(r.a); state.pick = null; state.track = false; pickLines();
       let c = [0, 0, 0]; for (const q of r.pts) c = A.add(c, q.v); c = A.unit(c); let ext = 0; for (const q of r.pts) ext = Math.max(ext, A.angle(c, q.v));
-      const e = azAlt(A.mv(eclFrame, c)); move = null; view.az = e.az; view.alt = e.alt; view.fov = A.clamp(ext * (W < H ? 4.2 : 2.7), 14 * D2R, 120 * D2R); adapt = null;
+      const e = azAlt(A.mv(eclFrame, c)); move = null; view.az = e.az; view.alt = e.alt; const free = W > 820 && document.body.classList.contains('open') ? W - 372 : W; view.fov = A.clamp(4 * Math.atan(Math.sqrt(W * H) * Math.tan(ext / 2) / (0.78 * free / 2) / 2), 14 * D2R, 130 * D2R); adapt = null;
       $('paths').hidden = false; $('ribbonWrap').hidden = true; note(''); layout(); if (state.tab === 'paths') showTab('paths'); 
     });
   }
@@ -278,7 +285,7 @@
   function drawPathNotes() {
     if (state.mode !== 'paths') return; const jd = jdNow(); let lastM = -1;
     const at = (t) => { const f = (t - paths.from) / (paths.to - paths.from) * (paths.points.length - 1), i = A.clamp(Math.floor(f), 0, paths.points.length - 2), u = f - i; return A.unit(A.add(A.scale(paths.points[i].v, 1 - u), A.scale(paths.points[i + 1].v, u))); };
-    paths.stations.forEach((q, i) => { if (q.jd > jd) return; const p = toPixel(seen(at(q.jd))); if (!p) return; label((i ? 'Goes on: ' : 'Turns back: ') + K.date('UTC', A.msFromJd(q.jd), false), p[0], p[1], 15.5, '520', 0.95, i ? 'right' : 'left', i ? 22 : -14, 'st' + i, true); ink.globalAlpha = 0.95; ink.beginPath(); ink.arc(p[0], p[1], 3.2, 0, TAU); ink.fill(); });
+    paths.stations.forEach((q, i) => { if (q.jd > jd) return; const p = toPixel(seen(at(q.jd))); if (!p) return; let dy = -13; for (const o of paths.points) { if (Math.abs(o.jd - q.jd) < 20) continue; const w = toPixel(seen(o.v)); if (w && Math.abs(w[0] - p[0]) < 14) { if (w[1] < p[1]) dy = 25; break; } } label((i ? 'Goes on: ' : 'Turns back: ') + K.date('UTC', A.msFromJd(q.jd), false), p[0], p[1], 15.5, '520', 0.95, i ? 'left' : 'right', dy, 'st' + i, true); ink.globalAlpha = 0.95; ink.beginPath(); ink.arc(p[0], p[1], 3.2, 0, TAU); ink.fill(); });
     for (let t = paths.from; t <= Math.min(jd, paths.to); t += 1) { const w = K.wall('UTC', A.msFromJd(t)); if (w.day !== 1 || w.month === lastM) continue; lastM = w.month; const p = toPixel(seen(at(t))); if (!p) continue; ink.globalAlpha = 0.8; ink.beginPath(); ink.arc(p[0], p[1], 2, 0, TAU); ink.fill(); label(K.MONTHS[w.month - 1].slice(0, 3), p[0], p[1], 14.5, '430', 0.78, 'center', 18, 'mo' + t); }
   }
 
@@ -286,18 +293,19 @@
   let ribbonKey = '', ribbon = null, nightKey = '';
   function dirtyRibbon() { ribbonKey = ''; }
   function makeRibbon() {
+    if ($('ribbon').clientWidth < 40) return;           // hidden behind the notebook on a phone
     const z = state.place.zone, w = K.wall(z, state.t), before = w.hour < 12, key = [state.place.name, w.year, w.month, w.day, before, state.dark, $('ribbon').clientWidth].join(); if (key === ribbonKey) return; ribbonKey = key;
     const noon = K.instant(z, w.year, w.month, w.day, 12, 0) - (before ? DAY : 0), nw = K.wall(z, noon), from = K.instant(z, nw.year, nw.month, nw.day, 12, 0), next = new Date(Date.UTC(nw.year, nw.month - 1, nw.day + 1)), to = K.instant(z, next.getUTCFullYear(), next.getUTCMonth() + 1, next.getUTCDate(), 12, 0);
-    const c = $('band'), cw = $('ribbon').clientWidth, ch = $('ribbon').clientHeight, d = Math.min(2, devicePixelRatio || 1); c.width = cw * d; c.height = ch * d; const g = c.getContext('2d'); g.scale(d, d);
+    const c = $('band'), cw = $('ribbon').clientWidth, ch = $('ribbon').clientHeight, d = Math.min(2, devicePixelRatio || 1); const g = c.getContext('2d');
     const r = ribbon = { from, to, cw }; const n = 96, place = state.place, zen = state.zenith;
     run('ribbon', (function* () {
       const cols = []; for (let i = 0; i <= n; i++) { const e = T.moment(A.jdFromMs(from + (to - from) * i / n), place, zen, 0); e.townAz = 0; const pick = [[55, 90], [18, 50], [2, 20]].map(([a, q]) => skyColour(a * D2R, e.sunAz + q * D2R, e)); const mean = Math.exp((Math.log(T.bright(PI / 2 - .01, 0, e)) + Math.log(T.bright(0.5, e.sunAz + PI / 2, e))) / 2), t = toneFor(mean); t[1] *= 1.7; cols.push({ c: pick.map((x) => 'rgb(' + screenColour(x, t).map((v) => Math.round(v * 255)).join() + ')'), moon: e.moonAlt, lit: e.moonFacts.lit, light: Air.lum(screenColour(pick[1], t)) > 0.5 }); if (i % 6 === 0) yield; }
       return cols;
     })(), (cols) => {
-      if (ribbon !== r) return; const sw = cw / n;
-      for (let i = 0; i < n; i++) { const q = g.createLinearGradient(0, 0, 0, ch); cols[i].c.forEach((x, k) => q.addColorStop([0, 0.72, 1][k], x)); g.fillStyle = q; g.fillRect(i * sw, 0, sw + 1, ch); }
+      if (ribbon !== r) return; const sw = cw / n; c.width = cw * d; c.height = ch * d; g.scale(d, d);
+      const tiny = document.createElement('canvas'); tiny.width = n + 1; tiny.height = 4; const tg = tiny.getContext('2d'); cols.forEach((q, i) => [0, 1, 1, 2].forEach((k, y) => { tg.fillStyle = q.c[k]; tg.fillRect(i, y, 1, 1); })); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(tiny, 0.5, 0.5, n, 3, 0, 0, cw, ch);
       g.beginPath(); let on = false; cols.forEach((q, i) => { const y = ch * (0.96 - 0.84 * q.moon / (PI / 2)), x = i * sw; if (q.moon > 0) { if (on) g.lineTo(x, y); else g.moveTo(x, y); on = true; } else on = false; }); g.strokeStyle = 'rgba(255,250,235,' + (0.35 + 0.55 * cols[48].lit) + ')'; g.lineWidth = 1.6; g.stroke();
-      g.font = '500 14px ' + FACE; g.textBaseline = 'bottom'; [[15, '3 pm'], [18, '6 pm'], [21, '9 pm'], [24, 'midnight'], [27, '3 am'], [30, '6 am'], [33, '9 am']].forEach(([h, t]) => { if (cw < 420 && h % 6) return; const dd = new Date(Date.UTC(nw.year, nw.month - 1, nw.day + (h >= 24 ? 1 : 0))), ms = K.instant(z, dd.getUTCFullYear(), dd.getUTCMonth() + 1, dd.getUTCDate(), h % 24, 0), x = (ms - from) / (to - from) * cw, k = cols[Math.round(x / cw * n)]; g.fillStyle = k.light ? '#10151c' : '#fff'; g.shadowColor = k.light ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.8)'; g.shadowBlur = 3; const tw = g.measureText(t).width; g.fillText(t, x - tw / 2, ch - 5); g.shadowBlur = 0; g.globalAlpha = 0.6; g.fillRect(x - 0.5, 0, 1, 5); g.globalAlpha = 1; });
+      g.font = '500 14px ' + FACE; g.textBaseline = 'bottom'; [[15, '3 pm'], [18, '6 pm'], [21, '9 pm'], [24, 'midnight'], [27, '3 am'], [30, '6 am'], [33, '9 am']].forEach(([h, t]) => { if (cw < 420 && h % 6) return; const dd = new Date(Date.UTC(nw.year, nw.month - 1, nw.day + (h >= 24 ? 1 : 0))), ms = K.instant(z, dd.getUTCFullYear(), dd.getUTCMonth() + 1, dd.getUTCDate(), h % 24, 0), x = (ms - from) / (to - from) * cw, k = cols[A.clamp(Math.round(x / cw * n), 0, n)]; g.fillStyle = k.light ? '#10151c' : '#fff'; g.shadowColor = k.light ? 'rgba(255,255,255,.6)' : 'rgba(0,0,0,.8)'; g.shadowBlur = 3; const tw = g.measureText(t).width; g.fillText(t, x - tw / 2, ch - 5); g.shadowBlur = 0; g.globalAlpha = 0.6; g.fillRect(x - 0.5, 0, 1, 5); g.globalAlpha = 1; });
     });
   }
   function moveHand() { if (!ribbon) return; const u = A.clamp((state.t - ribbon.from) / (ribbon.to - ribbon.from), 0, 1); $('hand').style.left = u * 100 + '%'; const el = $('ribbon'), w = K.wall(state.place.zone, state.t), v = w.hour * 60 + w.minute; if (el.getAttribute('aria-valuenow') !== String(v)) { el.setAttribute('aria-valuenow', v); el.setAttribute('aria-valuetext', K.timeOf(w.hour, w.minute)); } }
@@ -306,9 +314,13 @@
   let topKey = '';
   function drawTop() {
     const z = state.place.zone, key = Math.floor(state.t / 60000) + state.place.name + state.mode + (state.rate > 100); if (key === topKey) return; topKey = key;
-    if (state.mode === 'paths') { $('placeName').textContent = state.place.name; $('dateName').textContent = K.date('UTC', state.t) + ', against the stars'; $('zoneName').textContent = 'The hill and the turning of the Earth are taken away, so only the planet moves.'; return; }
-    $('placeName').textContent = state.place.name; $('dateName').textContent = K.longDate(z, state.t) + ', ' + K.time(z, state.t);
-    const off = K.offsetText(z, state.t), nm = K.zoneName(z, state.t); $('zoneName').textContent = typeof z !== 'string' ? 'Clock: ' + off + ', from the longitude' : 'Clock: ' + nm + (nm.startsWith('GMT') || nm.startsWith('UTC') || off === nm ? '' : ' (' + off + ')');
+    if (state.mode === 'paths') { $('lead').textContent = T.TITLE[paths.id] + ' among the stars'; $('placeName').hidden = true; $('dateName').textContent = K.date('UTC', state.t); $('zoneName').textContent = 'The hill and the turning of the Earth are taken away, so only the planet moves.'; return; }
+    $('lead').textContent = 'The sky over'; $('placeName').hidden = false; $('placeName').textContent = state.place.name; $('dateName').textContent = K.longDate(z, state.t) + ', ' + K.time(z, state.t);
+    $('zoneName').textContent = clockWords(z, state.t);
+  }
+  function clockWords(z, t) { // which clock is being shown
+    const off = K.offsetText(z, t), nm = K.zoneName(z, t); if (typeof z !== 'string') return 'Clock: ' + off + ', from the longitude'; if (z === 'UTC') return 'Clock: UTC';
+    return 'Clock: ' + (state.place.custom ? z.split('/').pop().replace(/_/g, ' ') : state.place.name) + ' time, ' + off + (/^(GMT|UTC)/.test(nm) ? '' : ' (' + nm + ')');
   }
   let glassKey = '';
   function drawGlass() { const f = view.fov / homeFov(), t = f > 0.62 ? '' : f > 0.2 ? 'A closer look' : f > 0.055 ? 'As through binoculars: fainter stars appear' : f > 0.012 ? 'As through a strong spotting scope' : 'As through a telescope'; if (t !== glassKey) { glassKey = t; $('glass').textContent = t; } }
@@ -328,6 +340,7 @@
     layout(); dirtyRibbon();
   }
   function layout() { // keep the middle of the view in the middle of the free part of the window
+    keepOff = ['top', 'foot'].map((q) => { const r = $(q).getBoundingClientRect(); return [r.left - 4, r.top, q === 'top' ? Math.max(...[...$(q).children].map((c) => { const g = document.createRange(); g.selectNodeContents(c); return g.getBoundingClientRect().right; })) + 8 : r.right, r.bottom + 4]; });
     const phone = W <= 820, open = document.body.classList.contains('open'), foot = $('foot').getBoundingClientRect().height; document.documentElement.style.setProperty('--tabsH', (phone ? $('tabs').getBoundingClientRect().height + 8 + 12 : 0) + 'px');
     const pb = phone && open ? $('panel').getBoundingClientRect().height + 64 : foot; view.tx = !phone && open ? 186 : 0; view.ty = -pb / 2 * (phone ? 0.86 : 0.55);
   }
@@ -348,12 +361,12 @@
   }
   function paint(now) {
     if (Air.version() !== airVersion) { airVersion = Air.version(); R.uploadAir(); }
-    const lf = leafNow(), lk = state.place.name + lf[1]; if (landKey !== lk) { landKey = lk; R.setLand(land, lf[0]); }
+    const lf = leafNow(), lk = state.place.name + lf[1]; if (landKey !== lk && state.mode === 'sky') { landKey = lk; run('trees', R.setLand(land, lf[0]), () => {}); }
     const w = K.wall(state.place.zone, state.t), hour = w.hour + w.minute / 60, L = state.place.land, half = Math.max(W, H) / 2 / kpx;
     const lowest = view.alt - 2 * Math.atan((H / 2 + Math.abs(view.sy)) / kpx) - (view.fov > 90 * D2R ? 0.6 : half * 0.3);
     const gust = calm.matches ? 0 : 0.75 + 0.35 * Math.sin(now / 5300) + 0.2 * Math.sin(now / 1900);
-    R.draw({ view: { cam, proj: [kpx / (W / 2), kpx / (H / 2), view.sx / (W / 2), -view.sy / (H / 2)], pixel: scene.pixel, lowest }, env: scene.env2, toSky: scene.toSky, tone: scene.tone, dpr, time: now / 1000, gain: scene.gain, grow: scene.grow, twinkle: scene.twinkle, faintest: scene.faintest, beta: scene.beta, wander: scene.wander, discs: scene.discs, wayStrength: scene.wayStrength, space: scene.space, landAlpha: scene.space ? 0 : 1,
-      lines: [{ name: 'figs', width: 1.1, alpha: state.lines ? 0.30 * scene.nightness * (state.mode === 'paths' ? 0.8 : 1) : 0 }, { name: 'pick', width: 1.5, alpha: 0.62 * Math.max(0.25, scene.nightness) }, { name: 'path', width: 2.2, alpha: 1 }],
+    R.draw({ view: { cam, proj: [kpx / (W / 2), kpx / (H / 2), view.sx / (W / 2), -view.sy / (H / 2)], pixel: scene.pixel, lowest }, env: scene.env2, toSky: scene.toSky, tone: scene.tone, hue: scene.hue, dpr, time: now / 1000, gain: scene.gain, grow: scene.grow, twinkle: scene.twinkle, faintest: scene.faintest, beta: scene.beta, wander: scene.wander, discs: scene.discs, wayStrength: scene.wayStrength, space: scene.space, landAlpha: scene.space ? 0 : 1,
+      lines: [{ name: 'figs', width: 1.1, fade: true, alpha: state.lines ? (state.mode === 'paths' ? 0.24 : 0.30) : 0 }, { name: 'pick', width: 1.5, alpha: 0.62 * Math.max(0.25, scene.nightness) }, { name: 'path', width: 2.2, alpha: 1 }],
       snow: L === 'ice' || L === 'fir' ? 1 : 0, dry: L === 'green' ? (lf[1] === 'bare' ? 0.35 : 0.1) : L === 'dry' ? 0.5 : 0, wind: gust, hour, leafInk: lf[1] === 'gold' ? [0.16, 0.085, 0.02] : null, lampCount: { wild: 0, village: 58, town: 330, city: 700 }[state.dark], lampSize: state.dark === 'city' ? 0.8 : 1, train: train(now, hour) });
   }
   function train(now, hour) { // a late train crosses the valley now and then
@@ -367,7 +380,7 @@
   function pausePlay() { state.rate = 1; playEnd = 0; $('play').textContent = 'Play the night'; $('play').setAttribute('aria-pressed', 'false'); }
   function goTo(ms, id, fov) { pausePlay(); if (state.mode === 'paths') endPath(); setTime(ms); adapt = null; frameView(); build(performance.now()); if (id) focus(id, fov); }
   function focus(id, fov, keep) { // turn to face something, leaving the horizon in the picture when it is low
-    state.pick = id; state.track = !!keep; if (R) pickLines(); const v = vecOf(id); if (!v) return; const q = azAlt(seen(v)); if (q.alt < -0.01) return false;
+    state.pick = id; state.track = !!keep || !!fov && fov < 6 * D2R; if (R) pickLines(); const v = vecOf(id); if (!v) return; const q = azAlt(seen(v)); if (q.alt < -0.01) return false;
     const f = fov || Math.max(view.fov, 42 * D2R), half = 2 * Math.atan((H / 2 - Math.abs(view.ty)) / (Math.sqrt(W * H) / 2 / Math.tan(f / 4))) ; lookAt(q.az, fov && fov < 30 * D2R ? q.alt : Math.max(q.alt - half * 0.12, Math.min(q.alt, half - 7 * D2R)), Math.min(f, FOV_MAX)); return true;
   }
 
@@ -401,15 +414,17 @@
   function pageFind() {
     open('find'); const box = el('input', { type: 'search', placeholder: 'A star, planet or constellation', 'aria-label': 'Search the sky', autocomplete: 'off', spellcheck: 'false' }), out = el('ul', { class: 'things' });
     const all = [...bodyIds.map((id) => ({ id, name: T.cap(T.TITLE[id]).replace('The ', ''), kind: id === 'moon' ? 'moon' : id === 'sun' ? 'star' : 'planet' }))]; for (const i in stars.name) if (stars.mag[i] < 4.6) all.push({ id: 'star:' + i, name: stars.name[i], kind: 'star in ' + C.byCon[stars.cons[stars.con[i]]].name }); C.figures.forEach((f) => all.push({ id: 'figure:' + f.id, name: f.name, kind: f.meaning })); C.MIST.forEach((f) => all.push({ id: 'mist:' + f.id, name: f.name, kind: f.kind })); all.push({ id: 'milkyway', name: 'Milky Way', kind: 'our galaxy' });
-    const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    const plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u00f8/g, 'o');
     const also = { 'pole star': 'Polaris', 'north star': 'Polaris', plough: 'Ursa Major', 'big dipper': 'Ursa Major', 'southern cross': 'Crux', 'seven sisters': 'Pleiades', 'alpha centauri': 'Rigil Kentaurus', 'evening star': 'Venus', 'morning star': 'Venus', teapot: 'Sagittarius', 'summer triangle': 'Vega', 'dog star': 'Sirius' };
     function draw() {
       const q = plain(box.value.trim()); let hit; if (!q) hit = all.filter((x) => bodyIds.includes(x.id) || ['Orion', 'Ursa Major', 'Cassiopeia', 'Crux', 'Scorpius', 'Sirius', 'Polaris', 'Betelgeuse', 'Vega', 'Pleiades', 'Andromeda Galaxy', 'Large Magellanic Cloud', 'Milky Way'].includes(x.name)); else { const al = Object.keys(also).filter((k) => k.startsWith(q)).map((k) => also[k]); hit = all.filter((x) => al.includes(x.name) || plain(x.name).includes(q) || plain(x.kind).includes(q)); hit.sort((a, b) => (plain(b.name).startsWith(q) - plain(a.name).startsWith(q)) || 0); }
-      out.replaceChildren(...hit.slice(0, 40).map((x) => { const v = vecOf(x.id), s = azAlt(seen(v)); return el('li', {}, el('button', { type: 'button', on: () => find(x.id) }, x.name, el('span', {}, s.alt > 0.02 ? 'up, ' + T.compass(s.az) : 'below the horizon'))); })); if (!hit.length) out.append(el('li', { class: 'wait' }, 'Nothing by that name here. Try a planet, a bright star or a constellation.'));
+      out.replaceChildren(...hit.slice(0, 40).map((x) => { const v = vecOf(x.id), s = azAlt(seen(v)); return el('li', {}, el('button', { type: 'button', on: () => find(x.id) }, x.name, el('span', {}, s.alt > 0.02 ? (dimmed(x.id, v) || 'up, ' + T.compass(s.az)) : 'below the horizon'))); })); if (!hit.length) out.append(el('li', { class: 'wait' }, 'Nothing by that name here. Try a planet, a bright star or a constellation.'));
     }
     box.addEventListener('input', draw); box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = out.querySelector('button'); if (b) b.click(); } });
     const kids = [el('h2', {}, 'Find it for me'), el('p', { class: 'soft' }, 'Choose something and the view turns to it, or you learn when it rises.'), box, out, el('fieldset', {}, el('legend', {}, 'Written on the sky'), el('div', { class: 'choice' }, toggle('Lines', 'lines'), toggle('Names', 'labels')))]; draw(); fill(...kids);
   }
+  // why a thing that is up cannot be seen just now, or nothing if it can
+  function dimmed(id, v) { const k = id.split(':')[0]; if (id === 'sun' || id === 'moon' || id === 'milkyway' || k === 'figure' || k === 'shower' || magOf(id) > 50) return ''; if (visibleMag(magOf(id) + (k === 'mist' ? 1 : 0), seen(v)) - scene.gain >= 0) return ''; return magOf(id) > 5.6 ? 'up, but too faint' : 'up, but the sky is too bright'; }
   function toggle(text, key) { const b = el('button', { type: 'button', 'aria-pressed': state[key], on: () => { state[key] = !state[key]; b.setAttribute('aria-pressed', state[key]); store.set(key, state[key]); } }, text); return b; }
   function find(id) { if (state.mode === 'paths') endPath(); const v = vecOf(id), q = azAlt(seen(v)); if (q.alt > 0) focus(id, id.startsWith('mist:') ? 24 * D2R : undefined); else { state.pick = null; state.track = false; if (R) pickLines(); } card(id); }
 
@@ -421,9 +436,9 @@
     fill(el('h2', {}, c.title), el('p', { class: 'soft' }, c.sub + '.'), c.text ? el('p', {}, c.text) : null, place, acts, dl);
     const v = vecOf(id), s = azAlt(seen(v)), up = s.alt > 0.015, planetPath = ['mercury', 'venus', 'mars', 'jupiter', 'saturn'].includes(id);
     if (state.mode === 'paths') { place.hidden = true; return; }
-    const g = magOf(id) < 50 ? visibleMag(magOf(id) + (k[0] === 'mist' ? 1 : 0), seen(v)) - scene.gain : 1, hid = up && g < 0 && id !== 'sun' && id !== 'moon' && k[0] !== 'figure';
-    place.textContent = up ? T.cap(T.where(s.alt, s.az)) + ' now' + (hid ? (scene.env.sunAlt > -0.2 ? ', but the sky is too bright to see it.' : ', but too faint to see from here.') : '.') : 'Below the horizon now.';
-    if (up) { acts.append(el('button', { type: 'button', class: 'btn', on: () => { focus(id, undefined, true); } }, 'Keep it in view')); if (['moon', 'jupiter', 'saturn', 'venus', 'mars'].includes(id) || k[0] === 'mist') acts.append(el('button', { type: 'button', class: 'btn', on: () => { const r = id === 'moon' ? 1.6 * D2R : k[0] === 'mist' ? A.clamp(C.MIST.find((x) => x.id === k[1]).major / 60 * 4.5 * D2R, 4 * D2R, 50 * D2R) : { jupiter: 0.42, saturn: 0.24, venus: 0.24, mars: 0.22 }[id] * D2R; focus(id, r, true); } }, 'Zoom in')); }
+    const hid = up ? dimmed(id, v) : '';
+    place.textContent = up ? T.cap(T.where(s.alt, s.az)) + ' now' + (hid ? hid.slice(2) + ' to see it by eye.' : '.') : 'Below the horizon now.';
+    if (up) { acts.append(el('button', { type: 'button', class: 'btn', on: () => { focus(id, undefined, true); } }, 'Keep it in view')); if (['moon', 'jupiter', 'saturn', 'venus', 'mars'].includes(id) || k[0] === 'mist') acts.append(el('button', { type: 'button', class: 'btn', on: () => { const r = id === 'moon' ? 1.6 * D2R : k[0] === 'mist' ? A.clamp(C.MIST.find((x) => x.id === k[1]).major / 60 * 4.5 * D2R, 4 * D2R, 50 * D2R) : { jupiter: 0.16, saturn: 0.055, venus: 0.05, mars: 0.045 }[id] * D2R; focus(id, r, true); } }, 'Zoom in')); }
     if (planetPath) acts.append(el('button', { type: 'button', class: 'btn', on: () => { startPath(id); pagePaths(); } }, 'Show its path'));
     // rising and setting, worked out in slices
     const arg = bodyArg(id), jd = scene.jd, ob = state.place;
@@ -431,7 +446,7 @@
       if (!place.isConnected) return; const nx = r.find((q) => q.up !== up) || r[0]; const at = (q) => K.time(z, A.msFromJd(q.jd)), sm = (q) => K.wall(z, A.msFromJd(q.jd)).day === K.wall(z, state.t).day ? '' : ' tomorrow';
       if (up) place.append(nx ? ' It sets at ' + at(nx) + sm(nx) + '.' : ' It never sets here' + (bodyIds.includes(id) ? ' today.' : '.'));
       else if (nx) { place.textContent = 'Below the horizon now. It rises at ' + at(nx) + sm(nx) + ' in the ' + T.compass(A.altitudeAt(nx.jd, ob, arg).az) + '.'; acts.prepend(el('button', { type: 'button', class: 'btn main', on: () => goWhenUp(id, nx.jd) }, 'Go to when it is up')); }
-      else { place.textContent = bodyIds.includes(id) ? 'It does not rise here today.' : 'It never rises here. You would have to travel ' + (arg[2] > 0 ? 'north' : 'south') + ' to see it.'; }
+      else { place.textContent = bodyIds.includes(id) ? 'It does not rise here today.' : 'It never rises here. You would have to travel ' + (arg[2] > 0 ? 'north' : 'south') + ' to see it.'; if (typeof arg !== 'string') { const far = (p) => { const a = Math.cos((p.lon - ob.lon) * D2R) * Math.cos(p.lat * D2R) * Math.cos(ob.lat * D2R) + Math.sin(p.lat * D2R) * Math.sin(ob.lat * D2R); return -a; }, dec = Math.asin(arg[2]) * R2D, there = PLACES.filter((p) => 90 - Math.abs(p.lat - dec) > 30 && Math.abs(p.lat) < 60).sort((a, b) => far(a) - far(b))[0]; if (there) acts.append(el('button', { type: 'button', class: 'btn main', on: () => { setPlace(there); const t = A.crossings(there, arg, jdNow(), jdNow() + 1.05, -0.567 * D2R, 18).find((q) => q.up); goWhenUp(id, t ? t.jd : jdNow()); } }, 'See it from ' + there.name)); } }
     });
   }
   function goWhenUp(id, rise) { // a moment when it is well up and, if it can be, the sky is dark
@@ -443,16 +458,17 @@
   function pageMoments() {
     open('moments'); const w = K.wall(state.place.zone, state.t), two = (n) => String(n).padStart(2, '0');
     const d = el('input', { type: 'date', min: A.YEAR_MIN + '-01-01', max: A.YEAR_MAX + '-12-31', value: w.year + '-' + two(w.month) + '-' + two(w.day) }), t = el('input', { type: 'time', value: two(w.hour) + ':' + two(w.minute) }), ans = el('div', { 'aria-live': 'polite' }), err = el('p', { class: 'soft', role: 'status' });
+    const showDate = () => { const q = K.wall(state.place.zone, state.t); d.value = String(q.year).padStart(4, '0') + '-' + two(q.month) + '-' + two(q.day); t.value = two(q.hour) + ':' + two(q.minute); };
     const go = () => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(d.value), h = /^(\d\d):(\d\d)/.exec(t.value || '21:00'); if (!m || +m[1] < A.YEAR_MIN || +m[1] > A.YEAR_MAX) { err.textContent = 'Please choose a date between the years ' + A.YEAR_MIN + ' and ' + A.YEAR_MAX + '.'; return; } err.textContent = ''; goTo(K.instant(state.place.zone, +m[1], +m[2], +m[3], +h[1], +h[2])); };
-    const ask = (name, gen, say) => el('li', {}, el('button', { type: 'button', on: () => { if (state.mode === 'paths') endPath(); ans.replaceChildren(el('p', { class: 'busy' }, 'Searching ahead.')); ans.scrollIntoView({ block: 'nearest' }); run('moment', gen(), (r) => { const a = say(r); ans.replaceChildren(el('div', { class: 'answer' }, el('strong', {}, a[0]), a[1])); ans.scrollIntoView({ block: 'nearest' }); if (a[2]) goTo(A.msFromJd(a[2]), a[3], a[4]); }, (jd) => { const b = ans.querySelector('.busy'); if (b && jd) b.textContent = 'Searching ahead. Reached ' + Math.floor(A.yearFromJd(jd)) + '.'; }); } }, name));
+    const ask = (name, gen, say) => el('li', {}, el('button', { type: 'button', on: () => { if (state.mode === 'paths') endPath(); ans.replaceChildren(el('p', { class: 'busy' }, 'Searching ahead.')); ans.scrollIntoView({ block: 'nearest' }); run('moment', gen(), (r) => { const a = say(r); ans.replaceChildren(el('div', { class: 'answer' }, el('strong', {}, a[0]), a[1])); ans.scrollIntoView({ block: 'nearest' }); if (a[2]) { goTo(A.msFromJd(a[2]), a[3], a[4]); showDate(); } }, (jd) => { const b = ans.querySelector('.busy'); if (b && jd) b.textContent = 'Searching ahead. Reached ' + Math.floor(A.yearFromJd(jd)) + '.'; }); } }, name));
     const z = () => state.place.zone, day = (jd) => K.longDate(z(), A.msFromJd(jd)), tm = (jd) => K.time(z(), A.msFromJd(jd)), here = state.place.custom ? 'this spot' : state.place.name, jd0 = () => jdNow() + 0.04, none = ['Nothing found', 'There is none from here before the year ' + (A.YEAR_MAX + 1) + ', where this page stops.'];
     const once = (f) => function* () { yield; return f(); };
     const items = [
       ask('Next full Moon', once(() => E.nextPhase(jd0(), 0.5)), (r) => { const n = nearNight(r); return [day(r), 'The Moon is exactly full at ' + tm(r) + '.' + (Math.abs(n - r) > 0.02 ? ' It is ' + (A.altitudeAt(r, state.place, 'moon').alt < 0 ? 'below the horizon' : 'daytime') + ' here just then, so this is the nearest night hour, ' + tm(n) + '.' : ''), n, 'moon']; }),
       ask('Next eclipse of the Moon', () => E.findLunarEclipse(jd0(), state.place), (r) => r ? [day(r.best.jd), (r.kind === 'total' ? 'A total eclipse. The Moon is wholly in shadow from ' + tm(r.total[0]) + ' to ' + tm(r.total[1]) + '.' : 'A partial eclipse. At most ' + Math.round(r.magnitude * 100) + '% of the Moon\u2019s width is in shadow.') + ' Seen from ' + here + ', the best moment is ' + tm(r.best.jd) + ', ' + T.where(A.lift(r.best.alt), r.best.az) + '. The faint eclipses that only graze the outer shadow are left out.', r.best.jd, 'moon', 9 * D2R] : none),
       ask('Next eclipse of the Sun', () => E.findSolarEclipse(jd0(), state.place, 'any'), sunSay), ask('Next total eclipse of the Sun right here', () => E.findSolarEclipse(jd0(), state.place, 'total'), sunSay),
-      ask('Next time two planets are close', () => E.findClosePair(jd0(), state.place), (r) => r ? [day(r.best.jd), T.cap(T.TITLE[r.a]) + ' and ' + T.TITLE[r.b] + ' are ' + T.apart(r.best.sep) + ' apart, at ' + (r.best.sep * R2D).toFixed(1) + ' degrees. Look at ' + tm(r.best.jd) + ', ' + T.where(A.lift(r.best.alt), r.best.az) + '.', r.best.jd, r.a, 24 * D2R] : none),
-      ask('Best night for shooting stars', () => E.findMeteorNight(jd0(), state.place, state.zenith), (r) => { if (!r) return ['Not for these years', 'Meteor showers drift and change, so this page only predicts them from 1950 to 2100.']; const b = r.best, moon = b.moonLit < 0.12 ? 'The Moon is a thin crescent or new, so the sky is dark.' : b.moonAlt < 0 ? 'The Moon is ' + Math.round(b.moonLit * 100) + '% lit but below the horizon at the best hour.' : 'The Moon is ' + Math.round(b.moonLit * 100) + '% lit and up, which spoils it: without the Moon it would be about ' + T.roundRate(b.noMoon) + '.'; return ['The ' + b.shower.name + ', ' + day(b.jd), 'The best of the coming year from ' + here + '. Expect about ' + T.roundRate(b.rate) + ' an hour around ' + tm(b.jd) + ', with an open view of the sky. ' + moon + ' Meteors cross the picture as often as they would in life.', b.jd, 'shower:' + b.shower.name, 90 * D2R]; }),
+      ask('Next time two planets are close', () => E.findClosePair(jd0(), state.place, 3), (r) => r ? [day(r.best.jd), T.cap(T.TITLE[r.a]) + ' and ' + T.TITLE[r.b] + ' are ' + T.apart(r.best.sep) + ' apart, at ' + (r.best.sep * R2D).toFixed(1) + ' degrees. Look at ' + tm(r.best.jd) + ', ' + T.where(A.lift(r.best.alt), r.best.az) + '.', r.best.jd, r.a, 24 * D2R] : none),
+      ask('Best night for shooting stars', () => E.findMeteorNight(jd0(), state.place, state.zenith), (r) => { if (!r) return ['Not for these years', 'Meteor showers drift and change, so this page only predicts them from 1950 to 2100.']; const b = r.best, moon = b.moonLit < 0.12 ? 'The Moon is a thin crescent or new, so the sky is dark.' : b.moonAlt < 0 ? 'The Moon is ' + Math.round(b.moonLit * 100) + '% lit but below the horizon at the best hour.' : 'The Moon is ' + Math.round(b.moonLit * 100) + '% lit and up, which spoils it: without the Moon it would be about ' + T.roundRate(b.noMoon) + '.'; return ['The ' + b.shower.name + ', ' + day(b.jd), 'The best of the coming year from ' + here + '. Expect about ' + T.roundRate(b.rate) + ' an hour around ' + K.time(z(), A.msFromJd(b.jd), 5) + ', with an open view of the sky. ' + moon + ' Meteors cross the picture as often as they would in life.', b.jd, 'shower:' + b.shower.name, 90 * D2R]; }),
       ask('Next equinox or solstice', once(() => { const a = [0, 1, 2, 3].map((q) => ({ q, jd: E.nextSeason(jd0(), q) })).sort((x, y) => x.jd - y.jd)[0]; return a; }), (r) => [day(r.jd), ['The March equinox: day and night are almost equal everywhere.', 'The June solstice: the longest day in the north, the shortest in the south.', 'The September equinox: day and night are almost equal everywhere.', 'The December solstice: the shortest day in the north, the longest in the south.'][r.q] + ' It falls at ' + tm(r.jd) + '.', r.jd])];
     fill(el('h2', {}, 'Moments'), el('p', { class: 'soft' }, 'Each one is worked out for ' + here + ', starting from the date shown.'), el('ul', { class: 'things' }, ...items), ans, el('h3', {}, 'A date of your own'), el('div', { class: 'pair' }, el('label', { class: 'field' }, 'Date', d), el('label', { class: 'field' }, 'Time', t)), el('div', { class: 'row' }, el('button', { type: 'button', class: 'btn main', on: go }, 'Go there')), err, el('p', { class: 'note' }, 'Any date from ' + A.YEAR_MIN + ' to ' + A.YEAR_MAX + '. Far from today the slowing of the Earth is not known exactly, so eclipse times drift by up to a few minutes by the last century.'));
   }
@@ -467,13 +483,14 @@
     open('paths'); const id = state.mode === 'paths' ? paths.id : null, names2 = ['mercury', 'venus', 'mars', 'jupiter', 'saturn'];
     const kids = [el('h2', {}, 'How the planets wander'), el('p', { class: 'soft' }, 'Hold the stars still, let the months run, and a planet draws a loop.'), el('div', { class: 'choice', style: 'margin:14px 0 4px' }, ...names2.map((q) => el('button', { type: 'button', 'aria-pressed': q === id, on: () => startPath(q) }, T.TITLE[q])))];
     kids.push(el('p', { class: 'busy', role: 'status', style: 'min-height:0;margin:10px 0 0' }, msg));
+    if (!id) kids.push(el('p', {}, 'The word planet comes from the Greek for wanderer. Night by night they creep along among the stars, mostly eastwards, but now and then each one stops, goes back for some weeks and starts again.'), el('p', {}, 'Choose one to see its next turn. Mars is a good one to start with: its loop is wide, and it shines brightest just as it runs backwards.'));
     if (id) { const n = T.TITLE[id], z = 'UTC', d = (q) => K.date(z, A.msFromJd(q.jd)), inner = id === 'mercury' || id === 'venus'; kids.push(el('h3', {}, 'Why it turns back'), el('p', {}, inner ? n + ' runs round the Sun on a track inside ours, and every so often it laps us. As it sweeps past it seems to stop, slide backwards against the far stars and go on again, though it never really turns.' : 'The Earth runs round the Sun on a track inside that of ' + n + ', and faster, so we keep overtaking it. While we pass, ' + n + ' seems to stop and slide backwards against the far stars, just as a slower car seems to drift back when you overtake it.'), el('p', {}, 'This time ' + n + ' turns back on ' + d(paths.stations[0]) + ' and goes on from ' + d(paths.stations[1]) + '. The backward part is drawn in orange.')); }
     fill(...kids);
   }
 
   // ---------- place page ----------
   function pagePlace() {
-    open('place'); const box = el('input', { type: 'search', placeholder: 'A city', 'aria-label': 'Search the cities', autocomplete: 'off', spellcheck: 'false' }), out = el('ul', { class: 'things' }), plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    open('place'); const box = el('input', { type: 'search', placeholder: 'A city', 'aria-label': 'Search the cities', autocomplete: 'off', spellcheck: 'false' }), out = el('ul', { class: 'things' }), plain = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\u00f8/g, 'o');
     const go = (p) => { const keepNight = state.live; setPlace(p); if (state.mode === 'paths') endPath(); if (keepNight) openTonight(); else { build(performance.now()); faceBest(); } pagePlace(); };
     function draw() { const q = plain(box.value.trim()), hit = q ? PLACES.filter((p) => plain(p.name).includes(q) || plain(p.country).includes(q)) : PLACES; out.replaceChildren(...hit.map((p) => el('li', {}, el('button', { type: 'button', 'aria-current': p.name === state.place.name || null, on: () => go(p) }, p.name, el('span', {}, p.country))))); if (!hit.length) out.append(el('li', { class: 'wait' }, 'Not on this list. Type its latitude and longitude below.')); }
     box.addEventListener('input', draw); box.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const b = out.querySelector('button'); if (b) b.click(); } });
@@ -497,9 +514,11 @@
   }
 
   // ---------- opening ----------
-  function openTonight() { // now if it is dark here, or this evening once the first stars are out
-    pausePlay(); const now = Date.now(), jd = A.jdFromMs(now), s = A.altitudeAt(jd, state.place, 'sun').alt; if (s < -8 * D2R) setTime(now, true); else { const c = A.crossings(state.place, 'sun', jd, jd + 1, -9.5 * D2R, 15).find((q) => !q.up); if (c) setTime(A.msFromJd(c.jd)); else setTime(now, true); }
-    adapt = null; frameView(); build(performance.now()); faceBest();
+  function pickTonight() { // now if it is dark here, or this evening once the first stars are out
+    const now = Date.now(), jd = A.jdFromMs(now), s = A.altitudeAt(jd, state.place, 'sun').alt; if (s < -8 * D2R) setTime(now, true); else { const c = A.crossings(state.place, 'sun', jd, jd + 1, -9.5 * D2R, 15).find((q) => !q.up); if (c) setTime(A.msFromJd(c.jd)); else setTime(now, true); }
+  }
+  function openTonight() {
+    pausePlay(); pickTonight(); adapt = null; frameView(); build(performance.now()); faceBest();
   }
   function faceBest() { // the brightest planet that is up, or Orion or the Cross, or the Moon
     let best = null; for (const id of ['venus', 'jupiter', 'saturn', 'mars']) { const q = azAlt(seen(vecOf(id))); if (q.alt < 7 * D2R || visibleMag(magOf(id), seen(vecOf(id))) < 0.5) continue; const s = -magOf(id) + 3 * Math.min(1, q.alt / 0.5); if (!best || s > best.s) best = { s, q }; }
@@ -543,14 +562,22 @@
   function refresh() { if (state.mode === 'sky' && state.rate < 100) nightNow(); }
 
   // ---------- go ----------
-  (function begin() {
+  function* begin() { // in small steps, so the first picture comes without the page freezing
     const p = store.get('place'), d = store.get('dark'); if (d && Air.PLACES[d]) { state.dark = d; state.zenith = Air.PLACES[d]; } for (const k of ['lines', 'labels']) if (store.get(k) === false) state[k] = false;
     const known = typeof p === 'string' && PLACES.find((q) => q.name === p); let custom = null; try { if (p && typeof p === 'object' && isFinite(p.lat) && isFinite(p.lon)) { custom = customPlace(p.lat, p.lon, p.zone); K.offset(custom.zone, Date.now()); } } catch (e) { custom = null; }
-    setPlace(known || custom || PLACES[0], true); size(); frameView(); openTonight();
+    setPlace(known || custom || PLACES[0], true); $('placeName').textContent = state.place.name; size(); frameView(); yield;
+    yield* Air.prepare(); pickTonight(); yield;
+    for (const id of ['sun', 'moon']) { const a = A.altitudeAt(jdNow(), state.place, id).alt; if (a > -20 * D2R) { Air.need([a]); yield; } }
+    adapt = null; frameView(); build(performance.now()); yield; faceBest(); yield;
     if (R) { R.setStars(stars); R.setMist(C.MIST); makeLines(); pickLines(); run('face', MoonFace.paint(1024, 512), (d2) => { if (R) R.moonFace(d2, 1024, 512); }); } else { $('glass').textContent = failed; $('glass').style.display = 'block'; }
     run('air', (function* () { while (!Air.buildSome(3)) yield; })(), () => {});
-    if (W > 820 && store.get('open') !== false) pageTonight(); view.sx = view.tx; view.sy = view.ty; nightNow();
-    requestAnimationFrame(frame);
-  })();
-  window.NightSky = { state, view, goTo: (iso, id, fov) => goTo(Date.parse(iso), id, fov && fov * D2R), setPlace: (n) => { setPlace(PLACES.find((p) => p.name === n)); }, setDark, lookAt: (az, alt, fov) => { move = null; view.az = az * D2R; view.alt = alt * D2R; if (fov) view.fov = fov * D2R; }, get scene() { return scene; }, get list() { return list; }, startPath, endPath, card, pickAt, toPixel, seen, vecOf, busy: () => Object.keys(jobs) };
+    yield; if (W > 820 && store.get('open') !== false) pageTonight(); view.sx = view.tx; view.sy = view.ty; nightNow();
+  }
+  (function boot(steps) {
+    const next = () => { const t = performance.now(); let r; do r = steps.next(); while (!r.done && performance.now() - t < 12); if (!r.done) return setTimeout(next, 0); document.body.inert = false; document.body.classList.remove('waking'); expose(); requestAnimationFrame(frame); };
+    document.body.inert = true; setTimeout(next, 0);
+  })(begin());
+  function expose() { // a handle for checking the page from outside
+  window.NightSky = { state, view, goTo: (iso, id, fov) => goTo(Date.parse(iso), id, fov && fov * D2R), setPlace: (n) => { setPlace(PLACES.find((p) => p.name === n)); }, setDark, lookAt: (az, alt, fov) => { move = null; view.az = az * D2R; view.alt = alt * D2R; if (fov) view.fov = fov * D2R; }, get scene() { return scene; }, get list() { return list; }, startPath, endPath, card, pickAt, toPixel, seen, vecOf, busy: () => Object.keys(jobs), settle: () => { quality = 1; slow = -1e9; size(); adapt = null; for (let i = 0; i < 40; i++) { build(performance.now()); refresh(); makeRibbon(); if (!Object.keys(jobs).length) break; work(1e9); } if (move) { move.t = move.time; stepMove(1); } view.sx = view.tx; view.sy = view.ty; frameView(); adapt = null; } };
+  }
 })();

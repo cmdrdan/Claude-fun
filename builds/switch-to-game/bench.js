@@ -144,7 +144,7 @@
     if (old) { b.order.forEach((w, i) => { glow[w] = old.glow[old.b.order[i]]; }); } else glow.set(c.val);
     glow[1] = 1; for (const p in b.inputs) b.inputs[p].forEach(w => { glow[w] = c.val[w]; });
     this.live = { b, c, glow, defs, root: b.root };
-    this.painter = new Draw.Painter(this.ctx, defs, glow);
+    this.painter = new Draw.Painter(this.ctx, defs, glow); this.painter.glass = true;
   };
 
   /* ---------- joining things ---------- */
@@ -266,8 +266,17 @@
   };
   function point(c, t) { const u = 1 - t, a = u * u * u, b = 3 * u * u * t, d = 3 * u * t * t, e = t * t * t; return [a * c[0] + b * c[2] + d * c[4] + e * c[6], a * c[1] + b * c[3] + d * c[5] + e * c[7]]; }
   B.curve = function (w) {
-    const a = this.byRef[w[0]], b = this.byRef[w[1]], c = Draw.lead([a.x, a.y], a.dir, [b.x, b.y], b.dir);
+    const a = this.byRef[w[0]], b = this.byRef[w[1]], c = (!this.switchy && this.around(a, b)) || Draw.lead([a.x, a.y], a.dir, [b.x, b.y], b.dir);
     return c.map((v, i) => i % 2 ? this.oy + v * this.k : this.ox + v * this.k);
+  };
+
+  /* A wire that would run straight over a piece goes round the side of it instead. */
+  B.around = function (a, b) {
+    const [t, u] = a.y < b.y ? [a, b] : [b, a], x = y => t.x + (u.x - t.x) * (y - t.y) / (u.y - t.y || 1), hit = [];
+    this.panel.parts.forEach(p => { const d = this.o.defs[p.def], y0 = Math.max(t.y, p.y), y1 = Math.min(u.y, p.y + d.h * p.s), l = p.x, r = p.x + d.w * p.s; if (y1 - y0 < d.h * p.s * 0.5) return; const m = x((y0 + y1) / 2); if (m > l + 4 && m < r - 4) hit.push([l, r]); });
+    if (!hit.length) return null;
+    const mid = (a.x + b.x) / 2, l = Math.min(...hit.map(h => h[0])), r = Math.max(...hit.map(h => h[1])), right = mid >= (l + r) / 2 - 1, R = ((right ? r : l) + (right ? 26 : -26) - mid) / 0.75, D = Math.max(40, Math.min(90, (u.y - t.y) * 0.35));
+    return [a.x, a.y, a.x + R, a.y + a.dir[1] * D, b.x + R, b.y + b.dir[1] * D, b.x, b.y];
   };
 
   /* ---------- drawing ---------- */
@@ -275,8 +284,8 @@
     if (this.dead) return;
     const W = this.host.clientWidth; if (!W) return;
     const P = this.panel, long = this.ch.inputs.some(p => ((this.ch.labels && this.ch.labels[p]) || p).length > 2);
-    const top = this.ch.inputs.length ? (long ? 92 : 76) : this.ch.numbers ? 20 : 20, bottom = 74, side = 14;
-    const room = Math.max(320, Math.min(window.innerHeight * (window.innerWidth < 760 ? 0.66 : 0.74), 720)) - top - bottom;
+    const top = this.ch.inputs.length ? (long ? 92 : 76) : this.ch.numbers ? 20 : 20, bottom = (this.ch.outputs || []).some(p => P.pins[p].bits > 1) ? 86 : 74, side = 14;
+    const room = Math.max(300, Math.min(window.innerWidth < 760 ? window.innerHeight * 0.66 : window.innerHeight - 270 - (this.ch.numbers ? 56 : 0), 700)) - top - bottom;
     const k = Math.min((W - 2 * side) / P.w, room / P.h, 1.7);
     this.k = k; this.top = top; this.W = W; this.H = Math.round(top + P.h * k + bottom);
     this.ox = (W - P.w * k) / 2; this.oy = top;
@@ -324,7 +333,7 @@
       on = ref => r.state[ref] ? 1 : 0; lampOf = p => r.state[p] ? 1 : 0;
     } else {
       const L = this.live, inst = L.root, f = {};
-      this.painter.frame(this.W, this.H, this.dpr); this.painter.openAt = 1.25;
+      this.painter.frame(this.W, this.H, this.dpr);
       this.printed(inst);
       inst.c.kids.forEach((kid, i) => { const p = kid.part; this.painter.piece(inst.kid(i), x + p.x * k, y + p.y * k, k * p.s, false, 1); });
       const netOf = ref => { const q = Blocks.parseRef(ref); return L.b.compiled.spotNet((q.part ? q.part + '.' : '') + q.pin, 0); };
@@ -404,7 +413,7 @@
       }
       const label = (this.ch.labels && this.ch.labels[p]) || (p === 'out' || p === 'lamp' ? '' : p);
       if (label && !/^s\d$/.test(label) && label !== 'c') { c.font = '700 14px ' + FONT; c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'alphabetic'; c.fillText(label, this.ox + pin.x * k, y + 34); }
-      if (bits > 1) { let n = 0; for (let i = 0; i < bits; i++) if (lampOf(p, i) > 0.5) n |= 1 << i; c.font = '26px ' + Draw.HEAD; c.fillStyle = INK.on; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText(String(n), this.ox + pin.x * k + 62, y + 1); }
+      if (bits > 1) { let n = 0; for (let i = 0; i < bits; i++) if (lampOf(p, i) > 0.5) n |= 1 << i; c.font = '24px ' + Draw.HEAD; c.fillStyle = INK.on; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), this.ox + pin.x * k, y + 32); }
     });
   };
   B.bulb = function (x, y, r, v) {

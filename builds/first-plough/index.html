@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>First plough out</title>
+<meta name="claude:search" content="A winter puzzle game. It has snowed all night and you drive the only snowplough: clear every street and be home before the village wakes, on the least fuel. Thirty-six villages, a new one every day, and a drawing board for your own, each with its fewest fuel worked out exactly.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Potta+One&family=Shippori+Antique+B1&display=swap">
+<style>
+:root { --margin: #eceeec; --ink: #1d2026; --soft: #4b5563; --red: #b93a26; --wash: #d3dae0; --shade: #b7c3cf; --paper: #f7f8f5;
+  --cut: polygon(.6% 5%, 34% 1%, 71% 4%, 99.300% 0, 100% 51%, 99% 97%, 60% 99%, 27% 96%, .4% 100%, 0 47%);
+  --show: "Potta One", "Hiragino Maru Gothic ProN", "Arial Rounded MT Bold", "Trebuchet MS", sans-serif; --read: "Shippori Antique B1", "Hiragino Sans", "Gill Sans", "Trebuchet MS", sans-serif; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--margin); color: var(--ink); font: 17px/1.45 var(--read); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+h1, h2, h3 { font-family: var(--show); font-weight: 400; margin: 0; line-height: 1.1; }
+p { margin: 0; }
+button { font: 16px/1.15 var(--read); color: var(--ink); background: none; border: 0; padding: 0 16px; min-height: 44px; position: relative; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+button:disabled { cursor: default; color: #6d7681; }
+:focus { outline: none; }
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+.block { isolation: isolate; }
+.block::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--grain, none) var(--wash); clip-path: var(--cut); transition: background .15s, transform .15s; }
+.block:hover:not(:disabled)::before { background-color: var(--shade); }
+.block:active:not(:disabled)::before { transform: scale(.97, .94); }
+.block:disabled::before { background-color: #e1e5e7; }
+.main { color: #fbfaf6; }
+.main::before { background: var(--red); }
+.main:hover:not(:disabled)::before { background-color: #9f2f1e; }
+.main:disabled { color: #6d7681; }
+
+#book { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); overflow: hidden; padding: 0 max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.top { display: flex; align-items: center; gap: 12px; padding: 9px 0 8px; }
+.seal { flex: none; width: 44px; height: 44px; display: grid; place-items: center; font: 23px/1 var(--show); color: #fbfaf6; position: relative; isolation: isolate; padding-bottom: 2px; }
+.seal::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--red); clip-path: polygon(3% 5%, 50% 1%, 96% 3%, 99% 48%, 95% 97%, 47% 99%, 4% 95%, 1% 50%); }
+.top h1 { font-size: 27px; white-space: nowrap; }
+.names { min-width: 0; flex: 1; }
+#sub { font-size: 15px; color: var(--soft); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.top nav { display: flex; gap: 8px; }
+#sound { display: flex; align-items: center; gap: 8px; } #sound svg { flex: none; } #sound[aria-pressed=true] .cross, #sound[aria-pressed=false] .waves { display: none; }
+#picture { position: relative; min-height: 0; overflow: hidden; touch-action: none; cursor: pointer; }
+#print { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#exits, #tags { position: absolute; inset: 0; pointer-events: none; }
+.exit { position: absolute; width: 48px; height: 48px; min-height: 0; padding: 0; margin: -24px 0 0 -24px; pointer-events: auto; display: grid; place-items: center; animation: pop .16s ease-out; }
+.exit svg { position: absolute; inset: 0; overflow: visible; }
+.exit path { fill: #fbfbf8; stroke: var(--ink); stroke-width: 2.200; transition: fill .1s; }
+.exit span { position: relative; font: 17px/1 var(--show); color: var(--ink); padding-bottom: 1px; }
+.exit.again path { fill: #c5ced8; }
+.exit:hover path, .exit.aim path { fill: #ffd98f; }
+.exit.fox path { fill: var(--red); } .exit.fox span { color: #fff; }
+.exit kbd { display: none; position: absolute; right: -5px; top: -6px; min-width: 21px; height: 21px; font: 15px/20px var(--read); background: var(--ink); color: #fff; text-align: center; }
+.keys .exit kbd { display: block; }
+.exit:focus-visible { outline-offset: -3px; }
+@keyframes pop { from { transform: scale(.4); opacity: 0; } }
+.slip { position: absolute; transform: translate(-50%, -50%) rotate(-1.200deg); display: flex; align-items: center; gap: 5px; height: 27px; padding: 0 9px 0 5px; background: #fbfbf8; font-size: 15px; line-height: 1; white-space: nowrap; clip-path: var(--cut); }
+#tags > svg { position: absolute; inset: 0; } #tags > svg path { stroke: var(--ink); stroke-width: 2; } #tags > svg circle { fill: var(--ink); stroke: #fbfbf8; stroke-width: 1.500; }
+.slip.soon { background: #ffe0a3; }
+.slip svg { flex: none; }
+#stamp { position: absolute; right: 4%; bottom: 6%; width: clamp(92px, 21%, 168px); pointer-events: none; opacity: 0; }
+#stamp.on { opacity: 1; animation: stamp .34s cubic-bezier(.3, 0, .3, 1); transform: rotate(-5deg); }
+#stamp svg { display: block; mix-blend-mode: multiply; }
+@keyframes stamp { 0% { transform: rotate(-11deg) scale(2.100); opacity: 0; } 62% { transform: rotate(-4deg) scale(.95); opacity: 1; } 100% { transform: rotate(-5deg) scale(1); } }
+.shake { animation: shake .24s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 60% { transform: translateX(4px); } }
+
+.foot { padding: 8px 0 4px; display: grid; gap: 8px; }
+.says { position: relative; height: 1.45em; } #note { position: absolute; left: 0; right: 0; bottom: 0; background: var(--margin); padding-top: 3px; max-width: 70ch; }
+.fuel { display: grid; grid-template-columns: auto 1fr auto; gap: 3px 12px; align-items: baseline; }
+#fuel { font: 18px/1.1 var(--show); }
+#fewest { grid-column: 3; color: var(--soft); font-size: 16px; }
+#strip { grid-column: 1 / -1; position: relative; height: 26px; margin: 5px 0 0; }
+#strip .night { position: absolute; inset: 0; clip-path: polygon(0 8%, 30% 0, 66% 7%, 100% 2%, 99.800% 92%, 58% 100%, 22% 93%, .2% 98%); background: linear-gradient(90deg, #1b202c 0, #333f52 calc(var(--dawn) * .55), #8b8a98 calc(var(--dawn) * .82), #e59a6e var(--dawn), #f1d9bd calc(var(--dawn) + 2%), #dfe4e6 100%); }
+#ticks i { position: absolute; top: 9px; width: 1px; height: 8px; background: rgba(244, 245, 242, .5); }
+#ticks i.five { top: 5px; height: 16px; background: rgba(244, 245, 242, .8); }
+#ticks b { position: absolute; top: -7px; transform: translateX(-50%); width: 28px; height: 28px; padding: 4px; background: #fbfbf8; clip-path: polygon(4% 3%, 96% 0, 99% 72%, 62% 76%, 50% 100%, 38% 76%, 1% 74%); padding: 1px 4px; }
+#ticks b.kept { opacity: .55; } #ticks b.broken { background: #e7b7ab; }
+#best-mark { position: absolute; top: -5px; bottom: -5px; width: 3px; margin-left: -1px; background: var(--red); }
+#needle { position: absolute; top: 50%; width: 20px; height: 20px; margin: -10px 0 0 -10px; border-radius: 50%; background: #cf4a2c; border: 2px solid #fbfbf8; }
+.row-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+#hint { margin-left: auto; }
+#finish h2 { font-size: 27px; } #finish { display: grid; gap: 8px; } #finish[hidden] { display: none; }
+#finish p { max-width: 62ch; }
+.foot { position: relative; } #finish { position: absolute; left: 0; right: 0; bottom: 0; background: var(--margin); padding: 10px 0 4px; z-index: 1; }
+.done #note, .done .fuel, .done #tools { visibility: hidden; }
+
+.page { position: fixed; inset: 0; background: var(--margin); overflow: auto; padding: 14px max(16px, env(safe-area-inset-right)) 32px max(16px, env(safe-area-inset-left)); z-index: 2; }
+.page[hidden] { display: none; }
+.wrap { max-width: 1080px; margin: 0 auto; }
+.page header { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 6px; }
+.page h2 { font-size: 30px; } .page h3 { font-size: 19px; }
+#tally { color: var(--soft); margin-bottom: 14px; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; }
+.stamp { width: 104px; padding: 6px 4px 5px; display: flex; flex-direction: column; align-items: center; text-align: center; isolation: isolate; }
+.stamp::before { content: ""; position: absolute; inset: 0 0 25px; z-index: -1; background: var(--grain, none) #d3dbe1; clip-path: var(--cut); transition: background .15s; }
+.stamp:hover::before { background-color: #bfcad4; }
+.stamp.here::before, .stamp.today::before { background-color: #f3d293; }
+.stamp svg.plan, .stamp .wait { width: 88px; height: 74px; display: block; }
+.stamp .n { font-size: 15px; line-height: 1.15; margin-top: 9px; min-height: 18px; white-space: nowrap; }
+.stamp .n b { font-family: var(--show); font-weight: 400; color: var(--red); }
+.mark { position: absolute; right: 0; top: 48px; width: 34px; transform: rotate(-5deg); } .mark svg { display: block; }
+.mark.g0 { width: 24px; top: 58px; } .mark.g1 { width: 28px; top: 54px; }
+#all { display: flex; flex-wrap: wrap; gap: 20px 30px; } .chapter h3 { margin: 0 0 8px; }
+.shelf { margin: 0 0 24px; } .shelf h3 { margin-bottom: 8px; } .shelf .row { flex-wrap: nowrap; overflow-x: auto; padding: 4px; margin: -4px; }
+.shelf .stamp { flex: none; }
+
+#why-plan { height: min(56vh, 560px); padding: 10px; background: var(--grain, none) #cdd6dd; clip-path: polygon(.3% 1%, 40% 0, 72% .8%, 99.600% .2%, 100% 50%, 99.500% 99.400%, 50% 100%, .2% 99%, 0 40%); } #why-plan svg { width: 100%; height: 100%; display: block; overflow: visible; font-family: var(--show); }
+#why-key { min-height: 1.45em; color: var(--soft); font-size: 15px; }
+#why-key i { display: inline-block; width: 22px; height: 7px; background: var(--red); vertical-align: 2px; margin-right: 3px; } #why-key .ring { width: 14px; height: 14px; border-radius: 50%; background: var(--red); vertical-align: -1px; }
+#why-text { font-size: 19px; line-height: 1.5; max-width: 60ch; min-height: 7.500em; margin: 6px 0 10px; }
+.steps { display: flex; align-items: center; gap: 12px; } #why-count { color: var(--soft); }
+@media (min-width: 900px) { .why-grid { display: grid; grid-template-columns: 1.250fr 1fr; gap: 36px; align-items: center; } #why-plan { height: min(72vh, 640px); } }
+
+#board { touch-action: none; cursor: crosshair; background: var(--grain, none) #cdd6dd; clip-path: polygon(.2% .6%, 50% 0, 99.700% .4%, 100% 50%, 99.600% 99.500%, 48% 100%, .3% 99.300%, 0 48%); } #board svg { width: 100%; max-height: 62vh; display: block; font-family: var(--show); }
+#tools-row { display: flex; flex-wrap: wrap; gap: 6px; } .tool { display: flex; align-items: center; gap: 7px; padding: 0 11px 0 8px; isolation: isolate; font-size: 15px; } .tool::before { content: ""; position: absolute; inset: 0; z-index: -1; background: #dfe5e8; clip-path: var(--cut); } .tool:hover::before { background: #cbd5dd; } .tool[aria-pressed=true]::before { background: #f3cf8b; }
+#tool-say { color: var(--soft); min-height: 1.45em; margin: 6px 0 12px; }
+#build-best { font: 26px/1.15 var(--show); } #build-say { min-height: 2.900em; }
+.build-side { display: grid; gap: 12px; align-content: start; }
+#number-row { display: flex; align-items: center; gap: 8px; } #number-row[hidden] { display: none; } #number-row button { min-width: 48px; font: 24px/1 var(--show); } #number-say { min-width: 9.500em; }
+label { display: grid; gap: 4px; font-size: 15px; color: var(--soft); }
+input { font: 16px/1.2 var(--read); color: var(--ink); min-height: 44px; width: 100%; min-width: 0; padding: 0 10px; background: #fbfbf8; border: 2px solid #8494a5; border-radius: 0; }
+.pair { display: flex; gap: 8px; } .pair input { flex: 1; } .pair button { flex: none; } #paste-say { color: #96301f; min-height: 1.45em; }
+@media (min-width: 900px) { .build-grid { display: grid; grid-template-columns: 1.500fr 1fr; gap: 30px; } }
+@media (max-width: 899px) { .build-side { margin-top: 14px; } }
+#about .wrap { max-width: 700px; } #about p, #about dl { margin: 0 0 16px; } #about dl { display: grid; grid-template-columns: auto 1fr; gap: 6px 18px; } #about dt { font-family: var(--show); } #about dd { margin: 0; } #about h3 { margin: 22px 0 6px; }
+
+@media (max-width: 560px) {
+  #book { padding-left: 8px; padding-right: 8px; } .top { gap: 9px; padding: 7px 2px 6px; } .top nav { gap: 6px; }
+  .top h1 { font-size: 21px; } .top button { padding: 0 11px; font-size: 15px; } #sound { padding: 0 10px; } #sound span { display: none; } .seal { width: 40px; height: 40px; font-size: 21px; } #sub { font-size: 14px; }
+  .foot { padding: 6px 4px 2px; } #finish { padding-left: 4px; padding-right: 4px; } .says { height: 2.750em; font-size: 16px; } #note { line-height: 1.37; padding-left: 4px; padding-right: 4px; left: -4px; right: -4px; } .row-buttons button { padding: 0 13px; } #finish h2 { font-size: 24px; }
+  #tools-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; } .tool { flex-direction: column; justify-content: center; gap: 3px; padding: 5px 1px; font-size: 13px; line-height: 1.05; min-height: 58px; }
+  .stamp { width: 78px; } .stamp svg.plan, .stamp .wait { width: 70px; height: 62px; } .stamp .n { font-size: 14px; } .row { gap: 8px; } .mark { top: 40px; width: 30px; } .mark.g0 { top: 48px; } .mark.g1 { top: 45px; }
+  #why-plan { height: 40vh; } #why-text { font-size: 17px; min-height: 9em; }
+}
+@media (min-width: 900px) { .foot { grid-template-columns: minmax(0, 1fr) minmax(320px, 40%) auto; align-items: center; gap: 28px; padding: 10px 0 6px; } #tools { flex-wrap: nowrap; } #hint { margin-left: 0; } .fuel { order: 0; } #finish { grid-template-columns: 1fr auto; min-height: 100%; align-items: center; column-gap: 30px; } #finish .row-buttons { grid-row: 1 / 3; grid-column: 2; } .says { height: 2.900em; } #note { min-height: 2.900em; display: grid; align-items: center; } }
+@media (max-height: 520px) { .foot { gap: 4px; } .top { padding: 4px 0; } }
+@media (max-height: 520px) and (min-width: 600px) {
+  #book { grid-template-columns: minmax(0, 1fr) 270px; grid-template-rows: auto minmax(0, 1fr); column-gap: 14px; padding-top: 6px; }
+  #picture { grid-column: 1; grid-row: 1 / 3; } .top { grid-column: 2; flex-wrap: wrap; } .top h1 { font-size: 22px; } .top nav { width: 100%; } .foot { grid-column: 2; grid-template-columns: minmax(0, 1fr); align-content: end; gap: 10px; }
+  .says { height: 5.500em; font-size: 16px; } #finish { grid-template-columns: minmax(0, 1fr); } #finish .row-buttons { grid-row: auto; grid-column: 1; } #finish h2 { font-size: 21px; } #tools { flex-wrap: wrap; } .row-buttons button { padding: 0 11px; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; transition: none !important; } }
+</style>
+</head>
+<body>
+<div id="book">
+  <header class="top">
+    <div class="seal" id="number">1</div>
+    <div class="names"><h1 id="title">First plough out</h1><p id="sub">Snow has fallen all night</p></div>
+    <nav><button type="button" class="block" id="open-list">Villages</button><button type="button" class="block" id="sound" aria-pressed="false" aria-label="Sound"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path d="M3 9l5-.3L13.500 4l.5 16-6-4.700L3 15z" fill="#1d2026"/><path class="waves" d="M17 9q2.500 3 0 6M19.500 6q5 6 0 12" fill="none" stroke="#1d2026" stroke-width="2" stroke-linecap="round"/><path class="cross" d="M17 9l5.500 6M22.500 9L17 15" stroke="#b93a26" stroke-width="2.400" stroke-linecap="round"/></svg><span>Sound is off</span></button></nav>
+  </header>
+  <main id="picture" tabindex="0" aria-label="The village. Choose a street with the arrow keys.">
+    <canvas id="print" role="img" aria-label="A snowed-in village seen from the hill, with a red snowplough"></canvas>
+    <div id="tags" aria-hidden="true"></div>
+    <div id="exits"></div>
+    <div id="stamp"></div>
+  </main>
+  <footer class="foot">
+    <div class="says"><p id="note" aria-live="polite">Clear every street, then come home to the depot.</p></div>
+    <div class="fuel">
+      <span id="fuel">Fuel used 0</span><span id="fewest"></span>
+      <div id="strip" aria-hidden="true"><div class="night"></div><div id="best-mark" hidden></div><div id="ticks"></div><div id="needle"></div></div>
+    </div>
+    <div class="row-buttons" id="tools">
+      <button type="button" class="block" id="undo" disabled>Undo</button>
+      <button type="button" class="block" id="again" disabled>Start again</button>
+      <button type="button" class="block" id="hint">Ask the fox</button>
+    </div>
+    <div id="finish" hidden>
+      <h2 id="finish-title"></h2>
+      <p id="finish-text" aria-live="polite"></p>
+      <div class="row-buttons">
+        <button type="button" class="block main" id="next">Next village</button>
+        <button type="button" class="block" id="costly" hidden>Go back to where it cost you</button>
+        <button type="button" class="block" id="why-open">Why this is the best</button>
+        <button type="button" class="block" id="retry">Start again</button>
+      </div>
+    </div>
+  </footer>
+</div>
+
+<section class="page" id="list" hidden aria-label="Villages"><div class="wrap">
+  <header><h2>Villages</h2><button type="button" class="block" data-back>Back to the plough</button></header>
+  <p id="tally"></p>
+  <div class="shelf"><h3>A new one every day</h3><div class="row" id="days"></div></div>
+  <div class="row" style="margin-bottom:26px"><button type="button" class="block main" id="open-builder">Draw your own village</button><button type="button" class="block" id="open-about">How it works</button></div>
+  <div id="all"></div>
+</div></section>
+
+<section class="page" id="why" hidden aria-label="Why this is the best"><div class="wrap">
+  <header><h2 id="why-title"></h2><button type="button" class="block" data-back>Close</button></header>
+  <div class="why-grid"><div><div id="why-plan"></div><p id="why-key"></p></div>
+  <div><p id="why-text" aria-live="polite"></p><div class="steps"><button type="button" class="block" id="why-back">Back</button><button type="button" class="block main" id="why-next">Next</button><span id="why-count"></span></div></div></div>
+</div></section>
+
+<section class="page" id="builder" hidden aria-label="Draw your own village"><div class="wrap">
+  <header><h2>Draw your own village</h2><button type="button" class="block" data-back>Back to the plough</button></header>
+  <div id="tools-row" role="group" aria-label="Tools"></div>
+  <p id="tool-say"></p>
+  <div class="build-grid">
+    <div id="board" tabindex="0" role="application" aria-label="Drawing board. Move with the arrow keys and press Enter at both ends of a street."></div>
+    <div class="build-side">
+      <div aria-live="polite"><p id="build-best"></p><p id="build-say"></p></div>
+      <div id="number-row" hidden><span id="number-say"></span><button type="button" class="block" id="less" aria-label="One less">&minus;</button><button type="button" class="block" id="more" aria-label="One more">+</button></div>
+      <div class="row-buttons"><button type="button" class="block main" id="build-play">Play it</button><button type="button" class="block" id="build-undo">Undo</button><button type="button" class="block" id="wipe">Empty the board</button></div>
+      <label>Name of the village<input id="town" maxlength="30" autocomplete="off" spellcheck="false"></label>
+      <label>Its code, to send to someone<span class="pair"><input id="build-code" readonly><button type="button" class="block" id="copy">Copy code</button></span></label>
+      <label>Open a code<span class="pair"><input id="paste" autocomplete="off" spellcheck="false" placeholder="snow…"><button type="button" class="block" id="paste-open">Open</button></span></label>
+      <p id="paste-say" aria-live="polite"></p>
+    </div>
+  </div>
+</div></section>
+
+<section class="page" id="about" hidden aria-label="How it works"><div class="wrap">
+  <header><h2>How it works</h2><button type="button" class="block" data-back>Back to the villages</button></header>
+  <p>Clear every street and come home to the depot. Each red snow pole beside a street stands for one measure of fuel. Dawn comes as you use it up: on the fewest fuel you are home before anyone is awake.</p>
+  <dl>
+    <dt>Touch or mouse</dt><dd>Tap a street that meets the plough, or swipe the way you want to go.</dd>
+    <dt>Keys</dt><dd>Arrow keys drive. Z takes back a street and H asks the fox.</dd>
+    <dt>Gamepad</dt><dd>The cross drives. Or point the stick and press A. B takes back, Y asks the fox and Start opens the villages.</dd>
+    <dt>Undo</dt><dd>There is no limit. Hold the button and the whole night runs backwards.</dd>
+  </dl>
+  <h3>How the fewest is known</h3>
+  <p>A plough that comes into a corner must go out again, so streets are used up in pairs. Leonhard Euler saw in 1736 what follows from that, and in 1960 the mathematician Guan Meigu asked how a postman should best repeat streets when he must. For villages with ordinary streets that gives the fewest fuel as a sum. Where there are hills, winds and promises, the game searches every drive that could be cheaper until none is left. Both ways are checked against each other.</p>
+  <h3>The picture</h3>
+  <p>It is drawn while you play, in the manner of the Japanese creative printmakers of the last century, and above all after Kiyoshi Saitō's prints of winter in Aizu: bare paper for snow, the grain of the plank in the sky, and one red. Look at a village from high enough and its streets make the thing it is named after.</p>
+</div></section>
+
+<script src="core.js"></script>
+<script src="solver.js"></script>
+<script src="maker.js"></script>
+<script src="villages.js"></script>
+<script src="why.js"></script>
+<script src="plan.js"></script>
+<script src="scene.js"></script>
+<script src="sprites.js"></script>
+<script src="print.js"></script>
+<script src="plain.js"></script>
+<script src="stage.js"></script>
+<script src="sound.js"></script>
+<script src="builder.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
