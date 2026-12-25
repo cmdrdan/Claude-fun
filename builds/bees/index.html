@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Left of the sun</title>
+<meta name="claude:search" content="You are a honeybee. Your sister dances in the dark hive, and her dance is a map: up means toward the sun, one second means one kilometre. Read it, fly out over a wide valley in bee colours, with the sun as your compass, find the flowers, and dance for your sisters. Seven days teach the real language of bees; then a whole summer has to fill the comb before winter.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Read a real bee dance, fly by the sun, and dance for your sisters.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sansita:wght@400;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="room" data-place="hive">
+  <canvas id="land" role="img" aria-label="The valley as a bee sees it"></canvas>
+  <canvas id="comb" role="img" aria-label="Bees on the comb"></canvas>
+  <canvas id="over" aria-hidden="true"></canvas>
+  <section id="say"><h1 id="name"></h1><p id="text" aria-live="polite"></p><div class="row" id="row"></div></section>
+  <nav id="tools" aria-label="Tools"><button type="button" id="eyes" aria-pressed="false" hidden>Our eyes</button><button type="button" id="recall" hidden>Her dance</button><button type="button" id="days-b">All days</button><button type="button" id="sound" aria-pressed="true">Sound on</button></nav>
+  <p id="note" role="status"></p>
+</main>
+<dialog id="days" aria-label="All days"><header><h2>All days</h2><button type="button" id="shut">Close</button></header><ol id="list"></ol><h3>Keys, and what is true</h3><div id="true"></div></dialog>
+<noscript><p style="padding:2rem">This game needs JavaScript.</p></noscript>
+<script src="sky.js"></script><script src="dance.js"></script><script src="world.js"></script><script src="play.js"></script><script src="sound.js"></script><script src="land.js"></script><script src="bloom.js"></script><script src="hive.js"></script><script src="app.js"></script>
+</body>
+</html>

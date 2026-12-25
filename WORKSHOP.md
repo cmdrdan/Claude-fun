@@ -72,6 +72,7 @@ See the table in `README.md`. Artifact slugs are below.
 | signal-box | cd58dd2a-8a1b-4af4-b5b5-ad8cf709bad7 |
 | long-path | 7cdccc22-2623-4d13-9851-b9c771a050f6 |
 | marbles | 42404ecf-09ae-4a52-a94d-d0fa029442ee |
+| bees | 72fdd56d-f3e6-41d4-9a2d-8722130ff4bb |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -131,3 +132,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 25: The long path landed. The age of the Earth in 4,567 steps of a million years, in cut paper that casts shadows. Every date has its source in SOURCES.md, every number in the texts is worked out by the page, and the test checks that no animal stands on the path before its time (16591 checks; it caught a person with a spear 1.7 million years too early). A robot tried every button at four sizes. Next: a stranger's review.
 - Dec 25: Signal box after a stranger worked nine shifts. The bell key waits for slow hands and reads a sloppy rhythm as the code that makes sense, hints stay until they are done and never lead to blame, held levers say why, a wrong ring about the lost wagons can be taken back, shifts 3, 5, 8 and 9 have more air, help has its own button. A simulated slow beginner who only follows the hints now loses 266 minutes in twelve shifts instead of 774.
 - 2026-12-25: **Falling in time** (`builds/marbles`): a marble machine where height is time. Twelve walls and an empty one. Physics in `roll.js` agrees with the laws of rolling, falling and the cycloid to a few thousandths of a second; `test.mjs` plays every wall. Typeface Livvic.
+- 2026-12-25: **Left of the sun** (`builds/bees`): You read the real waggle dance on the comb, fly by the sun through a valley drawn in bee colours, drink from flowers with their ultraviolet marks, and dance for twelve sisters. Seven days and an endless choice of summers. Robots played all of it by mouse, touch and keyboard; they found hidden dancers on the second summer day and meadows with too few flowers on phones.

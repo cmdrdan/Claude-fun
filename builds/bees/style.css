@@ -1,0 +1,59 @@
+:root { --wax: #fff0c4; --dark: #2a1204; --pollen: #ffc933; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1204; color: var(--wax); font: 400 18.5px/1.42 Sansita, "Trebuchet MS", sans-serif; -webkit-text-size-adjust: 100%; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; min-height: 44px; min-width: 44px; cursor: pointer; border: 0; white-space: nowrap; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+main { position: relative; height: 100dvh; overflow: hidden; -webkit-user-select: none; user-select: none; }
+canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+#comb { touch-action: none; transition: opacity .5s; } #over { pointer-events: none; } #land { touch-action: none; }
+main:not([data-place="hive"]) #comb { opacity: 0; pointer-events: none; }
+main[data-place="hive"] #over { opacity: 0; }
+
+#say { position: absolute; left: max(38px, env(safe-area-inset-left)); top: 30px; width: 350px; pointer-events: none; }
+#say button { pointer-events: auto; }
+h1 { margin: 0 0 10px; font-size: 42px; line-height: 1.02; font-weight: 800; text-wrap: balance; }
+#text { margin: 0 0 18px; text-wrap: pretty; }
+#text strong { display: block; font-weight: 800; font-size: 23px; line-height: 1.2; margin-bottom: 6px; color: var(--pollen); }
+main[data-place="hive"] #say { text-shadow: 0 0 9px #1c0b02, 0 0 20px #1c0b02, 0 1px 2px #1c0b02; }
+main[data-place="hive"]::before { content: ""; position: absolute; z-index: 1; left: 0; top: 0; width: 600px; height: 100%; background: linear-gradient(90deg, rgba(28, 11, 2, .86) 40%, rgba(28, 11, 2, 0)); pointer-events: none; }
+main[data-place="hive"] #say, #tools, #note { z-index: 2; }
+main:not([data-place="hive"]) #say { background: rgba(42, 18, 4, .82); border-radius: 4px 26px 26px 26px; padding: 16px 20px 18px; width: 340px; top: 20px; left: max(20px, env(safe-area-inset-left)); }
+main:not([data-place="hive"]) h1 { font-size: 27px; margin-bottom: 6px; } main:not([data-place="hive"]) #text { margin-bottom: 0; font-size: 17.5px; } main:not([data-place="hive"]) #row:not(:empty) { margin-top: 13px; }
+main:not([data-place="hive"]) #say.small #text { display: none; } main:not([data-place="hive"]) #say.small { width: auto; padding: 10px 18px 11px; } main:not([data-place="hive"]) #say.small h1 { margin: 0; }
+.row { display: flex; flex-wrap: wrap; gap: 9px; }
+.b { background: rgba(42, 18, 4, .82); color: var(--wax); border-radius: 22px; padding: 8px 18px 9px; font-weight: 700; box-shadow: inset 0 0 0 2px rgba(255, 224, 150, .55); }
+.b:hover { box-shadow: inset 0 0 0 2px var(--wax); background: rgba(74, 34, 8, .92); }
+.b.main { background: var(--pollen); color: var(--dark); box-shadow: none; } .b.main:hover { background: #ffd968; }
+.b:disabled { opacity: .65; cursor: default; } .b[aria-pressed="true"]#eyes { background: var(--wax); color: var(--dark); }
+#tools { position: absolute; right: max(20px, env(safe-area-inset-right)); top: 20px; display: flex; gap: 8px; }
+#note { position: absolute; left: 50%; top: 22%; transform: translate(-50%, 0); margin: 0; padding: 9px 20px 10px; border-radius: 22px; background: rgba(42, 18, 4, .86); font-weight: 700; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; max-width: min(460px, calc(100vw - 32px)); }
+#note.on { opacity: 1; }
+
+dialog { border: 0; padding: 0; width: min(620px, calc(100vw - 24px)); max-height: min(780px, calc(100dvh - 24px)); background: #fff0c4; color: var(--dark); border-radius: 8px 34px 34px 34px; overflow: auto; }
+dialog::backdrop { background: rgba(28, 11, 2, .6); }
+dialog header { position: sticky; top: 0; display: flex; justify-content: space-between; align-items: center; background: #fff0c4; padding: 16px 18px 8px 28px; }
+dialog :focus-visible { outline-color: var(--dark); }
+dialog h2 { margin: 0; font-size: 29px; line-height: 1.1; font-weight: 800; } dialog h3 { margin: 18px 28px 6px; font-size: 20px; }
+dialog header button { background: none; font-weight: 700; text-decoration: underline; text-underline-offset: 4px; padding: 0 12px; }
+#list { list-style: none; margin: 0; padding: 0 16px; }
+#list button { width: 100%; display: grid; grid-template-columns: 34px 1fr auto; gap: 11px; align-items: center; text-align: left; padding: 6px 12px; background: none; border-radius: 22px; white-space: normal; }
+#list button:hover { background: rgba(255, 201, 51, .5); } #list button[aria-current] { font-weight: 800; }
+#list svg { width: 32px; height: 36px; } #list small { font-size: 15.5px; }
+#true { padding: 0 28px 24px; } #true p { margin: 0 0 9px; font-size: 17.5px; }
+
+@media (max-width: 860px) and (orientation: portrait) {
+  body { font-size: 17px; line-height: 1.34; }
+  #say { left: 18px; top: 66px; width: calc(100% - 36px); } h1 { font-size: 31px; margin-bottom: 6px; } #text { margin-bottom: 12px; }
+  main[data-place="hive"]::before { width: 100%; height: 46%; background: linear-gradient(180deg, rgba(28, 11, 2, .9) 66%, rgba(28, 11, 2, 0)); }
+  main:not([data-place="hive"]) #say { left: 12px; top: 64px; width: calc(100% - 24px); padding: 11px 16px 13px; } main:not([data-place="hive"]) h1 { font-size: 22px; margin-bottom: 3px; } main:not([data-place="hive"]) #text { font-size: 16.5px; }
+  #tools { left: 12px; right: 12px; top: 12px; justify-content: flex-end; gap: 6px; } #tools .b { padding: 7px 12px 8px; font-size: 16px; }
+  .row .b { padding: 8px 14px 9px; } #note { top: 40%; }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  body { font-size: 16px; line-height: 1.3; }
+  #say { left: max(18px, env(safe-area-inset-left)); top: 14px; width: 292px; } h1 { font-size: 26px; margin-bottom: 5px; } #text { margin-bottom: 10px; } #text strong { font-size: 19px; }
+  main:not([data-place="hive"]) #say { top: 10px; width: 280px; padding: 9px 15px 11px; } main:not([data-place="hive"]) h1 { font-size: 20px; margin-bottom: 2px; } main:not([data-place="hive"]) #text { font-size: 15.5px; }
+  .b { padding: 6px 14px 7px; } #tools { top: 10px; gap: 6px; right: max(12px, env(safe-area-inset-right)); } main[data-place="hive"]::before { width: 440px; } #note { top: 30%; }
+}
+@media (prefers-reduced-motion: reduce) { #comb, #note { transition: none; } }
