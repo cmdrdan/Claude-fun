@@ -3,7 +3,7 @@
    stretch a ring or make it wider and it gets thinner, squeeze it together and it gets thicker. No clay ever comes or goes. */
 (function () {
   'use strict';
-  const N = 110, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), THIN = 0.31, WET = 1.9; // WET: grams to a cubic centimetre
+  const N = 110, TAU = Math.PI * 2, clamp = (v, a, b) => (v < a ? a : v > b ? b : v), soft = v => { v = clamp(v, 0, 1); return v * v * (3 - 2 * v); }, mixN = (a, b, t) => a + (b - a) * t, THIN = 0.31, BEND = 0.5, WET = 1.9; // WET: grams to a cubic centimetre
   // a freshly opened lump: a low thick ring of clay with a floor
   function lump(grams) {
     const V = grams / WET, k = Math.cbrt(V / 420), R = 5.1 * k, f = 0.75 * k, x = new Float64Array(N), y = new Float64Array(N), v = new Float64Array(N), floor = Math.PI * R * R * f, H = 5.2 * k;
@@ -17,15 +17,15 @@
   const height = p => { let m = 0; for (const a of p.y) if (a > m) m = a; return m; }, widest = p => { let m = 0; for (const a of p.x) if (a > m) m = a; return m; };
 
   /* A hand at ring i that moves by dx (away from the middle) and dy (up). wide: how much of the wall it touches, in centimetres. */
-  function push(p, i, dx, dy, wide) {
+  function push(p, i, dx, dy, wide, lean = 1) {
     const w = span(p), t = thick(p, w), s = new Float64Array(N); for (let j = 1; j < N; j++) s[j] = s[j - 1] + (w[j] + w[j - 1]) / 2; const at = s[i];
     // the thinner the wall, the less it gives
-    let give = 1; for (let j = 0; j < N; j++) if (Math.abs(s[j] - at) < wide) give = Math.min(give, (t[j] - THIN) / 0.12); give = clamp(give, 0, 1); if (dy > 0) dy *= give; if (dx > 0) dx *= 0.25 + 0.75 * give; if (dx < 0) { let open = 9; for (let j = 1; j < N; j++) if (Math.abs(s[j] - at) < wide * 1.6) open = Math.min(open, p.x[j] - t[j] / 2); dx *= clamp((open - 0.58) / 0.6, 0, 1); }
-    // sideways: a wall that is pushed out leans, so the rim comes down; a wall that is pressed together also grows a little taller
-    const X = p.x.slice(), Y = p.y.slice(); for (let j = 0; j < N; j++) { const d = (s[j] - at) / wide; p.x[j] = clamp(X[j] + dx * Math.exp(-d * d / 2) * (j ? 1 : 0.8), 0.8, 15); }
+    let give = 1; for (let j = 0; j < N; j++) if (Math.abs(s[j] - at) < wide) give = Math.min(give, (t[j] - THIN) / 0.12); give = clamp(give, 0, 1); if (dx > 0) dx *= 0.25 + 0.75 * give; if (dx < 0) { let open = 9; for (let j = 1; j < N; j++) if (Math.abs(s[j] - at) < wide * 1.6) open = Math.min(open, p.x[j] - t[j] / 2); dx *= clamp((open - 0.58) / 0.6, 0, 1); }
+    // sideways: the foot sticks to the wheel, and low down the wall leans out only so far; a wall that is pushed out leans, so the rim comes down; a wall that is pressed together also grows a little taller
+    const X = p.x.slice(), Y = p.y.slice(), far = Math.min(at, wide * 3) || 1, room = j => clamp((0.8 + 2.4 * soft(s[j] / s[N - 1]) - (X[j] - X[0]) / Math.max(0.3, Y[j])) * 3, 0, 1), free1 = room(i), free = dx > 0 ? lean * soft(1 - (s[N - 1] - at) / wide) : 0; for (let j = 0; j < N; j++) { const d = (s[j] - at) / wide, u = Math.max(0, 1 + (s[j] - at) / far), arc = u < 1 ? u * u * (3 - u) / 2 : 1.5 * u - 0.5; p.x[j] = clamp(X[j] + dx * mixN(Math.exp(-d * d / 2), arc, free) * (0.1 + 0.9 * soft(s[j] / 2.4)) * (dx > 0 ? Math.min(free1, room(j)) : 1), 0.8, 15); }
     for (let j = 1; j < N; j++) { const l0 = Math.hypot(X[j] - X[j - 1], Y[j] - Y[j - 1]), l = l0 * Math.pow((X[j] + X[j - 1]) / (p.x[j] + p.x[j - 1]), 0.45), h = clamp(p.x[j] - p.x[j - 1], -0.998 * l, 0.998 * l); p.x[j] = p.x[j - 1] + h; p.y[j] = p.y[j - 1] + Math.sqrt(Math.max(0.003 * l * l, l * l - h * h)); }
-    // up or down: everything above the hand rides along
-    if (dy) { const top = 1 + Math.exp(-(s[N - 1] - at) / wide * 2.6); for (let j = 0; j < N; j++) { const d = (s[j] - at) / wide; p.y[j] += dy * top / (1 + Math.exp(-d * 2.6)) * Math.min(1, s[j] / (wide * 0.8)); } }
+    // up or down: everything above the hand rides along, and the thick places give first
+    if (dy) { const top = 1 + Math.exp(-(s[N - 1] - at) / wide * 2.6); let up = 0, was = 0; for (let j = 1; j < N; j++) { const f = Math.min(1, s[j] / (wide * 0.8)) / (1 + Math.exp((at - s[j]) / wide * 2.6)); up += (f - was) * (dy > 0 ? clamp((Math.min(t[j], t[j - 1]) - THIN) / 0.12, 0, 1) : 1); was = f; p.y[j] += dy * top * up; } }
     settle(p);
   }
   // smooth with a flat piece of wood
@@ -40,8 +40,9 @@
   }
   /* Wet clay is weak. Where much weight hangs far out over a thin wall it sinks, slowly. Returns how bad it is: above 1 the wall gives way. */
   function sag(p, dt) {
-    const w = span(p), t = thick(p, w), { x, y, v } = p; let load = 0, lean = 0, worst = 0, at = 0; for (let j = N - 1; j > 2; j--) { load += v[j]; lean += v[j] * x[j]; const out = Math.max(0, lean / load - x[j]), flat = Math.hypot(x[j] - x[j - 1], y[j] - y[j - 1]) || 1, sl = Math.max(0, (x[j] - x[j - 1]) / flat), bend = load * (out * 0.9 + sl * 0.5) / (TAU * x[j] * t[j] * t[j]) / 78 + load / (TAU * x[j] * t[j]) / 90; if (bend > worst) { worst = bend; at = j; } }
-    if (worst > 1 && dt) { const k = Math.min(0.5, (worst - 1) * 1.6 + 0.08) * dt; for (let j = at; j < N; j++) { const d = (j - at) / (N - at); y[j] -= k * 3.2 * d * (0.4 + d) * Math.max(0.2, (y[j] - y[at]) / 6); x[j] += k * 1.5 * d; } settle(p); } return { worst, at };
+    const w = span(p), t = thick(p, w), { x, y, v } = p; let load = 0, lean = 0, worst = 0, at = 0; for (let j = N - 1; j > 2; j--) { load += v[j]; lean += v[j] * x[j]; const out = Math.max(0, lean / load - x[j]), flat = Math.hypot(x[j] - x[j - 1], y[j] - y[j - 1]) || 1, sl = Math.max(0, (x[j] - x[j - 1]) / flat), bend = load * (out * 0.9 + sl * 0.5) / (TAU * x[j] * t[j] * t[j]) / 78 * Math.min(1.15, 0.45 + x[j] / 10) + load / (TAU * x[j] * t[j]) / 90; if (bend > worst) { worst = bend; at = j; } }
+    if (worst > 1 && dt) { const k = Math.min(0.5, (worst - 1) * 1.6 + 0.08) * dt; const X = x.slice(), Y = y.slice(); // it bends over and keeps its length: what leans falls faster, and no clay is squeezed into the rim
+      for (let j = at + 1; j < N; j++) { const ex = X[j] - X[j - 1], ey = Y[j] - Y[j - 1], a = k * BEND * Math.min(1, (j - at) / 12) * (0.12 + Math.max(0, ex / (Math.hypot(ex, ey) || 1))), l = Math.pow(X[j] / x[j - 1], 0.45) || 1, g = Math.min(1, l); x[j] = x[j - 1] + (ex * Math.cos(a) + ey * Math.sin(a)) * g; y[j] = y[j - 1] + (ey * Math.cos(a) - ex * Math.sin(a)) * g; } settle(p); } return { worst, at };
   }
 
   // what it holds, filled to the brim, in cubic centimetres

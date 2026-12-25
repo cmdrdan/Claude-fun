@@ -11,7 +11,7 @@
     chalk: { name: 'Chalk', does: 'helps everything melt', o: { CaO: 0.56 }, rgb: [0.97, 0.97, 0.95] },
     clay: { name: 'White clay', does: 'keeps the glaze on the pot', o: { SiO2: 0.465, Al2O3: 0.395 }, rgb: [0.91, 0.89, 0.85] },
     ash: { name: 'Wood ash', does: 'melts well and likes to run', o: { CaO: 0.38, K2O: 0.06, MgO: 0.07, SiO2: 0.17, Al2O3: 0.03, Fe: 0.026 }, rgb: [0.62, 0.60, 0.57] },
-    iron: { name: 'Iron rust', o: { Fe: 1 }, rgb: [0.52, 0.16, 0.08] }, copper: { name: 'Copper', o: { Cu: 1 }, rgb: [0.16, 0.17, 0.16] }, cobalt: { name: 'Cobalt', o: { Co: 1 }, rgb: [0.14, 0.14, 0.18] }, tin: { name: 'Tin', o: { Sn: 1 }, rgb: [0.95, 0.94, 0.90] }
+    iron: { name: 'Iron rust', does: 'honey to black, sea green in smoke', o: { Fe: 1 }, rgb: [0.52, 0.16, 0.08] }, copper: { name: 'Copper', does: 'green, red in smoke', o: { Cu: 1 }, rgb: [0.16, 0.17, 0.16] }, cobalt: { name: 'Cobalt', does: 'blue, and very strong', o: { Co: 1 }, rgb: [0.14, 0.14, 0.18] }, tin: { name: 'Tin', does: 'white, hides the clay', o: { Sn: 1 }, rgb: [0.95, 0.94, 0.90] }
   };
   const BASE = ['feldspar', 'quartz', 'chalk', 'clay', 'ash'], COLOUR = ['iron', 'copper', 'cobalt', 'tin'];
   // the buckets that stand ready. The colours come on top of a hundred parts of the rest, as potters write it
