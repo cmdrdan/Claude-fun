@@ -38,7 +38,7 @@
     const id = new Map(), hide = t => (t[0] === '|' ? t : (id.has(t) || id.set(t, 's' + id.size), id.get(t))); let H = [{ k: {}, a: {}, b: {} }]; const digs = [], known = {};
     for (const p of isl.pieces) {
       if (p.peg) { const rows = p.rows.map(q => q.tokens.map(hide)), spots = new Map(), lengths = new Map(); for (const [ts, q] of choices(isl, p)) { const s = `${Math.round(q.x * 2)},${Math.round(q.y * 2)}`; if (spots.has(s)) continue; let h = H; for (let i = 0; i < ts.length && h.length; i++) h = grow(h, ts[i], rows[i]); if (h.length) spots.set(s, { ts, q }); } digs.push({ piece: p.id, spots: [...spots.values()], fits: H.length }); } else if (!p.letter) for (const q of p.rows) { H = grow(H, q.t, q.tokens.map(hide)); if (watch) watch(p.id, q, H.length); if (!H.length) return { digs, dead: true, known }; }
-      for (const [t, s] of id) if (!known[t] && H.every(h => h.a[s] === t)) known[t] = p.stage;
+      for (const [t, s] of id) if (known[t] === undefined && H.every(h => h.a[s] === t)) known[t] = p.stage;
     } return { digs, known, H };
   }
   const near = (a, b) => Math.hypot(a.x - b.x, a.y - b.y) < 0.6;

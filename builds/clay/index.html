@@ -18,7 +18,7 @@
     <div id="spots"></div>
     <div id="peg" hidden><svg viewBox="0 0 40 56" width="40" height="56" aria-hidden="true"><path d="M14 4h12l-3 40-3 8-3-8z" fill="#a8321f" stroke="#fff" stroke-width="2.4" stroke-linejoin="round"/><path d="M10 6h20" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M10 6h20" stroke="#a8321f" stroke-width="3.6" stroke-linecap="round"/></svg><b id="steps"></b></div>
     <div id="tray" role="group" aria-label="The pieces on the table"></div>
-    <label id="day"><span>Morning</span><input id="sun" type="range" min="0" max="100" step="1" value="36" aria-label="Where the sun stands, from morning to evening"><span>Evening</span></label>
+    <div id="day"><button type="button" id="b-set">Sunset</button><input id="sun" type="range" dir="rtl" min="0" max="100" step="1" value="36" aria-label="Where the sun stands, from sunrise on the right to sunset on the left"><button type="button" id="b-rise">Sunrise</button></div>
   </section>
   <section id="book">
     <header><h1 id="name"></h1><nav><button type="button" id="b-list">Islands</button><button type="button" id="b-sound" aria-pressed="true">Sound</button></nav></header>

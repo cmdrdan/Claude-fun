@@ -4,7 +4,7 @@
   'use strict';
   const G = globalThis.Lang, X0 = -5, Y0 = -9, X1 = 37, Y1 = 29;
   const shore = x => 16.9 + Math.sin(x * 0.31 + 1) * 0.55 + Math.sin(x * 0.83) * 0.22;
-  const HEIGHT = { stone: 1.35, big: 2.1, small: 0.95, wall: 0.42, low: 0.062 };
+  const HEIGHT = { stone: 1.35, big: 2.1, small: 0.95, wall: 0.42, low: 0.076 };
   // where the sun stands at time t: 0 sunrise, 0.5 noon, 1 sunset. Toward the sun: x to the right, y down (the sea side), and how steeply up
   function sun(t, slant) { const x = Math.cos(Math.PI * t), s = Math.sin(Math.PI * t), y = slant + (1 - slant) * s * 0.9, l = Math.hypot(x, y), up = Math.tan((7.5 + 50 * s) * Math.PI / 180); return { x: x / l, y: y / l, up, low: 1 - Math.min(1, s * 1.5) }; }
 
@@ -56,8 +56,8 @@
     vec2 px = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y), u = (px - res * .5) / zoom + pan, t = (u - org) / size; vec4 T0 = texture(T, t), c = texture(C, t); float h = T0.r, e = max(.03, .8 / zoom);
     vec2 g = vec2(hgt(u + vec2(e, 0.)) - hgt(u - vec2(e, 0.)), hgt(u + vec2(0., e)) - hgt(u - vec2(0., e))) / (2. * e);
     float grass = smoothstep(.86, .98, c.a), leaf = 1. - smoothstep(.02, .12, abs(c.a - .55)), water = 1. - smoothstep(.1, .2, c.a), near = clamp((zoom - 9.) / 22., 0., 1.);
-    float b1 = gr(u * .23), b2 = gr(u * .9 + .37), b3 = gr(vec2(u.x * 2.3, u.y * 1.1)); vec2 bl = vec2(gr(u * 1.9) - gr(u * 1.9 + vec2(.004, 0.)), gr(u * 1.9 + .5) - gr(u * 1.9 + vec2(.5, .504)));
-    g += bl * (grass * 3.2 + leaf * 9.) * near;
+    float b1 = gr(u * .23), b2 = gr(u * .9 + .37), b3 = gr(vec2(u.x, u.y * .5) * min(2.3, zoom / 130.)); float fz = min(1.9, zoom / 150.), dz = .004; vec2 bl = vec2(gr(u * fz) - gr(u * fz + vec2(dz, 0.)), gr(u * fz + .5) - gr(u * fz + vec2(.5, .5 + dz)));
+    g += bl * (grass * mix(3., 1.6, low) + leaf * 9.) * near;
     vec2 wv = vec2(gr(u * vec2(.10, .34)) - gr(u * vec2(.10, .34) + vec2(0., .01)), gr(u * vec2(.13, .5)) - gr(u * vec2(.13, .5) + vec2(0., .012))); g += water * vec2(wv.x * .3, wv.y * 1.7);
     vec3 n = normalize(vec3(-g, 1.)), l = normalize(sun);
     // walk toward the sun

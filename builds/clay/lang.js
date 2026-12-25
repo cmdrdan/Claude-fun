@@ -57,10 +57,14 @@
   /* ---------- in plain English ---------- */
   const PLURAL = { fish: 'fish', child: 'children', man: 'men', woman: 'women', water: 'water', herder: 'goat children', birder: 'bird women', potter: 'jar men', fisher: 'fish women', we: 'we', you: 'you' }, NAMES = { herder: 'goat child', birder: 'bird woman', potter: 'jar man', fisher: 'fish woman' };
   const NUMS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve'], say = n => NUMS[n] || String(n);
+  const MASS = { water: 1, fish: 1 }, me = q => (q.n === 'we' ? 'us' : en(q));
   function en(t, bare) {
-    if (t.v) { const s = en(t.s), pl = t.s.many || t.s.num > 1 || t.s.n === 'we' || t.s.n === 'you', v = { give: ['gives', 'give'], see: ['sees', 'see'], go: ['goes', 'go'] }[t.v]; const verb = t.no ? (pl ? 'do not ' : 'does not ') + v[1] : v[pl ? 1 : 0], me = q => (q.n === 'we' ? 'us' : en(q)), to = t.to ? (t.v === 'go' && (t.to.n === 'sunrise' || t.to.n === 'sunset') ? ' toward the ' + t.to.n : ' to ' + me(t.to)) : ''; return [s, verb, t.o ? me(t.o) : '', ].filter(Boolean).join(' ') + to + (t.in ? ', in ' + en(t.in, true) : ''); }
-    if (t.is) return `${en(t.is)}: ${t.no ? 'no ' : ''}${en(t.has, true)}`;
-    if (t.from) return `${en(t.from, true)}, ${say(t.steps)} step${t.steps > 1 ? 's' : ''} toward the ${t.way}`; if (t.at) return `at ${t.at}, ${say(t.steps)} steps along the ${en(t.thing, true)}`; if (t.never) return `not ${en(t.never)}`;
+    if (t.v) { const s = en(t.s), pl = t.s.many || t.s.num > 1 || t.s.n === 'we' || t.s.n === 'you', v = { give: ['gives', 'give'], see: ['sees', 'see'], go: ['goes', 'go'] }[t.v]; const verb = t.no ? (pl ? 'do not ' : 'does not ') + v[1] : v[pl ? 1 : 0], to = t.to ? (t.v === 'go' && (t.to.n === 'sunrise' || t.to.n === 'sunset') ? ' toward the ' + t.to.n : ' to ' + me(t.to)) : ''; return [s, verb, t.o ? me(t.o) : '', ].filter(Boolean).join(' ') + to + (t.in ? ', in ' + en(t.in, true) : ''); }
+    if (t.is) {
+      const h = t.has, plain = !h.num && !h.many, us = h.n === 'we' || h.n === 'you', what = us ? me(h) : plain && !MASS[h.n] ? (t.no ? en({ ...h, many: true }, true) : 'a ' + en(h, true)) : en(h, true); if (t.is.n === 'moon' && t.is.num) return `${en(t.is)} ${t.no ? 'without' : 'with'} ${what}`;
+      const pl = t.is.many || t.is.num > 1 || t.is.n === 'we' || t.is.n === 'you'; return us && t.no ? `${en(t.is)} ${pl ? 'do' : 'does'} not have ${what}` : `${en(t.is)} ${pl ? 'have' : 'has'} ${t.no ? 'no ' : ''}${what}`;
+    }
+    if (t.from) return `from ${en(t.from)}, ${say(t.steps)} step${t.steps > 1 ? 's' : ''} toward the ${t.way}`; if (t.at) return `at ${t.at}, ${say(t.steps)} steps along the ${en(t.thing, true)}`; if (t.never) return `not ${en(t.never)}`;
     const many = t.many || t.num > 1, w = many ? PLURAL[t.n] || t.n + 's' : NAMES[t.n] || t.n; const a = (t.num ? say(t.num) + ' ' : '') + (t.adj ? t.adj + ' ' : '') + w + (t.of ? ` of ${en(t.of)}` : ''); return bare || t.num || t.n === 'we' || t.n === 'you' ? a : 'the ' + a;
   }
   const line = t => { const s = en(t); return s[0].toUpperCase() + s.slice(1) + '.'; };
