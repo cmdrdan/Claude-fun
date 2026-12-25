@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Falling in time</title>
+<meta name="claude:search" content="A sunlit wall where falling and rolling marbles ring bells, and you build the tune by moving wood. Twelve walls, each with one discovery you can hear: Galileo's steps of 1, 3, 5 and 7, a curve on which every marble arrives at the same moment, a line that is longer and yet faster. Then an empty wall for machines of your own. The physics is worked out honestly and checked against the laws.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="Falling marbles ring bells, and you build the tune by moving wood.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Livvic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="room">
+  <canvas id="wall" role="img" aria-label="A sunlit wall with rails, bells and marbles"></canvas>
+  <section id="text"><h1 id="name"></h1><p id="ask" aria-live="polite"></p><div id="own" hidden></div><div class="row" id="row"></div></section>
+  <div id="knobs"></div>
+  <nav id="tools" aria-label="Tools"><button type="button" id="walls-b">All walls</button><button type="button" id="sound" aria-pressed="true">Sound on</button></nav>
+</main>
+<footer id="tape"><canvas id="roll" role="img" aria-label="The tune: rings show what is wanted, dots show what your wall plays"></canvas><div id="pins"></div></footer>
+<dialog id="walls" aria-label="All walls"><header><h2>All walls</h2><button type="button" id="shut">Close</button></header><ol id="list"></ol><h3>What is true, and what is left out</h3><div id="true"></div></dialog>
+<noscript><p style="padding:2rem">This wall needs JavaScript.</p></noscript>
+<script src="roll.js"></script><script src="walls.js"></script><script src="tones.js"></script><script src="draw.js"></script><script src="app.js"></script>
+</body>
+</html>
