@@ -3,14 +3,14 @@
   'use strict';
   const $ = id => document.getElementById(id), L = globalThis.Line, X = globalThis.Boxes, B = globalThis.Bells, W = globalThis.Words, Scene = globalThis.Scene, Stock = globalThis.Stock, Plan = globalThis.Plan, Sound = globalThis.Sound;
   const KEY = 'signal-box-1', calm = matchMedia('(prefers-reduced-motion: reduce)'), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-  let S = null, no = 1, mem = { open: 1, last: 1, best: {}, sound: true }, clock = 0, fast = false, later = [], inst = {}, lever = {}, taps = null, said = null, idle = 0, hinted = null, guide = false, met = new Set();
+  let S = null, no = 1, mem = { open: 1, last: 1, best: {}, sound: true }, clock = 0, fast = false, later = [], inst = {}, lever = {}, taps = null, said = null, idle = 0, hinted = null, guide = false, moved = false, ended = false, met = new Set();
   function save() { try { localStorage.setItem(KEY, JSON.stringify(mem)); } catch (e) { /* works without */ } }
   function load() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o && Number.isInteger(o.open)) { mem = { open: clamp(o.open, 1, 1e6), last: clamp(o.last | 0, 1, 1e6), best: o.best && typeof o.best === 'object' ? o.best : {}, sound: o.sound !== false }; } } catch (e) { /* works without */ } }
   const shiftOf = n => (n <= X.SHIFTS.length ? X.SHIFTS[n - 1] : X.another(n - X.SHIFTS.length));
 
   /* ---------- a shift begins ---------- */
   function begin(n) {
-    no = n; mem.last = n; save(); const sh = shiftOf(n); S = L.make(sh, n); later = []; taps = null; said = null; idle = 0; hinted = null; fast = false; $('b-fast').setAttribute('aria-pressed', 'false'); guide = n === 1; puffs = []; arms = new Map(); hold = null; view.x = null;
+    no = n; mem.last = n; save(); const sh = shiftOf(n); S = L.make(sh, n); later = []; taps = null; said = null; idle = 0; hinted = null; fast = false; $('b-fast').setAttribute('aria-pressed', 'false'); guide = n === 1; ended = false; puffs = []; arms = new Map(); hold = null; view.x = null;
     $('place').textContent = S.box.name; $('shift').textContent = sh.name; document.body.classList.toggle('dark', S.box.id === 'fell'); cabin(); size(); Sound.ambience(sh.night ? 'night' : S.box.id); base = n <= W.NEW.length ? W.NEW[n - 1][1] : `Day ${n - X.SHIFTS.length} at ${S.box.name}. ${S.trains.length} trains.`; baseUntil = clock + 9; words(); slip();
   }
 
@@ -23,7 +23,7 @@
     for (const s of ['W', 'N', 'E']) {
       const q = S.near[s]; if (!q) continue; const box = el('div', 'inst'), h = el('h2'), dots = el('span', 'dots'), dials = el('div', 'dials'), ring = el('div', 'ring'), key = el('button', 'key'), book = el('button', 'book', 'Codes'); h.append(el('span', '', q.name), dots, book);
       const dial = t => { const d = el('div', 'dial'); d.innerHTML = DIAL; const w = el('div'); w.append(el('span', '', t), el('b')); d.append(w); dials.append(d); return { needle: d.querySelector('.needle'), text: d.querySelector('b'), was: '' }; }; const from = dial('From there'), to = dial('To there');
-      key.type = book.type = 'button'; key.setAttribute('aria-label', `Ring the bell in ${q.name}`); book.setAttribute('aria-label', `Bell codes for ${q.name}`); ring.append(key); box.append(h, dials, ring); if (s === 'E') plan.after(box); else plan.before(box); inst[s] = { box, dots, key, from, to, list: [] };
+      key.type = book.type = 'button'; key.setAttribute('aria-label', `Ring the bell in ${q.name}`); book.setAttribute('aria-label', `Bell codes for ${q.name}`); ring.append(key); box.append(h, dials, ring); if (s === 'E') plan.after(box); else plan.before(box); inst[s] = { box, dots, key, from, to, busy: 0, until: 0, lit: null };
       key.addEventListener('pointerdown', e => { e.preventDefault(); key.focus({ preventScroll: true }); tap(s); }); key.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && !e.repeat) { e.preventDefault(); keyAt = performance.now(); tap(s); } }); key.addEventListener('click', e => { if (e.detail === 0 && !e.pointerType && performance.now() - keyAt > 700) tap(s); }); book.onclick = () => codes(s);
     }
     const F = $('frame'); F.replaceChildren(); lever = {}; F.style.setProperty('--half', S.box.levers.length > 7 ? Math.ceil(S.box.levers.length / 2) : S.box.levers.length);
@@ -42,12 +42,14 @@
 
   /* ---------- bells ---------- */
   function tap(s) {
-    wake(); if (S.over) return; if (taps && taps.s !== s) finish(); const t = performance.now() / 1000; if (!taps) taps = { s, at: [], list: [] }; taps.at.push(t); taps.end = clock + 0.95; Sound.key(); Sound.bell(s, true); idle = 0; baseUntil = 0;
-    const g = taps.at, k = g.length; taps.list.push(k > 2 ? g[k - 1] - g[k - 2] > 1.5 * Math.min(...g.slice(1).map((v, i) => v - g[i])) && g[k - 1] - g[k - 2] > 0.3 : k > 1 && g[1] - g[0] > 0.5); show(s, taps.list, true); const key = inst[s].key; key.classList.add('down'); setTimeout(() => key.classList.remove('down'), 90); if (k > 16) finish();
+    wake(); if (S.over) return; if (taps && taps.s !== s) finish(); const t = performance.now() / 1000; if (!taps) taps = { s, at: [] }; taps.at.push(t); taps.end = clock + B.patience(taps.at, L.expect(S, s)); Sound.key(); Sound.bell(s, true); idle = 0; baseUntil = 0;
+    const gap = taps.at.slice(1).map((v, i) => v - taps.at[i]), k = taps.at.length; show(s, [false, ...gap.map(v => v > 0.3 && v > 1.4 * Math.min(0.5, ...gap))], true); const key = inst[s].key; key.classList.add('down'); setTimeout(() => key.classList.remove('down'), 90); if (k > 16) finish();
   }
-  function finish() { const { s, at } = taps; taps = null; send(s, B.read(at), at.length); }
-  function send(s, code, n) { hinted = null; if (!code) { say(`That was ${n === 1 ? 'one beat' : n + ' beats'}, and no code sounds like that. Mind the pauses, or touch Codes.`, 'no'); after(1.2, () => show(s, [])); return; } show(s, pattern(code), true); L.ring(S, s, code); after(1.6, () => { if (!taps && !inst[s].busy) show(s, []); }); drain(); }
-  function play(s, code, mine) { const T = B.times(code), p = pattern(code); inst[s].busy = (inst[s].busy || 0) + 1; T.forEach((t, i) => after(t, () => { if (!inst[s]) return; if (mine) { Sound.key(); Sound.bell(s, true); } else Sound.bell(s); show(s, p.slice(0, i + 1), mine); const k = inst[s].key; k.classList.remove('struck'); void k.offsetWidth; k.classList.add('struck'); })); after(B.long(code) + 0.12, () => { inst[s].busy--; }); return B.long(code) + 0.2; }
+  function finish() { const { s, at } = taps; taps = null; send(s, B.read(at, undefined, L.expect(S, s)), at.length); }
+  function send(s, code, n) { hinted = null; if (!code) { const m = S.near[s].now; say(`That was ${n === 1 ? 'one beat' : n + ' beats'}, and no code sounds like that. ${m ? `${S.near[s].name} is waiting for ${W.beats(m.code)}.` : 'Mind the pauses, or touch Codes.'}`, 'no'); inst[s].until = clock + 1.2; return; } show(s, pattern(code), true); inst[s].until = clock + 1.6; L.ring(S, s, code); drain(); }
+  /* between the rings the lamps show what this box is still waiting for */
+  function rest() { for (const s in inst) { const i = inst[s], m = S.near[s].now, c = m && m.text ? m.code : ''; if (i.busy || (taps && taps.s === s) || clock < i.until) { i.lit = null; continue; } if (i.lit !== c) { i.lit = c; show(s, c ? pattern(c) : []); } } }
+  function play(s, code, mine) { const T = B.times(code), p = pattern(code); inst[s].busy++; T.forEach((t, i) => after(t, () => { if (!inst[s]) return; if (mine) { Sound.key(); Sound.bell(s, true); } else Sound.bell(s); if (mine || !taps || taps.s !== s) show(s, p.slice(0, i + 1), mine); const k = inst[s].key; k.classList.remove('struck'); void k.offsetWidth; k.classList.add('struck'); })); after(B.long(code) + 0.12, () => { if (inst[s]) { inst[s].busy--; inst[s].until = Math.max(inst[s].until, clock + (mine ? 1.2 : 0.9)); } }); return B.long(code) + 0.2; }
   const NAMES = { offer: 'Is the line clear for', other: 'News' };
   function codes(s) {
     wake(); const box = $('codes'); box.replaceChildren(); $('card-h').textContent = `Ring to ${S.near[s].name}`; const kinds = new Set(S.trains.map(t => t.kind)), list = Object.keys(B.CODES).filter(c => { const [w, k] = B.CODES[c]; return w === 'offer' ? kinds.has(k) : w === 'nolamp' ? no >= 6 : w === 'danger' ? no >= 9 : true; });
@@ -58,20 +60,22 @@
   /* ---------- words ---------- */
   let base = '', baseUntil = 0;
   const after = (t, f) => later.push({ t: clock + t, f });
-  function say(text, tone) { said = { text, tone, until: clock + Math.max(4.5, text.length * 0.075) }; words(); }
+  function say(text, tone) { said = { text, tone, until: clock + (tone === 'no' ? Math.max(4.5, text.length * 0.075) : Math.max(3, text.length * 0.055)) }; words(); }
   /* the open question: what a box next door is still waiting for */
   function open1() { let best = null; for (const s in S.near) { const m = S.near[s].now; if (m && m.text && (!best || m.t < best.t)) best = { t: m.t, text: m.text, s, m }; } return best; }
   let shown = ''; function words() {
-    let text = '', tone = ''; const q = open1(); if (said && clock < said.until) { text = said.text; tone = said.tone || ''; } else if (hinted) text = hinted.text; else if (q) { const no = q.m.type === 'offer' && L.mayAccept(S, S.near[q.s]); text = `${q.text} ${no ? `Not yet: ${W.lower(no)}` : met.has(q.m.type) && !guide ? '' : `Answer with the same code: ${W.beats(q.m.code)}.`}`.trim(); } else if (clock < baseUntil) text = base; else text = quiet(); if (shown !== text + tone) { shown = text + tone; $('say').textContent = text; $('say').className = tone; }
+    let text = '', tone = ''; const q = open1(); if (guide && !hinted && !S.over && idle < 0.8 && shown && !(said && clock < said.until)) return; if (said && clock < said.until) { text = said.text; tone = said.tone || ''; } else if (hinted) text = hinted.text; else if (q) { const no = q.m.type === 'offer' && L.mayAccept(S, S.near[q.s]); text = `${q.text} ${no ? (S.near[q.s].in.state === 'freeing' ? '' : `Not yet: ${W.lower(no.split('. ')[0]).replace(/\.$/, '')}.`) : met.has(q.m.type) && !guide ? '' : `Answer with the same code: ${W.beats(q.m.code)}.`}`.trim(); } else if (clock < baseUntil) text = base; else text = W.now(S); if (shown !== text + tone) { shown = text + tone; $('say').textContent = text; $('say').className = tone; }
     const w = hinted && !(said && clock < said.until && said.tone === 'no') ? hinted.a : null; for (const n in lever) lever[n].classList.toggle('want', !!w && w.lever === +n); for (const s in inst) inst[s].key.classList.toggle('want', !!w && w.side === s);
   }
-  function quiet() { const T = S.trains.filter(t => t.at !== 'gone'), stuck = T.find(t => t.at === 'in' && t.v < 1); if (stuck) return stuck.refuse ? `${W.cap(stuck.name)} will not go. The points would send it the wrong way.` : `${W.cap(stuck.name)} is waiting at your home signal.`; const st = T.find(t => t.at === 'here' && t.v < 1 && t.wait && !t.start && !L.blockedBy(S, t) && !(t.meets && !L.ready(S, t))); if (st) return `${W.cap(st.name)} is waiting for your starter.`; const n = T.filter(t => t.at === 'far').length; return n ? `All quiet. ${n === 1 ? 'One more train' : n + ' more trains'} to come.` : 'All quiet.'; }
-  function hint(auto) { const a = L.advise(S); if (!a) { if (!auto) say(S.over ? 'The shift is over.' : 'Nothing to do just now. Watch the trains.'); hinted = null; words(); return; } hinted = { a, text: W.advice(S, a) + (guide && a.side && met.size < 2 ? ' Tap the brass key in that rhythm.' : ''), key: a.lever ? 'L' + a.lever + a.pull : a.side + a.code }; if (!auto) said = null; words(); }
+  function hint(auto) {
+    const a = L.advise(S, hinted && clock - hinted.since < 10 ? hinted.a : null); if (!a) { if (!auto) say(S.over ? 'The shift is over.' : `Nothing to do just now. ${W.now(S).replace('All quiet. ', '')}`); hinted = null; words(); return; } if (!auto) said = null;
+    if (!hinted || !L.same(a, hinted.a)) { const text = W.advice(S, a); hinted = { a, since: clock, auto: auto && (!hinted || hinted.auto), text: guide && a.side && met.size < 2 ? text.replace(/on the (?=\w+ bell)/, 'on the brass key of the ') : guide && a.lever && !moved ? text + ' Touch the lever.' : text }; } words();
+  }
   /* the list of trains */
   let slipWas = '';
   function slip() {
     const T = S.trains.filter(t => t.at !== 'gone' && !t.extra), show = T.slice(0, 4).map(t => { const tip = t.loop && !t.start && !t.home ? `Let ${(S.trains.find(o => o.id === t.after) || {}).name} go first` : t.after && !t.start && L.blockedBy(S, t) ? `Let ${S.trains.find(o => o.id === t.after).name} go first` : t.meets && !t.start ? `People change here from ${S.trains.find(o => o.id === t.meets).name}` : ''; return [t.name.slice(4), W.cap(t.k.name), `${S.near[t.from].name} to ${S.near[t.to].name}`, W.state(S, t), tip]; }); const key = JSON.stringify(show); if (key === slipWas) return; slipWas = key; $('slip').hidden = !show.length;
-    $('slip').replaceChildren(...show.map(([time, kind, way, state, tip]) => { const li = el('li'); li.append(el('b', '', time), el('span', '', kind === 'Fast goods train' ? 'Fast goods' : kind), el('small', '', way)); if (state || tip) li.append(el('small', tip ? 'tip' : 'now', tip || state)); return li; }));
+    $('slip').replaceChildren(...show.map(([time, kind, way, state, tip]) => { const li = el('li'); li.append(el('b', '', time), el('span', '', kind === 'Fast goods train' ? 'Fast goods' : kind), el('small', '', way)); if (tip) li.append(el('small', 'tip', tip)); if (state) li.append(el('small', 'now', state)); return li; }));
   }
 
   /* ---------- what the railway reports ---------- */
@@ -79,34 +83,35 @@
   function drain() {
     const list = S.events.splice(0); for (const e of list) {
       if (e.type === 'ring') { play(e.side, e.code); if (!e.reply && fast) quick(false); }
-      if (e.type === 'call') { const q = S.near[e.side], m = q.now; after(B.long(e.code) + 0.15, () => { if (q.now === m && m) { m.text = e.text; if (!e.again) { said = null; hinted = null; } words(); } }); }
+      if (e.type === 'call') { const q = S.near[e.side], m = q.now; after(B.long(e.code) + 0.15, () => { if (q.now === m && m) { m.text = e.text; words(); } }); }
       if (e.type === 'answered') { met.add(e.what); said = null; hinted = null; if (e.what === 'offer') say(`${S.near[e.side].name} may send it. It will come ${e.side === 'W' ? 'from the left' : 'from the right'}.`); }
       if (e.type === 'say') say(e.text, e.tone);
       if (e.type === 'held') { shake(e.n, e.by); say(e.text, 'no'); }
-      if (e.type === 'lever') { lever[e.n].setAttribute('aria-pressed', e.out); hinted = null; if (!said || said.tone === 'no') said = null; }
+      if (e.type === 'lever') { lever[e.n].setAttribute('aria-pressed', e.out); hinted = null; moved = true; if (!said || said.tone === 'no') said = null; }
       if (e.type === 'whistle') Sound.whistle(e.short, e.train.kind === 'express' ? 1 : e.train.kind === 'goods' ? 0.78 : 1.15);
       if (e.type === 'end') after(S.end === 'wagons' ? 0.6 : 2.2, finishShift);
     } words(); dials();
   }
-  const STARS = (lost, par) => { const more = lost - par; return more < 0.6 ? 'Nobody could have done it better.' : more < 2 ? 'Good work. Hardly anybody noticed a thing.' : more < 5 ? 'Everybody got there, a little late.' : 'Everybody got there in the end. That is what counts.'; };
+  const STARS = (lost, par) => { const more = lost - par; return more < 0.25 || W.half(lost) === W.half(par) ? 'Nobody could have done it better.' : more < 2 ? 'Good work. Hardly anybody noticed a thing.' : more < 5 ? 'Everybody got there, a little late.' : 'Everybody got there in the end. That is what counts.'; };
   function finishShift() {
+    ended = true;
     const d = $('done'), sum = L.sum(S), row = $('done-b'), but = (t, f, main) => { const b = el('button', main ? 'main' : '', t); b.type = 'button'; b.onclick = () => { d.close(); f(); }; return b; }; row.replaceChildren(); $('book').replaceChildren();
-    if (S.end === 'wagons') { const t = S.trains.find(q => q.missing); $('done-h').textContent = 'Stop!'; $('done-p').textContent = `You told ${S.near[t.from].name} that the section is empty. But ${t.name} had no red lamp at its end: three of its wagons are still standing out there, and the next train would have run into them. Nobody was hurt, because this is only a game.`; row.append(but('Work this shift again', () => begin(no), true)); open(d, row.firstChild); return; }
+    if (S.end === 'wagons') { const t = S.trains.find(q => q.missing); $('done-h').textContent = 'Stop!'; $('done-p').textContent = `You told ${S.near[t.from].name} that the section is empty. But ${t.name} had no red lamp at its end: three of its wagons are still standing out there, and the next train would have run into them. Nobody was hurt, because this is only a game, and in a game you can take a ring back.`; row.append(but('Take it back', () => { L.takeBack(S); hinted = null; hint(true); }, true), but('Work this shift again', () => begin(no))); open(d, row.firstChild); return; }
     const par = L.par(S.shift).lost, best = mem.best[no]; if (best === undefined || sum.lost < best) mem.best[no] = Math.round(sum.lost * 100) / 100; mem.open = Math.max(mem.open, no + 1); save();
-    $('done-h').textContent = 'The shift is over'; $('done-p').textContent = `${STARS(sum.lost, par)} The trains lost ${W.half(sum.lost)} altogether${par > 0.4 ? `; worked by the book, it would be ${W.half(par)}, because some have to wait for others` : ''}.${S.box.gates ? ` The longest wait at the gates was ${W.half(Math.max(0.5, sum.road))}.` : ''}`;
-    const T = el('table'), head = el('tr'); for (const h of ['Train', '', 'Late']) head.append(el('th', '', h)); T.append(head); for (const t of S.trains) { if (t.extra) continue; const r = el('tr'); r.append(el('td', '', t.name.slice(4)), el('td', '', `${W.cap(t.k.name)}, ${S.near[t.from].name} to ${S.near[t.to].name}`), el('td', t.late > 0.75 ? 'red' : '', t.late > 0.25 ? W.half(t.late) : 'on time')); T.append(r); } $('book').append(T); if (sum.notes.length) { const u = el('ul'); for (const n of sum.notes.slice(0, 6)) u.append(el('li', '', n.text)); $('book').append(u); }
-    row.append(but(no < X.SHIFTS.length ? `Next shift: ${X.SHIFTS[no].name}` : 'Another day', () => begin(no + 1), true), but('Once more', () => begin(no))); open(d, row.firstChild);
+    $('done-h').textContent = 'The shift is over'; $('done-p').textContent = `${STARS(sum.lost, par)} The trains lost ${W.half(sum.lost)} altogether.${par > 0.4 ? ` Worked by the book it is ${W.half(par)}, because some have to wait for others.` : ''}${S.box.gates ? ` The longest wait at the gates was ${W.half(Math.max(0.5, sum.road))}.` : ''}`;
+    const T = el('table'), head = el('tr'); for (const h of ['Train', '', 'Late']) head.append(el('th', '', h)); T.append(head); for (const t of S.trains) { if (t.extra) continue; const r = el('tr'); const way = el('td', '', `${W.cap(t.k.name)}, ${S.near[t.from].name} to ${S.near[t.to].name}`), held = [[t.heldIn, 'at your home signal'], [t.heldOut, 'at your starter']].filter(h => h[0] * L.CLOCK / 60 > 0.75).map(h => `${W.half(h[0] * L.CLOCK / 60)} ${h[1]}`); if (held.length && t.late > 0.75) way.append(el('small', '', `Waited ${held.join(' and ')}`)); r.append(el('td', '', t.name.slice(4)), way, el('td', t.late > 0.75 ? 'red' : '', t.late > 0.25 ? W.half(t.late) : 'on time')); T.append(r); } $('book').append(T); const lines = [...sum.good, ...sum.notes.map(n => n.text)]; if (lines.length) { const u = el('ul'); for (const n of lines.slice(0, 7)) u.append(el('li', '', n)); $('book').append(u); }
+    row.append(but(no < X.SHIFTS.length ? `Next shift: ${X.SHIFTS[no].name}` : 'Another day', () => begin(no + 1), true), but('Once more', () => begin(no)), but('All shifts', shifts)); open(d, row.firstChild);
   }
   function open(d, focus) { if (!d.open) d.showModal(); if (focus) focus.focus({ preventScroll: true }); d.scrollTop = 0; }
   function shifts() {
     const box = $('list'); box.replaceChildren(); const add = (n, name, text) => { const b = el('button'); b.type = 'button'; b.append(el('span', '', name), el('small', '', text)); if (n === no) b.setAttribute('aria-current', 'true'); if (mem.best[n] !== undefined) b.append(el('small', '', `Best: ${W.half(mem.best[n])} lost`)); b.onclick = () => { $('shifts').close(); begin(n); }; box.append(b); };
     X.SHIFTS.forEach((s, i) => add(i + 1, `${i + 1}. ${s.name}`, `${s.box.name}. ${W.NEW[i][0]}`)); const n = Math.max(X.SHIFTS.length + 1, no > X.SHIFTS.length ? no : 0, mem.open > X.SHIFTS.length ? mem.open : 0); for (let k = Math.max(X.SHIFTS.length + 1, n - 2); k <= n; k++) { const s = shiftOf(k); add(k, `${s.name}`, `${s.box.name}. ${s.trains.length} trains, different every day.`); }
-    const how = $('how'); how.replaceChildren(); for (const p of W.HOW) for (const t of p) how.append(el('p', '', t)); open($('shifts'));
+    open($('shifts'));
   }
-  $('b-shifts').onclick = () => { wake(); shifts(); }; $('b-hint').onclick = () => { wake(); hint(); }; $('b-fast').onclick = () => { wake(); quick(!fast); };
+  $('b-shifts').onclick = () => { wake(); shifts(); }; $('b-hint').onclick = () => { wake(); hint(); }; $('b-help').onclick = () => { wake(); $('how').replaceChildren(...W.HOW.flat().map(t => el('p', '', t))); open($('help')); }; $('b-fast').onclick = () => { wake(); quick(!fast); };
   function quick(v) { fast = v; $('b-fast').setAttribute('aria-pressed', v); }
   $('b-sound').onclick = () => { const v = $('b-sound').getAttribute('aria-pressed') !== 'true'; $('b-sound').setAttribute('aria-pressed', v); mem.sound = v; Sound.set(v); Sound.start(); save(); };
-  for (const d of document.querySelectorAll('dialog')) { d.addEventListener('click', e => { if (e.target === d && d.id !== 'done') { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } }); } $('done').addEventListener('cancel', e => e.preventDefault());
+  for (const d of document.querySelectorAll('dialog')) { d.addEventListener('click', e => { if (e.target === d && d.id !== 'done') { const r = d.getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) d.close(); } }); } $('done').addEventListener('cancel', e => e.preventDefault()); $('shifts').addEventListener('close', () => { if (S.over && ended && !$('done').open) open($('done'), $('done-b').firstChild); });
   let woken = false; function wake() { if (!woken) { woken = true; Sound.start(); } }
   addEventListener('keydown', e => {
     if (e.key === 'Tab' || e.key.startsWith('Arrow')) document.body.classList.add('keys'); if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector('dialog[open]')) return; const k = e.key.toLowerCase(), side = { a: 'W', g: 'N', l: 'E' }[k];
@@ -154,11 +159,14 @@
     frame = requestAnimationFrame(loop); const dt = Math.min(0.1, (now - then) / 1000 || 0); then = now; if (busy()) { if (!paused) { paused = true; Sound.hush(true); } return; } if (paused) { paused = false; Sound.hush(false); } clock += dt;
     if (later.length) { const due = later.filter(q => q.t <= clock); if (due.length) { later = later.filter(q => q.t > clock); for (const q of due) q.f(); if (busy()) return; } }
     if (taps && clock > taps.end) finish(); const go = dt * (fast ? 4 : 1), n = Math.max(1, Math.ceil(go / 0.034)); for (let i = 0; i < n && !S.over; i++) L.step(S, go / n); if (S.events.length) drain(); breathe(go); draw(dt); Plan.show(); face();
-    tick += dt; if (tick > 0.25) { tick = 0; slip(); dials(); idle += 0.25; nudge(); words(); } if ((chirp -= dt) < 0) { chirp = 5 + Math.random() * 12; if (S.box.id === 'honeyfield') Sound.bird(); else if (S.box.id === 'gullcliff') Sound.bird('gull'); }
+    tick += dt; if (tick > 0.25) { tick = 0; slip(); dials(); rest(); idle += 0.25; nudge(); words(); } if ((chirp -= dt) < 0) { chirp = 5 + Math.random() * 12; if (S.box.id === 'honeyfield') Sound.bird(); else if (S.box.id === 'gullcliff') Sound.bird('gull'); }
   }
   let paused = false;
-  /* in the first shift the next step is always shown; later only when somebody has been at a loss for a while */
-  function nudge() { if (S.over || taps || (said && clock < said.until && said.tone === 'no')) return; const a = L.advise(S); if (hinted) { if (!a) { hinted = null; } else if (guide || hinted.auto) hint(true); return; } if (!a) return; const wait = guide ? (clock < 5.5 && S.shift.opening ? 99 : 0.5) : a.train && a.train.v < 1 && (a.train.at === 'in' || a.train.at === 'here') ? 14 : 26; if (idle > wait && !Object.values(S.near).some(q => q.now && !q.now.text)) { hint(true); if (hinted) hinted.auto = true; } }
+  /* in the first shift the next step is always shown; later only when somebody has been at a loss for a while, a little sooner until the first train of a new shift is through. A hint that is out of date gives way to the next one */
+  function nudge() {
+    if (S.over || taps || (said && clock < said.until && said.tone === 'no')) return; if (hinted) { hint(true); return; } const a = L.advise(S); if (!a) return;
+    const early = mem.best[no] === undefined && !S.trains.some(t => t.start && !t.extra), wait = guide ? (S.t < 5.5 && S.shift.opening ? 99 : 0.5) : early ? 9 : a.train && a.train.v < 1 && (a.train.at === 'in' || a.train.at === 'here') ? 12 : 22; if (idle > wait && !Object.values(S.near).some(q => q.now && !q.now.text)) hint(true);
+  }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { cancelAnimationFrame(frame); frame = 0; Sound.hush(true); } else if (!frame) { then = performance.now(); frame = requestAnimationFrame(loop); if (!busy()) Sound.hush(false); } });
   load(); $('b-sound').setAttribute('aria-pressed', mem.sound); if (!mem.sound) Sound.set(false); begin(mem.last); then = performance.now(); if (!document.hidden) frame = requestAnimationFrame(loop);
   globalThis.signalbox = { get S() { return S; }, get clock() { return clock; }, begin, pull, tap, send, hint, L, view, get frames() { return frame; }, get mem() { return mem; } };

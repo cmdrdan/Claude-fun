@@ -23,11 +23,11 @@ h1, h2, h3, p, ol { margin: 0; font-weight: 400; }
 #slip .now { color: #a52419; }
 #slip .tip { color: #1d5b8c; }
 
-#bar { display: flex; gap: 10px 18px; align-items: center; justify-content: space-between; background: var(--green); color: var(--paper); padding: 7px 18px; min-height: 58px; }
+#bar { display: flex; gap: 10px 18px; align-items: center; justify-content: space-between; background: var(--green); color: var(--paper); padding: 7px 18px; min-height: 64px; }
 #say { font-size: 1.1rem; max-width: 76ch; text-wrap: pretty; }
 #say.no { color: #ffd9a0; }
 #tools { display: flex; gap: 6px; flex: none; }
-#tools button { min-height: 44px; padding: 0 14px; background: transparent; color: var(--paper); border: 1.5px solid #6f938a; border-radius: 3px; }
+#tools button { min-height: 44px; padding: 0 14px; white-space: nowrap; background: transparent; color: var(--paper); border: 1.5px solid #6f938a; border-radius: 3px; }
 #tools button:hover { border-color: var(--paper); }
 #tools button[aria-pressed="true"]:not(#b-sound) { background: var(--paper); color: var(--green); border-color: var(--paper); }
 #b-sound[aria-pressed="false"] { text-decoration: line-through; }
@@ -38,10 +38,11 @@ h1, h2, h3, p, ol { margin: 0; font-weight: 400; }
 .inst { background: #4c2320; border-radius: 6px 6px 0 0; padding: 5px 12px 11px; color: var(--paper); display: grid; grid-template-columns: auto auto; gap: 3px 12px; align-content: start; width: 258px; box-shadow: inset 0 3px 0 #a4593c, inset -3px 0 0 #3b1a1a; }
 .inst h2 { font-size: 1.1rem; grid-column: 1 / 3; display: flex; gap: 8px; align-items: center; height: 30px; }
 .dots { display: flex; gap: 3px; align-items: center; height: 12px; }
-.inst .dots { flex: 1; }
+.inst .dots { flex: 1; min-width: 0; }
 .dots i { width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); }
 .dots i.gap { margin-left: 8px; }
 .dots.mine i { background: #fff; }
+.inst .dots:has(i:nth-child(7)) { gap: 2px; } .inst .dots:has(i:nth-child(7)) i { width: 5px; height: 5px; } .inst .dots:has(i:nth-child(7)) i.gap { margin-left: 5px; }
 .dials { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .dial { width: 74px; text-align: center; font-size: .78rem; line-height: 1.1; }
 .dial svg { display: block; width: 74px; height: 46px; }
@@ -91,9 +92,9 @@ h1, h2, h3, p, ol { margin: 0; font-weight: 400; }
 dialog { border: 0; padding: 22px 26px 20px; background: #fffaea; color: var(--ink); max-width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; box-shadow: 8px 10px 0 rgba(12, 28, 34, .4); }
 dialog::backdrop { background: rgba(12, 34, 38, .45); }
 dialog h2 { font-size: 1.75rem; line-height: 1.1; margin-bottom: 10px; }
-dialog h3 { font-size: 1.2rem; margin: 18px 0 6px; }
 dialog p + p { margin-top: 8px; }
 dialog form, dialog .row { margin-top: 16px; display: flex; gap: 10px; flex-wrap: wrap; }
+dialog form, #done .row { position: sticky; bottom: -20px; margin: 8px 0 -20px; padding: 8px 0 20px; background: #fffaea; }
 dialog form button, dialog .row button { min-height: 46px; padding: 0 20px; border: 1.5px solid var(--ink); background: transparent; border-radius: 3px; }
 dialog .row button.main { background: var(--green); color: var(--paper); border-color: var(--green); }
 #codes button { display: grid; grid-template-columns: 118px 1fr; align-items: center; width: 100%; min-height: 46px; text-align: left; background: none; border: 0; border-top: 1px solid #d9cda9; padding: 4px 6px; }
@@ -105,7 +106,7 @@ dialog .row button.main { background: var(--green); color: var(--paper); border-
 #list button[aria-current="true"] { border: 3px solid var(--green); padding: 6.5px 10.5px; }
 #list small { display: block; color: #4b6063; font-size: .9rem; }
 table { border-collapse: collapse; width: 100%; margin-top: 12px; } th { font-weight: 400; color: #4b6063; text-align: left; } td, th { padding: 5px 10px 5px 0; border-bottom: 1px solid #d9cda9; } td:last-child, th:last-child { text-align: right; padding-right: 0; } .red { color: #a52419; }
-#book ul { margin: 12px 0 0; padding-left: 1.1em; }
+#book ul { margin: 12px 0 0; padding-left: 1.1em; } #book small { display: block; color: #4b6063; font-size: .88rem; } td { vertical-align: top; }
 
 @media (max-width: 1080px) { :root { font-size: 16px; } .inst { width: 226px; padding-inline: 9px; gap: 2px 8px; } .dial, .dial svg { width: 64px; } .dial svg { height: 40px; } .key { width: 66px; height: 66px; } #shelf { gap: 8px; padding-inline: 10px; } #frame { padding-inline: 10px; } #slip li { width: 176px; } } @media (max-width: 1180px) { #slip li:nth-child(n + 4) { display: none; } } @media (max-width: 920px) { #slip li:nth-child(n + 3) { display: none; } }
 @media (max-height: 720px) and (min-width: 700px) { .lever { height: 146px; grid-template-rows: 84px auto; } .lever .shaft { height: 84px; } .lever .slot { top: 70px; } .lever .grip { height: 28px; } .lever .catch { height: 18px; top: 8px; } .lever .rod { top: 27px; } .lever .num { top: 34px; } #title h1 { font-size: 1.5rem; } #clock { width: 66px; height: 66px; } }
@@ -119,6 +120,7 @@ table { border-collapse: collapse; width: 100%; margin-top: 12px; } th { font-we
   #bar { display: block; padding: 6px 10px 7px; min-height: 0; } #say { font-size: .97rem; line-height: 1.25; min-height: 3.75em; } #tools { margin-top: 5px; } #tools button { flex: 1 1 auto; padding: 0 8px; }
   #shelf, #shelf.three { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; padding: 7px 6px 0; } #shelf.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } #plan { grid-row: 1; grid-column: 1 / -1; min-height: 0; height: 90px; border-width: 3px; }
   .inst { width: auto; padding: 1px 7px 8px; grid-template-columns: minmax(0, 1fr) auto; gap: 0 6px; } .inst h2 { font-size: 1rem; } .dials { grid-template-columns: 1fr; gap: 2px; align-content: center; } .dial { width: auto; display: grid; grid-template-columns: 38px 1fr; align-items: center; text-align: left; gap: 5px; white-space: nowrap; font-size: .74rem; } .dial svg { width: 38px; height: 25px; } .key { width: 60px; height: 60px; } .book { font-size: .9rem; }
+  .inst { position: relative; } #shelf:not(.three) .inst h2 > :first-child { flex: 1; margin-top: -4px; } #shelf:not(.three) .dots { position: absolute; left: 8px; top: 24px; height: 6px; gap: 2px; } #shelf:not(.three) .dots i { width: 6px; height: 6px; } #shelf:not(.three) .dots i.gap { margin-left: 6px; }
   .three .inst { grid-template-rows: 26px 56px 34px; } .three .inst h2 { display: contents; } .three .inst h2 > :first-child { grid-row: 1; grid-column: 1 / 3; align-self: center; } .three .inst .dots { grid-row: 3; grid-column: 1; align-self: center; position: relative; z-index: 1; flex-wrap: wrap; } .three .book { grid-row: 3; grid-column: 2; margin: -4px -4px -8px 0; } .three .dials { grid-row: 2; } .three .ring { grid-row: 2; } .three .key { width: 54px; height: 54px; } .three .dial { display: block; } .three .dial > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   #shelf.three + #frame { row-gap: 13px; padding-bottom: 12px; }
   #frame { grid-auto-flow: row; grid-template-columns: repeat(var(--half), minmax(0, 1fr)); gap: 5px 2px; padding: 6px 5px calc(6px + env(safe-area-inset-bottom)); background: var(--wall); }
@@ -130,11 +132,12 @@ table { border-collapse: collapse; width: 100%; margin-top: 12px; } th { font-we
   #slip { right: 8px; top: 5px; font-size: .84rem; gap: 6px; } #slip li { width: auto; min-width: 150px; padding: 1px 8px 3px; border-top-width: 3px; } #slip li b { font-size: .98rem; margin-right: 5px; } #slip .now { display: none; } #slip li:nth-child(n + 3) { display: none; }
   #bar { min-height: 0; padding: 3px 10px; } #say { font-size: .97rem; line-height: 1.15; } #tools button { padding: 0 9px; }
   #shelf, #shelf.three { padding: 5px 8px 0; gap: 6px; } #plan { min-height: 0; height: 82px; border-width: 2px; }
-  .inst { width: 132px; padding: 0 7px 5px; grid-template-columns: 1fr auto; gap: 0 5px; } .inst h2 { font-size: .95rem; height: 27px; gap: 2px; } .inst .dots { flex-wrap: wrap; gap: 2px; } .inst .dots i { width: 5px; height: 5px; } .inst .dots i.gap { margin-left: 5px; } .dials { grid-template-columns: 1fr; gap: 1px; } .dial { width: 38px; } .dial svg { width: 38px; height: 24px; } .dial > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .key { width: 50px; height: 50px; } .book { font-size: .87rem; min-width: 44px; padding: 0 4px; }
+  .inst { width: 132px; padding: 0 7px 5px; grid-template-columns: 1fr auto; gap: 0 5px; } .inst h2 { font-size: .95rem; height: 27px; gap: 2px; } .inst { position: relative; } .inst .dots { position: absolute; left: 8px; top: 23px; height: 5px; gap: 2px; } .inst .dots i { width: 5px; height: 5px; } .inst .dots i.gap { margin-left: 5px; } .inst h2 > :first-child { flex: 1; margin-top: -4px; } .dials { grid-template-columns: 1fr; gap: 1px; } .dial { width: 38px; } .dial svg { width: 38px; height: 24px; } .dial > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .key { width: 50px; height: 50px; } .book { font-size: .87rem; min-width: 44px; padding: 0 4px; }
   #frame { padding: 5px 8px calc(3px + env(safe-area-inset-bottom)); background: linear-gradient(var(--wall) 0 52px, #7a5a48 52px 54px, #93705a 54px); } .lever { height: 84px; grid-template-rows: 50px auto; } .lever .shaft { height: 50px; } .lever .slot { top: 40px; height: 14px; } .lever .grip { height: 14px; } .lever .catch { height: 9px; top: 3px; } .lever .rod { top: 13px; } .lever .num { top: 15px; min-width: 23px; height: 23px; line-height: 23px; font-size: 1rem; } .lever .lab { font-size: .8rem; line-height: 1.05; padding: 1px 2px 2px; margin-top: 5px; min-width: 88%; } .lever[aria-pressed="true"] .shaft { transform: translateY(2px) scale(1.2, .68); }
 }
 @media (max-height: 790px) and (max-width: 779px) and (orientation: portrait), (max-height: 520px) and (min-width: 560px) and (orientation: landscape) {
   #title > div { position: absolute; width: 1px; height: 1px; margin: 0; padding: 0; overflow: hidden; clip-path: inset(50%); }
 }
-@media (max-height: 790px) and (max-width: 779px) and (orientation: portrait) { #slip { left: 62px; top: 8px; } #slip li { padding: 1px 7px 3px; } }
+@media (max-height: 790px) and (max-width: 779px) and (orientation: portrait) { #slip { left: 60px; top: 8px; } #slip li { padding: 1px 7px 3px; } }
+@media (max-width: 379px) { #shelf:not(.three) .dial { grid-template-columns: 32px 1fr; gap: 4px; } #shelf:not(.three) .dial svg { width: 32px; height: 21px; } #shelf:not(.three) .key { width: 57px; height: 57px; } #slip { right: 6px; gap: 5px; font-size: .8rem; } #slip li { padding-inline: 5px; } #slip li b { margin-right: 3px; } #slip small { font-size: .8rem; } #tools { gap: 5px; } #tools button { padding: 0 5px; font-size: .95rem; } }
 @media (prefers-reduced-motion: reduce) { .want::after { animation: none; } .lever .shaft, .dial .needle, #plan .arm { transition-duration: .01s; } .key.struck, .lever.no .shaft { animation: none; } }

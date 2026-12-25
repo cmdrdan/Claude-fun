@@ -70,6 +70,7 @@ See the table in `README.md`. Artifact slugs are below.
 | clay | 4d2f0520-fccc-41a2-a6a4-abcf1efbb4cf |
 | wheel | d09d42d2-8c2f-4c22-9e97-85d86a67bc77 |
 | signal-box | cd58dd2a-8a1b-4af4-b5b5-ad8cf709bad7 |
+| long-path | 7cdccc22-2623-4d13-9851-b9c771a050f6 |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -85,7 +86,6 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 ## Ideas not started
 
 - Marble machine: build a run from parts, with honest physics.
-- Deep time: one long walk through the age of the Earth, to scale.
 
 ## Log
 
@@ -128,3 +128,5 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 25: The lamp boat after a stranger sailed it. Warnings go away when they are over, Row starts and stops with one press, Ebba gives directions that agree with the arrow, the wind of evenings 2 and 3 lets the lesson happen, names never hide behind controls. The real game is now also played by a simulated newcomer who only does what the words say. 5690 checks hold.
 - Dec 25: Signal box landed. Real bell codes, levers that lock each other, trains and road users in three railway posters. The locking is checked for every position the levers can take, whole shifts are played by good, clumsy and slow hands (over a million checks), and a robot played shifts through the real page by following its hints. Next: a stranger's review.
 - Dec 25: Wheel and kiln after a stranger used it. The clay follows the hand better (the foot sticks to the wheel, a rim leans out evenly, a weak wall bends over instead of gathering in the rim), the page says what a wish still misses, an unfinished pot survives a reload, the main buttons are always in reach on phones (553 checks).
+- Dec 25: The long path landed. The age of the Earth in 4,567 steps of a million years, in cut paper that casts shadows. Every date has its source in SOURCES.md, every number in the texts is worked out by the page, and the test checks that no animal stands on the path before its time (16591 checks; it caught a person with a spear 1.7 million years too early). A robot tried every button at four sizes. Next: a stranger's review.
+- Dec 25: Signal box after a stranger worked nine shifts. The bell key waits for slow hands and reads a sloppy rhythm as the code that makes sense, hints stay until they are done and never lead to blame, held levers say why, a wrong ring about the lost wagons can be taken back, shifts 3, 5, 8 and 9 have more air, help has its own button. A simulated slow beginner who only follows the hints now loses 266 minutes in twelve shifts instead of 774.

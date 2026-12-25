@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The long path</title>
+<meta name="claude:search" content="The whole age of the Earth as one walk: 4,567 steps, a million years each, through a theatre of cut paper. Plant five flags where you think life, animals and dinosaurs appeared, then walk from the beginning and find out how far off you were. Forty-two stops with checked dates, thirty jointed paper animals in their true size, and a last step you can look at from closer and closer.">
+<meta name="description" content="Walk through the whole age of the Earth, one step for every million years, in a theatre of cut paper.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Philosopher:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="theatre">
+  <canvas id="stage" role="img" aria-label="A theatre of cut paper: a walker on a long path, the land behind, the sea below"></canvas>
+  <div class="sign" id="sign" hidden><b id="step">Step 0</b><span id="ago"></span></div>
+  <section class="card" id="card" aria-live="polite"></section>
+  <ul class="tags" id="tags" aria-label="What it is like here" hidden></ul>
+  <nav class="tools" aria-label="Tools"><button type="button" id="all" hidden>All stops</button><button type="button" id="sound" aria-pressed="true">Sound on</button></nav>
+  <div class="go" id="go"></div>
+  <div class="curtain left" aria-hidden="true"></div><div class="curtain right" aria-hidden="true"></div>
+</main>
+<footer id="foot">
+  <div class="strip" id="strip" role="slider" tabindex="0" aria-label="The whole path, from the beginning of the Earth to today" aria-valuemin="0" aria-valuemax="4567" aria-valuenow="0"><div class="paper" id="paper"></div><div class="blank" id="blank"></div><div class="flags" id="flags"></div><div class="you" id="you"></div></div>
+  <div class="ends"><span>The Earth begins</span><span id="middle"></span><span>Today</span></div>
+</footer>
+<dialog id="list" aria-label="All stops"><header><h2>All stops</h2><button type="button" id="shut">Close</button></header><ol id="stops"></ol></dialog>
+<noscript><p style="padding:2rem">This path needs JavaScript.</p></noscript>
+<script src="paper.js"></script><script src="time.js"></script><script src="world.js"></script><script src="puppets.js"></script><script src="puppets2.js"></script><script src="plants.js"></script><script src="scene.js"></script><script src="lens.js"></script><script src="ground.js"></script><script src="sound.js"></script><script src="app.js"></script>
+</body>
+</html>

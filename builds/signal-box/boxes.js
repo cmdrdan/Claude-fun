@@ -65,24 +65,24 @@
   const SHIFTS = [
     { box: HONEY, name: 'The first train', start: 485, road: 0.05, opening: true, trains: [T('a', 'stop', 'W', 'E', 27), T('b', 'stop', 'W', 'E', 104)] },
     { box: HONEY, name: 'Both ways', start: 610, road: 0.07, trains: [T('a', 'stop', 'E', 'W', 3), T('b', 'express', 'W', 'E', 40), T('c', 'stop', 'W', 'E', 92), T('d', 'express', 'E', 'W', 118)] },
-    { box: HONEY, name: 'Market day', start: 540, road: 0.16, trains: [T('a', 'goods', 'W', 'E', 3), T('b', 'stop', 'E', 'W', 24), T('c', 'express', 'W', 'E', 78), T('d', 'fast', 'E', 'W', 92), T('e', 'stop', 'W', 'E', 124), T('f', 'express', 'E', 'W', 150), T('g', 'stop', 'E', 'W', 186)] },
+    { box: HONEY, name: 'Market day', start: 540, road: 0.16, trains: [T('a', 'goods', 'W', 'E', 3), T('b', 'stop', 'E', 'W', 28), T('c', 'express', 'W', 'E', 84), T('d', 'fast', 'E', 'W', 104), T('e', 'stop', 'W', 'E', 140), T('f', 'express', 'E', 'W', 172), T('g', 'stop', 'E', 'W', 212)] },
     { box: GULL, name: 'The loop', start: 665, trains: [T('a', 'goods', 'W', 'E', 3, { loop: true, after: 'b' }), T('b', 'express', 'W', 'E', 36), T('c', 'stop', 'E', 'W', 80)] },
-    { box: GULL, name: 'Holiday Saturday', start: 590, trains: [T('a', 'stop', 'W', 'E', 3, { loop: true, after: 'b' }), T('b', 'express', 'W', 'E', 30), T('c', 'stop', 'E', 'W', 40), T('d', 'goods', 'W', 'E', 92, { loop: true, after: 'f' }), T('e', 'fast', 'E', 'W', 100), T('f', 'express', 'W', 'E', 132), T('g', 'express', 'E', 'W', 158), T('h', 'stop', 'W', 'E', 186)] },
+    { box: GULL, name: 'Holiday Saturday', start: 590, trains: [T('a', 'stop', 'W', 'E', 3, { loop: true, after: 'b' }), T('b', 'express', 'W', 'E', 30), T('c', 'stop', 'E', 'W', 56), T('d', 'goods', 'W', 'E', 118, { loop: true, after: 'f' }), T('e', 'fast', 'E', 'W', 142), T('f', 'express', 'W', 'E', 164), T('g', 'express', 'E', 'W', 212), T('h', 'stop', 'W', 'E', 252)] },
     { box: GULL, name: 'The last wagon', start: 890, trains: [T('a', 'goods', 'W', 'E', 3, { loop: true, after: 'c', lost: 3 }), T('b', 'stop', 'E', 'W', 22), T('c', 'express', 'W', 'E', 58), T('d', 'fast', 'E', 'W', 88)] },
     { box: FELL, name: 'The branch', start: 700, trains: [T('a', 'stop', 'W', 'N', 3), T('b', 'stop', 'E', 'W', 40), T('c', 'stop', 'N', 'W', 104), T('d', 'express', 'W', 'E', 128)] },
-    { box: FELL, name: 'The connection', start: 970, trains: [T('a', 'stop', 'W', 'N', 3, { meets: 'b' }), T('b', 'stop', 'E', 'W', 14), T('c', 'express', 'W', 'E', 58), T('d', 'goods', 'E', 'W', 92), T('e', 'stop', 'N', 'W', 128, { meets: 'f' }), T('f', 'stop', 'W', 'E', 122), T('g', 'express', 'E', 'W', 176)] },
-    { box: FELL, name: 'Snow', start: 1070, night: true, trains: [T('a', 'stop', 'N', 'W', 3), T('b', 'express', 'W', 'E', 30), T('c', 'stop', 'E', 'W', 62), T('d', 'stop', 'W', 'N', 98), T('e', 'express', 'E', 'W', 118), T('f', 'goods', 'W', 'E', 150)], danger: { from: 'E', train: 'b', what: 'Sheep on the line' } },
+    { box: FELL, name: 'The connection', start: 970, trains: [T('a', 'stop', 'W', 'N', 3, { meets: 'b' }), T('b', 'stop', 'E', 'W', 14), T('c', 'express', 'W', 'E', 66), T('d', 'goods', 'E', 'W', 100), T('e', 'stop', 'N', 'W', 144, { meets: 'f' }), T('f', 'stop', 'W', 'E', 138), T('g', 'express', 'E', 'W', 200)] },
+    { box: FELL, name: 'Snow', start: 1070, night: true, trains: [T('a', 'stop', 'N', 'W', 3), T('b', 'express', 'W', 'E', 34), T('c', 'stop', 'E', 'W', 74), T('d', 'stop', 'W', 'N', 118), T('e', 'express', 'E', 'W', 146), T('f', 'goods', 'W', 'E', 176)], danger: { from: 'E', train: 'b', what: 'Sheep on the line' } },
   ];
-  /* another(n): any number of further days, each always the same for the same number */
+  /* another(n): any number of further days, each always the same for the same number. The first ones leave more time between the trains */
   function another(n) {
     let s = (n * 2654435761) >>> 0; const rnd = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-    for (let i = 0; i < 5; i++) rnd(); const box = [HONEY, GULL, FELL][n % 3], trains = [], m = 9 + Math.floor(rnd() * 3); let t = 3, last = { W: -99, E: -99, N: -99 };
+    for (let i = 0; i < 5; i++) rnd(); const box = [HONEY, GULL, FELL][n % 3], trains = [], m = 9 + Math.floor(rnd() * 3); let t = 3, last = { W: -99, E: -99, N: -99 }; const ease = 1.35 - Math.min(n, 18) * 0.02;
     for (let i = 0; i < m; i++) {
       let from = rnd() < 0.5 ? 'W' : 'E', to = from === 'W' ? 'E' : 'W', kind = ['express', 'stop', 'stop', 'goods', 'fast', 'light'][Math.floor(rnd() * 6)];
       if (box === FELL && rnd() < 0.34) { kind = rnd() < 0.85 ? 'stop' : 'light'; if (rnd() < 0.5) { from = 'W'; to = 'N'; } else { from = 'N'; to = 'W'; } }
-      t = Math.max(t, last[from] + 34); trains.push(T('abcdefghijkl'[i], kind, from, to, Math.round(t))); last[from] = t; t += 17 + rnd() * 24;
+      t = Math.max(t, last[from] + 34 * ease); trains.push(T('abcdefghijkl'[i], kind, from, to, Math.round(t))); last[from] = t; t += (17 + rnd() * 24) * ease;
     }
-    if (box === GULL) trains.forEach((a, i) => { const b = trains.slice(i + 1).find(q => q.from === 'W'); if (a.from === 'W' && b && b.kind === 'express' && b.t - a.t < 48 && (a.kind === 'goods' || a.kind === 'stop') && !a.loop) { a.loop = true; a.after = b.id; } });
+    if (box === GULL) trains.forEach((a, i) => { const b = trains.slice(i + 1).find(q => q.from === 'W'); if (a.from === 'W' && b && b.kind === 'express' && b.t - a.t < 58 && (a.kind === 'goods' || a.kind === 'stop') && !a.loop) { a.loop = true; a.after = b.id; } });
     return { box, name: `Day ${n}`, start: 480 + Math.floor(rnd() * 10) * 60, road: box === HONEY ? 0.09 + rnd() * 0.08 : 0, night: rnd() < 0.3 && box === FELL, trains };
   }
   const api = { SHIFTS, BOXES: [HONEY, GULL, FELL], KIND, CAR, GAP, JOIN, yOf, another }; if (typeof module !== 'undefined') module.exports = api; else globalThis.Boxes = api;
