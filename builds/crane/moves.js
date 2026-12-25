@@ -1,0 +1,36 @@
+/* Moves: where every point of the paper is, for every fold and every part of the way. Fields stay stiff and turn on their creases; only neck, tail and head need paper that bends (bends.js). */
+(() => {
+  'use strict';
+  const C = typeof module !== 'undefined' ? require('./crane.js') : globalThis.Crane, T8 = Math.tan(Math.PI / 8), P = T8 * Math.SQRT1_2, H = Math.SQRT1_2;
+  const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]], sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], mul = (a, k) => [a[0] * k, a[1] * k, a[2] * k], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len = a => Math.hypot(...a);
+  /* turn point p round the axis through o with direction d (length 1) */
+  const spin = (p, o, d, w) => { const v = sub(p, o), c = Math.cos(w), s = Math.sin(w), x = cross(d, v), k = dot(d, v) * (1 - c); return [o[0] + v[0] * c + x[0] * s + d[0] * k, o[1] + v[1] * c + x[1] * s + d[1] * k, o[2] + v[2] * c + x[2] * s + d[2] * k]; };
+  /* a frame says where a stiff field is: {o, x, y}: sheet point p goes to o + x p0 + y p1 */
+  const flat = m => ({ o: [m[2], m[5], 0], x: [m[0], m[3], 0], y: [m[1], m[4], 0] }), put = (f, p) => add(f.o, add(mul(f.x, p[0]), mul(f.y, p[1])));
+  const three = (a, b, c, A, B, D) => { const ux = b[0] - a[0], uy = b[1] - a[1], vx = c[0] - a[0], vy = c[1] - a[1], d = ux * vy - uy * vx, U = sub(B, A), V = sub(D, A), x = sub(mul(U, vy / d), mul(V, uy / d)), y = sub(mul(V, ux / d), mul(U, vx / d)); return { o: sub(A, add(mul(x, a[0]), mul(y, a[1]))), x, y }; };
+  /* 1  all four corners come together. Seen from the field of the corner S, which lies still. */
+  const gather = (name, u) => { const d = Math.PI / 2 * (1 - u), s = [0, -Math.sin(d), -Math.cos(d)], n = [0, Math.sin(d), -Math.cos(d)], e = 2 * Math.atan(Math.cos(d)), E = [Math.cos(e), 0, -Math.sin(e)], X = [1, 0, 0], y = mul(s, -1), z = cross(X, y), see = v => [v[0], dot(v, y), dot(v, z)], O = [0, 0, 0], p = name.split('.'); if (p[0] === 'S') return flat([1, 0, 0, 0, 1, 0]); if (p[0] === 'N') return { o: O, x: X, y: see(n) }; const r = p[0] === 'E' ? 1 : -1, side = p[1] === 'S' ? -1 : 1, c = [E[0] * r, E[1], E[2]], m = mul(add([r, 0, 0], p[1] === 'S' ? s : n), H); return three([0, 0], [r, 0], [r * H, side * H], O, see(c), see(m)); };
+  /* 2 and 3  the petal: the corner goes up on its hinge, the two sides follow because they have to */
+  const petal = (name, u, home) => { const p = name.split('.'), th = Math.PI * u, tip = [0, -P - (1 - P) * Math.cos(th), (1 - P) * Math.sin(th)]; if (p[0] === 'S' && p[1] === 'hump') return home; if (p[1] === 'wing') return three([-P, -P], [P, -P], [0, -1], [-P, -P, 0], [P, -P, 0], tip); if (p[2] === 'in') return home;
+    const r = p[0] === 'E' || p[1] === 'SE' ? 1 : -1, q = [r * P, -P, 0], B = [0, -1, 0], rq = H - T8, rb = H, up = u > 1 - 1e-4; let m;
+    /* the point m keeps its distance from q, from B and from the tip */
+    const ex0 = sub(B, q), d = len(ex0), ex = mul(ex0, 1 / d), t = sub(tip, q), i = dot(ex, t), ey0 = sub(t, mul(ex, i)), l = len(ey0); const x = (rq * rq - rb * rb + d * d) / (2 * d); if (l > 1e-6) { const ey = mul(ey0, 1 / l), ez = cross(ex, ey), y = (rq * rq - rb * rb + i * i + l * l - 2 * i * x) / (2 * l), zz = Math.sqrt(Math.max(0, rq * rq - x * x - y * y)); const one = add(q, add(add(mul(ex, x), mul(ey, y)), mul(ez, zz))), two = add(q, add(add(mul(ex, x), mul(ey, y)), mul(ez, -zz))); m = up || one[0] * r > two[0] * r ? one : two; } else m = [r * 0.5, -0.5, 0];
+    return p[0] === 'S' ? three([r * P, -P], [0, -1], [r * 0.5, -0.5], q, tip, m) : three([r * P, -P], [r * 0.5, -0.5], [r, 0], q, m, B); };
+  const back = f => ({ o: [f.o[0], f.o[1], -f.o[2]], x: [f.x[0], f.x[1], -f.x[2]], y: [-f.y[0], -f.y[1], f.y[2]] }), other = n => n.replace(/N|S/g, c => c === 'N' ? 'S' : 'N');
+  const crane = C.build(), F = crane.fields, S = F.map(f => f.at.map(flat)), K = F.map(f => f.at.map((m, s) => f.h[s] * (C.up(m) ? 1 : -1)));
+  const same = (a, b) => len(sub(a.o, b.o)) + len(sub(a.x, b.x)) + len(sub(a.y, b.y)) < 1e-9, turned = (f, o, d, w) => { const O = spin(f.o, o, d, w); return { o: O, x: sub(spin(add(f.o, f.x), o, d, w), O), y: sub(spin(add(f.o, f.y), o, d, w), O) }; };
+  const t16 = Math.tan(Math.PI / 16), long = Math.hypot(t16, 1), WING = 1.36;
+  /* the frame of field i during fold k (0 to 8), part u of the way */
+  const frame = (i, k, u) => { const f = F[i], a = S[i][k], b = S[i][Math.min(9, k + 1)]; if (k === 0) return gather(f.name, u); if (k === 1) return /^S|\.S/.test(f.name) ? petal(f.name, u, a) : a; if (k === 2) return /^N|\.N/.test(f.name) ? back(petal(other(f.name), u, back(a))) : a;
+    if (k === 3 || k === 4) { if (same(a, b)) return a; const m = f.p.reduce((s, p) => s + put(a, p)[0], 0), r = Math.sign(m), z = k === 3 ? -1 : 1; return turned(a, [0, -1, 0], [r * t16 / long, 1 / long, 0], -r * z * Math.PI * u); }
+    if (k === 9) return frame(i, 8, 1);
+    if (k === 8) return f.wing ? turned(a, [0, crane.lines.wing, 0], [1, 0, 0], (f.wing === 'S' ? 1 : -1) * WING * u) : a; return BENDS[k].far[i] ? through(k, u, a, f.name.includes('S') ? 1 : -1) : a; };
+  /* neck, tail and head: the end of a leg goes through between its two halves. The crease must open to let the spine pass. */
+  const L = crane.lines, unit = (a, b) => { const x = b[0] - a[0], y = b[1] - a[1], l = Math.hypot(x, y); return [x / l, y / l]; };
+  const BENDS = { 5: { leg: 'E', at: L.neck[0], spine: [0, -1], crease: unit(L.neck[0], L.neck[1]) }, 6: { leg: 'W', at: L.tail[1], spine: [0, -1], crease: unit(L.tail[1], L.tail[0]) }, 7: { leg: 'E', at: L.head[0], spine: L.beak, crease: unit(L.head[0], L.head[1]) } };
+  for (const [k, b] of Object.entries(BENDS)) { b.angle = Math.acos(b.spine[0] * b.crease[0] + b.spine[1] * b.crease[1]); b.way = Math.sign(b.spine[0] * b.crease[1] - b.spine[1] * b.crease[0]); b.far = F.map((f, i) => { if (f.name[0] !== b.leg) return false; const m = f.p.reduce((s, p) => add(s, mul(put(S[i][k], p), 1 / f.p.length)), [0, 0, 0]), x = m[0] - b.at[0], y = m[1] - b.at[1]; return (b.crease[0] * y - b.crease[1] * x) * b.way < 0; }); }
+  /* half: 1 in front, -1 behind. open: how far the crease stands off the middle */
+  const bendAt = (k, u) => { const b = BENDS[k], w = 2 * b.angle * u; return { w, open: Math.acos(Math.min(1, Math.cos(b.angle) / Math.cos(w - b.angle))) }; };
+  const through = (k, u, f, half) => { const b = BENDS[k], { w, open } = bendAt(k, u), c = Math.cos(w * b.way), s = Math.sin(w * b.way), sp = [b.spine[0] * c - b.spine[1] * s, b.spine[0] * s + b.spine[1] * c, 0], cr = [b.crease[0] * Math.cos(open), b.crease[1] * Math.cos(open), half * Math.sin(open)], d = b.crease[0] * b.spine[1] - b.crease[1] * b.spine[0], see = v => { const p = (v[0] * b.spine[1] - v[1] * b.spine[0]) / d, q = (b.crease[0] * v[1] - b.crease[1] * v[0]) / d; return add(mul(cr, p), mul(sp, q)); }, at = [b.at[0], b.at[1], 0]; return { o: add(at, see(sub(f.o, at))), x: see(f.x), y: see(f.y) }; };
+  const api = { BENDS, bendAt, through, crane, F, S, K, frame, put, spin, add, sub, mul, dot, cross, len, WING, OPEN: 0.38, THICK: 0.0012 }; if (typeof module !== 'undefined') module.exports = api; else globalThis.Moves = api;
+})();

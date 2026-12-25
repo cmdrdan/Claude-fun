@@ -77,6 +77,7 @@ See the table in `README.md`. Artifact slugs are below.
 | pen | d564f66a-dc20-490d-9eb1-eb51521e31f9 |
 | starlings | 56be5a64-7de7-4e75-a7db-31ae02bf89bc |
 | stars | 8a43a6cf-34df-477b-b67a-a9b39d99aad3 |
+| crane | e189ca7a-e618-44ad-bbab-15d71db305a2 |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -91,7 +92,10 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 
 ## Ideas not started
 
-- A paper crane, folded step by step
+- Sand that shows a tone: a plate, a bow, and the figures Chladni found
+- The web: build it as a garden spider does, thread by thread, then feel what lands in it
+- A machine of wheels and one cord that foretells the tide
+- The bat: find the way through a dark cave by calling and listening
 
 ## Log
 
@@ -145,3 +149,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - 2026-12-25: **Starlings at dusk** (`builds/starlings`): up to 12,000 birds that must lean to turn, each watching its seven nearest neighbours. The experiment is honest: 1 neighbour gives over a thousand pieces after a falcon, 7 give a handful. The first test showed that bedtime was not catching at all, only a timer; now it spreads from bird to bird.
 - 2026-12-25: **Compass and ruler** (`builds/stars`): four constructions by hand, then Hankin's rule from 1925 on six nets of fields. Tiles are found by cutting all lines where they cross; `test.mjs` proves for every angle that the wall has no hole. It also caught triangles that stood on their heads.
 - 2026-12-25: **Left of the sun** after a stranger lived through it: “Next day” could not be pressed after your own dance on day 5, that is mended. If you fly wrong, the game says to which side you strayed; if your sisters miss, it says what was wrong with your dance. May has its own flowers now, winter shows your eight days, and the texts about poppies, sky light and rich places say what is really known.
+- - 2026-12-25: **Paper crane** (`builds/crane`): the traditional crane, worked out from the square. 66 fields of paper turn on 107 creases; six of the ten moves are exact, in the other four the paper bends as real paper must and stretches 0.06 to 0.24 percent on average. Then: every part of the bird on the unfolded square, the rule of 180 degrees at every crossing, a round paper that only lies flat when the rule holds, and up to a thousand cranes on strings. Robots folded it with mouse, finger and keys. Next: a stranger's review.
