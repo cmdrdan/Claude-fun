@@ -69,6 +69,7 @@ See the table in `README.md`. Artifact slugs are below.
 | only-stone | ee8aa87a-1ba8-4724-b8e0-a5f795527637 |
 | clay | 4d2f0520-fccc-41a2-a6a4-abcf1efbb4cf |
 | wheel | d09d42d2-8c2f-4c22-9e97-85d86a67bc77 |
+| signal-box | cd58dd2a-8a1b-4af4-b5b5-ad8cf709bad7 |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -125,3 +126,5 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 25: built Wheel and kiln: throw, glaze and fire pots. Tested with simulated hands: no clay is lost in any move, capacity checked against drops at random places, the glaze formula against one worked out by hand, all fourteen wishes can be met. A whole pot was made with real clicks on desktop and phone sizes. Not proven: a real phone, a real graphics card, the sounds by ear.
 - Dec 25: What the clay says after a stranger played it. A right dig now reads the peg out and puts what it proves into ink, wrong pencil words are put right, half-read islands are kept, the places change from island 3 on so that nobody can dig from memory, the hidden house shows at low sun on a phone, and the letter speaks in whole sentences. 69906 checks hold.
 - Dec 25: The lamp boat after a stranger sailed it. Warnings go away when they are over, Row starts and stops with one press, Ebba gives directions that agree with the arrow, the wind of evenings 2 and 3 lets the lesson happen, names never hide behind controls. The real game is now also played by a simulated newcomer who only does what the words say. 5690 checks hold.
+- Dec 25: Signal box landed. Real bell codes, levers that lock each other, trains and road users in three railway posters. The locking is checked for every position the levers can take, whole shifts are played by good, clumsy and slow hands (over a million checks), and a robot played shifts through the real page by following its hints. Next: a stranger's review.
+- Dec 25: Wheel and kiln after a stranger used it. The clay follows the hand better (the foot sticks to the wheel, a rim leans out evenly, a weak wall bends over instead of gathering in the rim), the page says what a wish still misses, an unfinished pot survives a reload, the main buttons are always in reach on phones (553 checks).

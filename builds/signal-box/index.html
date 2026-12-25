@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Signal box</title>
+<meta name="claude:search" content="A game in which you work an old British signal box: answer bell codes from the boxes next door, shut the crossing gates, set points and pull signal levers that hold each other for safety, and let steam trains through three landscapes drawn like 1930s railway posters. Nine shifts from one stopping train to a night of snow, then a new day for every number.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Carme&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="cabin">
+  <section id="view" aria-label="The view from the window">
+    <canvas id="scene" aria-hidden="true"></canvas>
+    <div id="title"><svg id="clock" viewBox="-50 -50 100 100" role="img" aria-label="Clock"></svg><div><h1 id="place">Signal box</h1><p id="shift"></p></div></div>
+    <ol id="slip" aria-label="Trains"></ol>
+  </section>
+  <section id="bar">
+    <p id="say" aria-live="polite"></p>
+    <div id="tools"><button id="b-hint">What now?</button><button id="b-fast" aria-pressed="false">Faster</button><button id="b-shifts">Shifts</button><button id="b-sound" aria-pressed="true">Sound</button></div>
+  </section>
+  <section id="shelf" aria-label="Bells and track plan"><svg id="plan" role="img" aria-label="Track plan"></svg></section>
+  <section id="frame" role="toolbar" aria-label="Levers"></section>
+</main>
+<dialog id="card" aria-labelledby="card-h"><h2 id="card-h">Bell codes</h2><div id="codes"></div><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="shifts" aria-labelledby="shifts-h"><h2 id="shifts-h">Shifts</h2><div id="list"></div><h3>How it works</h3><div id="how"></div><form method="dialog"><button>Close</button></form></dialog>
+<dialog id="done" aria-labelledby="done-h"><h2 id="done-h"></h2><p id="done-p"></p><div id="book"></div><div class="row" id="done-b"></div></dialog>
+<noscript>This game needs JavaScript.</noscript>
+<script src="frame.js"></script>
+<script src="bells.js"></script>
+<script src="boxes.js"></script>
+<script src="line.js"></script>
+<script src="words.js"></script>
+<script src="scene.js"></script>
+<script src="stock.js"></script>
+<script src="plan.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
