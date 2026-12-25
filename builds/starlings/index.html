@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Starlings at dusk</title>
+<meta name="claude:search" content="A flock of thousands of starlings over a marsh at sunset, taken apart into its rules. Switch on three habits and watch a flock form without a leader, fly behind one bird, test how many neighbours it should watch, be the falcon, and send them to sleep in the reeds. Every bird really flies: it has to lean to turn.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#3b4f6e">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Tenor+Sans&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" tabindex="0" aria-label="A flock of starlings over a marsh at dusk"></canvas>
+<canvas id="over" aria-hidden="true"></canvas>
+<main id="shore">
+  <div id="words">
+    <h1 id="title"></h1>
+    <p id="say" aria-live="polite"></p>
+  </div>
+  <div id="tools"></div>
+  <div id="bar">
+    <button id="next" type="button">Next</button>
+    <button id="list" type="button" class="plain" aria-haspopup="dialog">All parts</button>
+    <button id="sound" type="button" class="plain" aria-pressed="true">Sound on</button>
+  </div>
+</main>
+<dialog id="parts" aria-labelledby="parts-title">
+  <h2 id="parts-title">All parts</h2>
+  <ol id="parts-list"></ol>
+  <button type="button" id="parts-shut" class="plain">Close</button>
+</dialog>
+<p id="sorry" hidden>This page draws with WebGL 2, and this browser has it switched off. Any current Chrome, Edge, Firefox or Safari shows it.</p>
+<script src="flock.js"></script>
+<script src="view.js"></script>
+<script src="sound.js"></script>
+<script src="parts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
