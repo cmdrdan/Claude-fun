@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Compass and ruler</title>
+<meta name="claude:search" content="Draw old star patterns with only a compass and a ruler that has no numbers. Every point comes from a crossing, nothing is measured. When your construction is finished it grows into a wall of glazed tiles that catch the light. Then change the angle of the lines and build your own wall from six nets of fields and eight glazes.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#cfdada">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<section id="board" aria-label="The board"><canvas id="wall" aria-hidden="true"></canvas><canvas id="lines" tabindex="0" role="application" aria-label="Board for compass and ruler. Arrow keys go from point to point, Enter sets the tool."></canvas></section>
+<main id="side">
+  <div id="words"><h1 id="title"></h1><p id="say" aria-live="polite"></p></div>
+  <div id="tools"></div>
+  <div id="bar"><button id="next" type="button"></button><button id="list" type="button" class="plain" aria-haspopup="dialog">All sheets</button><button id="sound" type="button" class="plain" aria-pressed="true">Sound on</button></div>
+</main>
+<dialog id="sheets" aria-labelledby="sheets-title"><h2 id="sheets-title">All sheets</h2><ol id="sheets-list"></ol><button type="button" class="plain" data-shut>Close</button></dialog>
+<dialog id="picture" aria-labelledby="picture-title"><h2 id="picture-title">Your wall</h2><img id="shot" alt="Picture of your wall"><p>Press and hold the picture, or use the right mouse button, to keep it.</p><button type="button" class="plain" data-shut>Close</button></dialog>
+<p id="sorry" hidden>This page fires its tiles with WebGL 2, and this browser has it switched off. Any current Chrome, Edge, Firefox or Safari shows it.</p>
+<script src="faces.js"></script>
+<script src="wall.js"></script>
+<script src="glaze.js"></script>
+<script src="board.js"></script>
+<script src="sheets.js"></script>
+<script src="tools.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

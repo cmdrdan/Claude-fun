@@ -76,6 +76,7 @@ See the table in `README.md`. Artifact slugs are below.
 | river | 2858021f-27e8-466b-845e-9c478238f5eb |
 | pen | d564f66a-dc20-490d-9eb1-eb51521e31f9 |
 | starlings | 56be5a64-7de7-4e75-a7db-31ae02bf89bc |
+| stars | 8a43a6cf-34df-477b-b67a-a9b39d99aad3 |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -91,7 +92,6 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 ## Ideas not started
 
 - A paper crane, folded step by step
-- Patterns from a compass and a ruler
 
 ## Log
 
@@ -143,3 +143,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - 2026-12-25: **A river in a tray** (`builds/river`): a stream table. Shallow water, sand that rolls, slides and turns in the bends, on 25,000 squares; valleys, bends, terraces, islands and deltas come out by themselves. `test.mjs` counts sand and water and plays every tray with and without help.
 - 2026-12-25: **The broad pen** (`builds/pen`): four alphabets as paths of a flat edge, 682 strokes, no outlines. Letters are set by equal white, ink darkens as it dries, gold catches the light. `test.mjs` measures the thickness, the fifteen posts of minimum and the white of every pair.
 - 2026-12-25: **Starlings at dusk** (`builds/starlings`): up to 12,000 birds that must lean to turn, each watching its seven nearest neighbours. The experiment is honest: 1 neighbour gives over a thousand pieces after a falcon, 7 give a handful. The first test showed that bedtime was not catching at all, only a timer; now it spreads from bird to bird.
+- 2026-12-25: **Compass and ruler** (`builds/stars`): four constructions by hand, then Hankin's rule from 1925 on six nets of fields. Tiles are found by cutting all lines where they cross; `test.mjs` proves for every angle that the wall has no hole. It also caught triangles that stood on their heads.
