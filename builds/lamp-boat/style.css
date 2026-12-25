@@ -15,7 +15,7 @@ button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
 /* words on a slip of paper, with the name of the evening printed on the red edge */
 #slip { position: absolute; left: 20px; top: 20px; width: min(390px, 40vw); background: var(--paper); border: 2px solid var(--ink); pointer-events: none; transition: opacity .5s; }
 #where { background: var(--red); color: #fff; padding: 5px 14px 6px; display: flex; justify-content: space-between; gap: 14px; font-size: 16px; }
-#next { text-align: right; }
+#evening { white-space: nowrap; } #next { text-align: right; }
 #say { padding: 9px 14px 12px; font-size: 19px; min-height: 2.6em; text-wrap: pretty; }
 #slip.quiet #say { display: none; }
 #slip.note #say { background: #ffe9ae; }
@@ -58,6 +58,8 @@ dialog h2 { font-weight: 400; font-size: 30px; line-height: 1.1; margin-bottom: 
 .opts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
 .keys { margin-top: 14px; font-size: 16px; line-height: 1.4; }
 #big { width: min(720px, calc(100vw - 28px), calc(100dvh - 130px)); } #large { width: 100%; aspect-ratio: 1; display: block; border: 2px solid var(--ink); }
+/* the way back stays in view, however long the list is */
+#menu { scroll-padding-bottom: 84px; } #menu .row { position: sticky; bottom: -24px; margin: 8px -26px -24px; padding: 10px 26px 20px; background: var(--paper); }
 
 body[data-phase="card"] #pause { right: 20px; }
 /* what is on the page when */
@@ -70,15 +72,20 @@ body[data-first] :is(#chart, #pause) { visibility: hidden; }
 @media (max-width: 640px) {
   body { font-size: 17px; }
   #slip { left: 10px; right: 10px; top: 10px; width: auto; } #say { font-size: 17px; line-height: 1.35; padding: 7px 12px 9px; min-height: 0; } #where { font-size: 15px; padding: 4px 12px 5px; }
-  #chart { right: 10px; top: auto; bottom: 318px; width: 104px; height: 104px; } #pause { right: 10px; top: auto; bottom: 430px; width: 104px; padding-inline: 6px; }
+  /* a narrow picture: Pause sits in the red edge, and the chart lies on the water at the left, so that the sail stays free */
+  #where { min-height: 46px; align-items: center; line-height: 1.15; padding-right: 98px; } #pause, body[data-phase="card"] #pause { right: 10px; top: 10px; width: 88px; min-height: 48px; padding-inline: 6px; }
+  #chart { right: auto; left: 10px; top: auto; bottom: 90px; width: 88px; height: 88px; } body[data-tools="1"] #chart { bottom: 146px; } body[data-tools="2"] #chart { bottom: 202px; }
   #steer { left: 10px; bottom: 16px; width: 216px; } #rope { right: 10px; bottom: 16px; width: 80px; height: 230px; } #dial { right: 100px; bottom: 90px; width: 92px; height: 92px; } #help { left: 10px; bottom: 90px; flex-direction: column; } #help button { padding-inline: 12px; }
-  body[data-phase="card"] #pause { top: 12px; bottom: auto; }
   #card { left: 12px; right: 12px; width: auto; bottom: 18px; padding: 16px 18px 20px; box-shadow: 6px 6px 0 var(--red); } #cardwords { font-size: 18px; }
-  #list { grid-template-columns: 1fr; } dialog { padding: 16px 16px 20px; }
+  #list { grid-template-columns: 1fr; } dialog { padding: 16px 16px 20px; } #menu .row { bottom: -20px; margin: 8px -16px -20px; padding: 10px 16px 16px; }
 }
 @media (max-height: 520px) {
   #slip { left: 10px; top: 10px; width: 330px; } #say { font-size: 16px; line-height: 1.3; padding: 5px 12px 7px; min-height: 0; } #where { font-size: 14px; padding: 2px 12px 4px; }
-  #chart { width: 104px; height: 104px; right: 104px; top: 10px; } #pause { right: 220px; top: 10px; } #steer { left: 14px; bottom: 14px; width: 220px; } #rope { right: 12px; bottom: 14px; height: 220px; width: 80px; } #dial { width: 92px; height: 92px; right: 104px; bottom: 14px; } #help { left: 14px; bottom: 84px; }
-  #card { bottom: 14px; left: 14px; padding: 12px 18px 16px; width: 470px; } #title { font-size: 32px; margin-bottom: 6px; } #card h2 { font-size: 20px; } #cardwords { font-size: 17px; line-height: 1.32; } .row { margin-top: 10px; }
+  #where { min-height: 0; padding-right: 12px; } #chart, body[data-tools] #chart { width: 104px; height: 104px; left: auto; right: 12px; top: 10px; bottom: auto; } #pause { right: 126px; top: 10px; } #steer { left: 14px; bottom: 14px; width: 220px; } #rope { right: 12px; bottom: 14px; height: 220px; width: 80px; } #dial { width: 92px; height: 92px; right: 104px; bottom: 14px; } #help { left: 14px; bottom: 84px; flex-direction: row; }
+  #card { bottom: 14px; left: 14px; padding: 12px 18px 16px; width: 470px; } #title { font-size: 32px; margin-bottom: 6px; } #card h2 { font-size: 20px; } #cardwords { font-size: 17px; line-height: 1.32; } #card .row { margin-top: 10px; }
+  /* a low picture: the chart takes the whole height, and its name and button stand beside it */
+  #big { width: max-content; padding: 14px 18px; } #big[open] { display: grid; grid-template: auto 1fr / auto auto; column-gap: 18px; } #large { grid-area: 1 / 1 / 3 / 2; width: calc(100dvh - 64px); } #big .row { grid-area: 2 / 2; align-self: end; margin: 0; }
 }
+/* so low that the chart and the rope would meet */
+@media (max-height: 356px) { #chart, body[data-tools] #chart { right: 104px; } #pause { right: 218px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

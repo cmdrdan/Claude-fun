@@ -27,8 +27,10 @@ class Stage {
   }
   /* where a place in the world lies on the screen: x, y, and how far away; null when it is behind you */
   where(x, y, z, w, h) { const v = this.v.set(x, y, z).project(this.pr.cam); if (v.z > 1) return null; return [(v.x + 1) / 2 * w, (1 - v.y) / 2 * h]; }
+  /* a lamp between the eye and the boat (at the quay, when we leave towards the north-west): how far the eye must go round the boat until the lamp is out of the way */
+  aside(b, d) { const e = this.eye; let turn = 0, way = 0; for (const q of this.lamps) { const px = q.l.post[0] - b.x, pz = q.l.post[1] - b.z, r = Math.hypot(px, pz), off = S.wrap(Math.atan2(px, -pz) - b.h - Math.PI), clear = Math.asin(4.2 / Math.max(r, 5)); if (r < d + 4 && Math.abs(off) < clear) { way = e.way || Math.sign(off) || 1; turn = off - way * clear; } } e.way = way; /* it stays on the side it has chosen */ return turn; }
   look(st, dt, w, h, wv) { const c = this.pr.cam, e = this.eye, b = st.boat; if (st.cam) { c.position.set(...st.cam.at); c.lookAt(...st.cam.to); c.fov = st.cam.fov || 40; c.updateProjectionMatrix(); return; }
-    if (e.first === undefined) { e.yaw = b.h; e.first = 1; } e.yaw = S.wrap(e.yaw + S.wrap(b.h - e.yaw) * Math.min(1, dt * 1.5)); const tall = h > w, a = e.yaw + e.look, d = e.dist * (tall ? 1.12 : 1), up = e.up + e.tilt * 9, y = wv(b.x, b.z)[0] * .35; let x = b.x - Math.sin(a) * d, z = b.z + Math.cos(a) * d; const floor = Math.max(0, W.high(x, z)) + 2.2; c.position.set(x, Math.max(floor, up + y), z); const f = 9; c.lookAt(b.x + Math.sin(a) * f, (tall ? .9 : 2.6) + y - e.tilt * 3, b.z - Math.cos(a) * f); c.fov = tall ? 58 : 46; c.updateProjectionMatrix(); }
+    const tall = h > w, d = e.dist * (tall ? 1.12 : 1), side = this.aside(b, d); if (e.first === undefined) { e.yaw = b.h + side; e.first = 1; } e.yaw = S.wrap(e.yaw + S.wrap(b.h + side - e.yaw) * Math.min(1, dt * 1.5)); const a = e.yaw + e.look, up = e.up + e.tilt * 9, y = wv(b.x, b.z)[0] * .35; let x = b.x - Math.sin(a) * d, z = b.z + Math.cos(a) * d; const floor = Math.max(0, W.high(x, z)) + 2.2; c.position.set(x, Math.max(floor, up + y), z); const f = 9; c.lookAt(b.x + Math.sin(a) * f, (tall ? .9 : 2.6) + y - e.tilt * 3, b.z - Math.cos(a) * f); c.fov = tall ? 58 : 46; c.updateProjectionMatrix(); }
 }
 root.Stage = Stage;
 })(globalThis);
