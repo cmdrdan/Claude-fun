@@ -1,0 +1,42 @@
+:root { --enamel: #f8f7f1; --blue: #1b3a86; --deep: #11265c; --brass: #c8932f; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #7d9583; color: var(--deep); font: 400 16.5px/1.45 Capriola, "Trebuchet MS", sans-serif; -webkit-text-size-adjust: 100%; }
+[hidden] { display: none !important; }
+button { font: inherit; color: inherit; min-height: 44px; min-width: 44px; cursor: pointer; border: 0; background: none; white-space: nowrap; }
+:focus-visible { outline: 3px solid var(--brass); outline-offset: 2px; }
+main { position: relative; height: 100dvh; overflow: hidden; -webkit-user-select: none; user-select: none; }
+#tray { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+#tray:focus-visible { outline: none; }
+/* enamel signs: white, a blue line inside the edge, a little shine at the top */
+#sign, #bench > div, dialog { background: linear-gradient(#fff, var(--enamel) 34px); box-shadow: inset 0 0 0 3px var(--enamel), inset 0 0 0 5px var(--blue), 0 2px 0 #c9cabf, 0 10px 22px rgba(16, 32, 28, .38); border-radius: 12px; }
+#sign { position: absolute; left: max(16px, env(safe-area-inset-left)); top: 16px; width: 300px; padding: 20px 22px 21px; }
+h1 { margin: 0 0 9px; font-size: 27px; line-height: 1.12; font-weight: 400; color: var(--blue); text-wrap: balance; }
+#text { margin: 0; text-wrap: pretty; }
+#bar { height: 16px; margin-top: 14px; border-radius: 8px; background: #dfe3e4; overflow: hidden; box-shadow: inset 0 0 0 2px var(--blue); } #bar i { display: block; height: 100%; width: 0; background: linear-gradient(#4fb3bd, #1f8795); border-radius: 8px; }
+.row { display: flex; flex-wrap: wrap; gap: 9px; } .row:not(:empty) { margin-top: 15px; }
+.row button { background: var(--blue); color: #fff; border-radius: 8px; padding: 8px 18px 9px; } .row button:hover { background: #274da8; } .row button.quiet { background: none; color: var(--blue); box-shadow: inset 0 0 0 2px var(--blue); } .row button.quiet:hover { background: #e4eaf6; }
+#bench { position: absolute; left: 0; right: 0; bottom: max(18px, env(safe-area-inset-bottom)); display: flex; justify-content: center; align-items: flex-end; gap: 12px; padding: 0 18px; pointer-events: none; } #bench > div { pointer-events: auto; padding: 8px; display: flex; gap: 4px; } #bench > div:empty { display: none; }
+#bench button { padding: 7px 14px 8px; border-radius: 7px; } #bench button:hover { background: #e4eaf6; } #bench button[aria-pressed="true"]:not(#sound) { background: var(--blue); color: #fff; }
+#taps label { display: grid; grid-template-columns: auto 118px; align-items: center; gap: 10px; padding: 0 12px; min-height: 44px; white-space: nowrap; }
+input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 44px; margin: 0; background: none; cursor: pointer; }
+input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: var(--blue); } input[type=range]::-moz-range-track { height: 6px; border-radius: 3px; background: var(--blue); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 26px; height: 26px; margin-top: -10px; border-radius: 50%; border: 0; background: radial-gradient(circle at 36% 30%, #ffe6a6, #d9a23c 45%, #9a6a1c); box-shadow: 0 2px 4px rgba(16, 32, 60, .45); } input[type=range]::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 0; background: radial-gradient(circle at 36% 30%, #ffe6a6, #d9a23c 45%, #9a6a1c); box-shadow: 0 2px 4px rgba(16, 32, 60, .45); }
+
+dialog { border: 0; padding: 10px 12px 18px; width: min(600px, calc(100vw - 24px)); max-height: min(780px, calc(100dvh - 24px)); color: var(--deep); overflow: auto; } dialog::backdrop { background: rgba(17, 38, 92, .45); }
+dialog header { display: flex; justify-content: space-between; align-items: center; padding: 6px 8px 4px 18px; } h2 { margin: 0; font-size: 25px; font-weight: 400; color: var(--blue); } h3 { margin: 16px 18px 6px; font-size: 19px; font-weight: 400; color: var(--blue); } dialog header button { text-decoration: underline; text-underline-offset: 4px; }
+#trays { list-style: none; margin: 0; padding: 0 6px; } #trays button { width: 100%; text-align: left; display: flex; justify-content: space-between; gap: 12px; padding: 9px 12px; border-radius: 7px; white-space: normal; } #trays button:hover { background: #e4eaf6; } #trays button[aria-current] { background: var(--blue); color: #fff; }
+#true, #how { padding: 0 18px; } #true p, #how p { margin: 0 0 9px; font-size: 15.5px; }
+
+@media (max-width: 1120px) and (min-width: 701px) { #more button { padding: 7px 10px 8px; } #taps label { grid-template-columns: auto 92px; padding: 0 8px; } #bench { gap: 8px; padding: 0 10px; } }
+@media (max-width: 1120px) and (min-height: 521px) { #bench { flex-wrap: wrap; } }
+@media (max-width: 860px) and (orientation: portrait) {
+  body { font-size: 15px; line-height: 1.38; }
+  #sign { left: 10px; right: 10px; top: 10px; width: auto; padding: 15px 18px 16px; } h1 { font-size: 21px; margin-bottom: 5px; } #bar { margin-top: 10px; } .row:not(:empty) { margin-top: 11px; } .row button { padding: 7px 14px 8px; }
+  #bench { flex-wrap: wrap; gap: 7px; padding: 0 8px; bottom: max(8px, env(safe-area-inset-bottom)); } #bench > div { padding: 6px; border-radius: 10px; } #bench button { padding: 6px 9px 7px; font-size: 14.5px; } #taps { justify-content: center; } #taps label { grid-template-columns: auto 84px; padding: 0 8px; gap: 8px; }
+}
+@media (max-width: 480px) and (orientation: portrait) { #taps:has(label + label) label { grid-template-columns: auto 64px; padding: 0 4px; gap: 7px; } #bench > div { gap: 2px; } }
+@media (max-height: 520px) and (orientation: landscape) {
+  body { font-size: 14px; line-height: 1.34; }
+  #sign { left: max(8px, env(safe-area-inset-left)); top: 8px; width: 250px; padding: 14px 16px; max-height: calc(100dvh - 78px); overflow: auto; } h1 { font-size: 18px; margin-bottom: 4px; } .row:not(:empty) { margin-top: 9px; } .row button { padding: 6px 13px 7px; } #bar { margin-top: 9px; height: 13px; }
+  #bench { bottom: 5px; gap: 5px; padding: 0 5px; } #bench > div { padding: 4px 5px; border-radius: 9px; gap: 0; } #bench button { padding: 5px 7px 6px; font-size: 12.5px; } #taps label { grid-template-columns: auto 50px; padding: 0 5px; gap: 5px; font-size: 12.5px; }
+}

@@ -73,6 +73,7 @@ See the table in `README.md`. Artifact slugs are below.
 | long-path | 7cdccc22-2623-4d13-9851-b9c771a050f6 |
 | marbles | 42404ecf-09ae-4a52-a94d-d0fa029442ee |
 | bees | 72fdd56d-f3e6-41d4-9a2d-8722130ff4bb |
+| river | 2858021f-27e8-466b-845e-9c478238f5eb |
 | the front page (shelf) | 74c81fb5-28c1-4bf1-b4c0-eba62b3cac8e |
 
 ## When a build is finished
@@ -139,3 +140,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - 2026-12-25: **Left of the sun** (`builds/bees`): You read the real waggle dance on the comb, fly by the sun through a valley drawn in bee colours, drink from flowers with their ultraviolet marks, and dance for twelve sisters. Seven days and an endless choice of summers. Robots played all of it by mouse, touch and keyboard; they found hidden dancers on the second summer day and meadows with too few flowers on phones.
 - 2026-12-25: **Falling in time** after a stranger played it: walls 5 and 11 were unfair and are mended, knobs are drawn in when they are close, the discoveries (1 3 5 7, 1 4 9, one height) are now measured on the wall itself, marbles no longer pile up, your own wall is never lost.
 - 2026-12-25: **The long path** after a stranger walked it: the far hills no longer show a forest before there is one, every animal fits beside its card on every screen, seven sentences that claimed too much now say what is really known, a clawed footprint in the glass.
+- 2026-12-25: **A river in a tray** (`builds/river`): a stream table. Shallow water, sand that rolls, slides and turns in the bends, on 25,000 squares; valleys, bends, terraces, islands and deltas come out by themselves. `test.mjs` counts sand and water and plays every tray with and without help.
