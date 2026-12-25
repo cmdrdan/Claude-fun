@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Wheel and kiln</title>
+<meta name="claude:search" content="Throw a pot on a turning wheel, dip it in glaze and fire it. The clay is counted: pull the wall up and it gets thinner, lean it out too far and it sinks. Eight glazes stand ready, or you mix your own from feldspar, quartz, chalk, clay and wood ash. The same bucket comes out honey yellow from a clear fire and sea green from a smoky one. Fourteen wishes teach one thing each, and finished pots stay on the shelf.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rosario:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="studio">
+  <section id="view" aria-label="Studio">
+    <canvas id="room" tabindex="0" role="application" aria-label="The pot"></canvas>
+    <canvas id="over" aria-hidden="true"></canvas>
+    <div id="note"><h1>Wheel and kiln</h1><p id="wish"></p><p id="tip" hidden></p><p id="note-acts"><button id="b-tip">How?</button><button id="b-wish">Another wish</button></p></div>
+    <p id="hint" role="status"></p>
+    <div id="veil" aria-hidden="true"><p></p></div>
+  </section>
+  <section id="bench" aria-label="Bench">
+    <div class="stage" id="s-throw">
+      <h2>On the wheel</h2>
+      <canvas id="cut" role="img" aria-label="The pot cut in half"></canvas>
+      <p id="size"></p>
+      <fieldset id="hands"><legend>Work with</legend></fieldset>
+      <fieldset id="bodies"><legend>Clay</legend></fieldset>
+      <fieldset id="lumps"><legend>A new lump</legend></fieldset>
+      <div class="acts"><button id="b-undo">Take back</button><button class="go" id="b-dry">Dry it and fire it once</button></div>
+    </div>
+    <div class="stage" id="s-glaze" hidden>
+      <h2>Glaze</h2>
+      <fieldset id="ways"><legend>Work with</legend></fieldset>
+      <div id="w-dip"><fieldset id="buckets"><legend>Buckets</legend></fieldset>
+        <div id="mix" hidden><canvas id="chart" role="img" aria-label="Chart of all mixtures"></canvas><p id="fate"></p><div id="parts"></div></div>
+        <div class="acts"><button id="b-dip">Hold it under</button><span id="under"></span></div></div>
+      <div id="w-brush" hidden><fieldset id="paints"><legend>Colour</legend></fieldset></div>
+      <label id="l-turn" hidden><input type="checkbox" id="turn"> Let the pot turn</label>
+      <div class="acts"><button id="b-undo2">Take back</button><button class="go" id="b-kiln">Into the kiln</button></div>
+    </div>
+    <div class="stage" id="s-fire" hidden>
+      <h2>In the kiln</h2>
+      <p id="heat"></p>
+      <ul id="cones"></ul>
+      <fieldset id="airs"><legend>Air</legend></fieldset>
+      <p id="know"></p>
+      <label><input type="checkbox" id="auto" checked> Turn the gas off for me when cone 10 bends</label>
+      <div class="acts"><button class="go" id="b-gas">Light the gas</button></div>
+    </div>
+    <div class="stage" id="s-look" hidden>
+      <h2 id="name"></h2>
+      <ul id="facts"></ul>
+      <div class="acts"><button id="b-same">Glaze this shape again</button><button class="go" id="b-next">Next pot</button></div>
+      <p><button id="b-away">Smash it</button></p>
+    </div>
+    <p id="foot"><button id="b-shelf">Shelf and wishes</button><button id="b-sound" aria-pressed="true">Sound</button></p>
+  </section>
+</main>
+<dialog id="shelf" aria-labelledby="shelf-t"><div class="bar"><h2 id="shelf-t">Your shelf</h2><button data-close>Close</button></div><div id="pots"></div><h3>Wishes</h3><ul id="wishes"></ul><h3>What is measured here, and what is not</h3><p>The clay is counted: no move makes any or loses any. What a glaze does is worked out from its molecules, the way potters have done since Hermann Seger wrote down his formula in 1886, and after the chart that R. T. Stull fired in 1912. The cones bend at the heat in the table for Orton cones. The colours are set by eye, after what potters find in their kilns; a real kiln surprises more.</p></dialog>
+<p id="live" class="unseen" aria-live="polite"></p>
+<script src="pot.js"></script>
+<script src="hands.js"></script>
+<script src="glaze.js"></script>
+<script src="coat.js"></script>
+<script src="fire.js"></script>
+<script src="judge.js"></script>
+<script src="studio.js"></script>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

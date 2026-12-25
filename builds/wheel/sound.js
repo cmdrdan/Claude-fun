@@ -1,0 +1,19 @@
+/* All sounds are made here: the wheel, wet hands, the gas, and the ringing of a glaze that cracks while it cools. */
+(function () {
+  'use strict';
+  let ac = null, out = null, noise = null, on = true; const beds = {};
+  function start() { if (ac || !on) return; const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { ac = new A(); } catch { return; } out = ac.createGain(); out.gain.value = 0.7; const lim = ac.createDynamicsCompressor(); out.connect(lim); lim.connect(ac.destination); noise = ac.createBuffer(1, ac.sampleRate * 3, ac.sampleRate); const d = noise.getChannelData(0); let b = 0, s = 7; for (let i = 0; i < d.length; i++) { s = s * 16807 % 2147483647; const w = s / 1073741823.5 - 1; b = b * 0.97 + w * 0.03; d[i] = w * 0.35 + b * 2.2; } }
+  function bed(name, type, f, q) { if (!ac) return null; if (!beds[name]) { const s = ac.createBufferSource(), fl = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; s.loop = true; fl.type = type; fl.frequency.value = f; fl.Q.value = q; g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(out); s.start(); beds[name] = { g: g.gain, f: fl.frequency }; } return beds[name]; }
+  const to = (p, v, t = 0.08) => p.setTargetAtTime(v, ac.currentTime, t);
+  const hush = () => { if (ac) for (const k in beds) to(beds[k].g, 0, 0.15); };
+  function wheel(speed, touch, wet = 1) { if (!ac || !on) return; const a = bed('wheel', 'lowpass', 90, 1), b = bed('hand', 'bandpass', 620, 0.8); to(a.g, 0.16 * speed, 0.3); to(a.f, 60 + 60 * speed, 0.3); to(b.g, Math.min(0.20, 0.05 * (touch > 0) + touch * 0.02) * wet); to(b.f, 420 + Math.min(900, touch * 60)); }
+  function gas(v, smoky) { if (!ac || !on) return; const a = bed('gas', 'lowpass', 300, 0.6); to(a.g, 0.5 * v, 0.4); to(a.f, smoky ? 170 : 380, 0.4); }
+  function splash(k = 1) { if (!ac || !on) return; const t = ac.currentTime, s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = noise; f.type = 'bandpass'; f.Q.value = 1.4; f.frequency.setValueAtTime(900 * k, t); f.frequency.exponentialRampToValueAtTime(260, t + 0.45); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.35, t + 0.04); g.gain.exponentialRampToValueAtTime(0.001, t + 0.6); s.connect(f); f.connect(g); g.connect(out); s.start(t, 0.3); s.stop(t + 0.65); }
+  function knock(f = 190, v = 0.4) { if (!ac || !on) return; const t = ac.currentTime; for (const [m, d, a] of [[1, 0.13, 1], [2.7, 0.06, 0.4]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f * m, t); o.frequency.exponentialRampToValueAtTime(f * m * 0.8, t + d); g.gain.setValueAtTime(v * a, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d + 0.02); } }
+  function ping(f = 3200, v = 0.05) { if (!ac || !on) return; const t = ac.currentTime; for (const [m, d, a] of [[1, 0.9, 1], [2.41, 0.4, 0.4]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(v * a, t); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(out); o.start(t); o.stop(t + d); } }
+  // a finished pot rings when you tap it: small and thin rings high
+  const bowl = (high, thin) => { const f = 5200 * thin / Math.max(4, high) * 1.6 + 260; ping(f, 0.09); ping(f * 1.52, 0.03); };
+  function smash() { knock(120, 0.5); for (let i = 0; i < 14; i++) setTimeout(() => ping(1400 + 3300 * ((i * 37 % 14) / 14), 0.045), 18 * i + (i * 53 % 60)); }
+  const set = v => { on = v; if (ac) { if (v) ac.resume(); else { hush(); setTimeout(() => { if (!on && ac) ac.suspend(); }, 400); } } else if (v) start(); }, sleep = v => { if (ac) { if (v) ac.suspend(); else if (on) ac.resume(); } };
+  globalThis.Sound = { start, set, sleep, hush, wheel, gas, splash, knock, ping, bowl, smash };
+})();
