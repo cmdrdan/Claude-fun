@@ -87,6 +87,10 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 
 ## Ideas not started
 
+- Letters with a broad pen: hold the pen at one angle and the thick and thin come by themselves
+- A paper crane, folded step by step
+- Patterns from a compass and a ruler
+- Starlings
 
 ## Log
 
@@ -133,3 +137,4 @@ The owner asked for this list on Dec 24: every finished build goes on it, with a
 - Dec 25: Signal box after a stranger worked nine shifts. The bell key waits for slow hands and reads a sloppy rhythm as the code that makes sense, hints stay until they are done and never lead to blame, held levers say why, a wrong ring about the lost wagons can be taken back, shifts 3, 5, 8 and 9 have more air, help has its own button. A simulated slow beginner who only follows the hints now loses 266 minutes in twelve shifts instead of 774.
 - 2026-12-25: **Falling in time** (`builds/marbles`): a marble machine where height is time. Twelve walls and an empty one. Physics in `roll.js` agrees with the laws of rolling, falling and the cycloid to a few thousandths of a second; `test.mjs` plays every wall. Typeface Livvic.
 - 2026-12-25: **Left of the sun** (`builds/bees`): You read the real waggle dance on the comb, fly by the sun through a valley drawn in bee colours, drink from flowers with their ultraviolet marks, and dance for twelve sisters. Seven days and an endless choice of summers. Robots played all of it by mouse, touch and keyboard; they found hidden dancers on the second summer day and meadows with too few flowers on phones.
+- 2026-12-25: **Falling in time** after a stranger played it: walls 5 and 11 were unfair and are mended, knobs are drawn in when they are close, the discoveries (1 3 5 7, 1 4 9, one height) are now measured on the wall itself, marbles no longer pile up, your own wall is never lost.

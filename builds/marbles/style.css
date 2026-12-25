@@ -25,6 +25,8 @@ h1 { margin: 0 0 12px; font-size: 44px; line-height: 1.02; font-weight: 700; let
 /* everything blue can be moved */
 .knob { position: absolute; width: 44px; height: 44px; min-width: 0; margin: -22px 0 0 -22px; padding: 0; background: none; pointer-events: none; border-radius: 50%; display: grid; place-items: center; }
 .knob::before { content: ""; width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #6f8cff 0, var(--touch) 46%, #142d98 100%); box-shadow: 3px 4px 4px rgba(40, 50, 90, .35); transition: transform .15s; }
+/* on your own wall every part can be reached with the keyboard too */
+.knob.part::before { display: none; }
 .knob:focus-visible { outline-offset: -4px; }
 .knob.held::before { transform: scale(1.3); }
 .knob.call::before { animation: call 1.6s ease-in-out infinite; }
@@ -43,7 +45,7 @@ footer { position: relative; z-index: 2; background: #fbfbf8; box-shadow: 0 -3px
 .notes { display: flex; flex-wrap: wrap; gap: 5px; margin: 0 0 12px; }
 .notes button { width: 44px; border-radius: 5px; background: var(--c); color: var(--t); font-weight: 700; padding: 0; min-width: 0; }
 .notes button[aria-pressed="true"] { outline: 3px solid var(--ink); outline-offset: 1px; }
-#own .row + .row { margin-top: 9px; }
+#own .row { gap: 7px; } #own .row + .row { margin-top: 8px; } #own .b { padding: 8px 11px 9px; }
 #code { width: 100%; min-height: 44px; font: inherit; font-size: 15px; padding: 6px 10px; border: 2px solid var(--ink); border-radius: 5px; background: #fff; color: var(--ink); }
 
 dialog { border: 0; padding: 0; width: min(600px, calc(100vw - 24px)); max-height: min(760px, calc(100dvh - 24px)); background: #fbfbf8; color: var(--ink); border-radius: 7px; box-shadow: 14px 20px 34px rgba(30, 36, 80, .4); overflow: auto; }
@@ -63,11 +65,13 @@ dialog header button { background: none; font-weight: 600; text-decoration: unde
   body { font-size: 16px; line-height: 1.36; }
   #text { left: 16px; top: 14px; width: calc(100% - 32px); } h1 { font-size: 30px; margin-bottom: 6px; max-width: calc(100% - 200px); min-height: 44px; display: flex; align-items: center; } #ask { margin-bottom: 10px; } #ask strong { font-size: 20px; }
   #tools { right: 12px; top: 12px; gap: 6px; } #tools .b { padding: 6px 10px 7px; font-size: 15px; }
-  .row { gap: 7px; } .b { padding: 7px 12px 8px; }
+  .row { gap: 7px; } .b, #own .b { padding: 7px 12px 8px; }
+  /* the wall stays where it is when a part is chosen */
+  #text.own { min-height: 204px; } .notes { flex-wrap: nowrap; gap: 3px; } .notes button { flex: 1; width: auto; }
 }
 @media (max-height: 520px) and (orientation: landscape) {
   body { font-size: 15px; line-height: 1.32; }
-  #text { left: max(16px, env(safe-area-inset-left)); top: 12px; width: 268px; } h1 { font-size: 25px; margin-bottom: 6px; } #ask { margin-bottom: 9px; } #ask strong { font-size: 18px; } .row { gap: 6px; } .b { padding: 5px 10px 6px; }
+  #text { left: max(16px, env(safe-area-inset-left)); top: 12px; width: 268px; } h1 { font-size: 25px; margin-bottom: 6px; } #ask { margin-bottom: 9px; } #ask strong { font-size: 18px; } .row { gap: 6px; } .b { padding: 5px 10px 6px; } #own .row { gap: 5px; } #own .b { padding: 5px 8px 6px; }
   #tools { top: 10px; right: max(12px, env(safe-area-inset-right)); gap: 6px; }
 }
 @media (max-width: 860px), (max-height: 520px) { .knob::before { width: 17px; height: 17px; } }
