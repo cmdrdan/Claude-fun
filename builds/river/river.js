@@ -47,8 +47,9 @@
     }
     /* sand that lies too steep slides. A hard layer (all that lies higher than `hard`) stands like a wall until too much is gone from under it */
     slide() {
-      const { W, H, L, sand, rock, water: d, wet, hard } = this, soft = this.rest * L; const pair = (i, j) => { let lim = soft; const a = sand[i] > rock[i] ? sand[i] : rock[i], b = sand[j] > rock[j] ? sand[j] : rock[j], e = a - b; if (e > soft ? a > hard[i] : e < -soft && b > hard[j]) lim = soft * 4; if (e > lim) { const m = Math.min((e - lim) * 0.3, Math.max(0, sand[i] - rock[i])); sand[i] -= m; sand[j] += m; } else if (e < -lim) { const m = Math.min((-e - lim) * 0.3, Math.max(0, sand[j] - rock[j])); sand[j] -= m; sand[i] += m; } };
-      for (let y = 0; y < H; y++) for (let x = 0; x < W - 1; x++) pair(y * W + x, y * W + x + 1); for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) pair(y * W + x, y * W + x + W);
+      const { W, H, L, sand, rock, water: d, wet, hard } = this, near = this.rest * L; const pair = (i, j, soft) => { let lim = soft; const a = sand[i] > rock[i] ? sand[i] : rock[i], b = sand[j] > rock[j] ? sand[j] : rock[j], e = a - b; if (e > soft ? a > hard[i] : e < -soft && b > hard[j]) lim = soft * 4; if (e > lim) { const m = Math.min((e - lim) * 0.3, Math.max(0, sand[i] - rock[i])); sand[i] -= m; sand[j] += m; } else if (e < -lim) { const m = Math.min((-e - lim) * 0.3, Math.max(0, sand[j] - rock[j])); sand[j] -= m; sand[i] += m; } };
+      for (let y = 0; y < H; y++) for (let x = 0; x < W - 1; x++) pair(y * W + x, y * W + x + 1, near); for (let y = 0; y < H - 1; y++) for (let x = 0; x < W; x++) pair(y * W + x, y * W + x + W, near);
+      /* and slantwise, so that a heap comes out round: one way in every even step, the other way in every odd one */ const odd = this.odd = this.odd ? 0 : 1, far = near * Math.SQRT2; for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) pair(y * W + x + odd, y * W + x + W + 1 - odd, far);
       const low = this.low; for (let i = 0; i < this.n; i++) { if (sand[i] < low[i]) low[i] = sand[i]; wet[i] += d[i] > 3e-4 ? (1 - wet[i]) * 0.1 : -wet[i] * 0.0004; }
     }
     /* a hand: digs (how < 0) or heaps (how > 0) at x, y; what is dug lands beside it */

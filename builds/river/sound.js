@@ -1,7 +1,7 @@
 /* Sound: water made of soft noise and many small drops, a scrape for sand, a knock for stones. */
 (() => {
   'use strict';
-  let x = null, out = null, noise = null, on = true, low = null, high = null, scrape = null, drops = 0, seed = 7; const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647, go = (p, v, t = 0.15) => p.setTargetAtTime(v, x.currentTime, t);
+  let x = null, out = null, noise = null, on = true, low = null, high = null, scrape = null, drops = 0, away = 0, seed = 7; const rnd = () => (seed = seed * 48271 % 2147483647) / 2147483647, go = (p, v, t = 0.15) => p.setTargetAtTime(v, x.currentTime, t);
   const loop = (type, f, q) => { const s = x.createBufferSource(), b = x.createBiquadFilter(), g = x.createGain(); s.buffer = noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b).connect(g).connect(out); s.start(0, rnd() * 2); return g.gain; };
   const wake = () => { if (!x) { const A = globalThis.AudioContext || globalThis.webkitAudioContext; if (!A) return; try { x = new A(); } catch { return; } const c = x.createDynamicsCompressor(); out = x.createGain(); out.gain.value = on ? 0.7 : 0; out.connect(c).connect(x.destination); noise = x.createBuffer(1, x.sampleRate * 3, x.sampleRate); const a = noise.getChannelData(0); for (let i = 0; i < a.length; i++) a[i] = rnd() * 2 - 1; low = loop('bandpass', 480, 0.6); high = loop('bandpass', 2300, 0.8); scrape = loop('bandpass', 1500, 1.4); } if (x.state === 'suspended') x.resume(); };
   /* a drop: a short tone that rises, like a small bubble closing */
@@ -10,5 +10,5 @@
   globalThis.Sound = { wake, get on() { return on; }, set(v) { on = v; if (x) go(out.gain, v ? 0.7 : 0, 0.05); },
     /* flow: how much comes out of the tap (0..1). rush: how wild the river is (0..1) */
     water(flow, rush, dt) { if (!x) return; go(low, 0.05 * Math.sqrt(flow) + 0.09 * rush); go(high, 0.012 * Math.sqrt(flow) + 0.035 * rush); if (!on) return; drops += dt * (flow > 0 ? 5 + 22 * Math.sqrt(flow) + 14 * rush : 0); while (drops > 1) { drops -= 1; drop(0.035); } },
-    hand(v) { if (x) go(scrape, v ? 0.035 : 0, 0.04); }, stone() { tone(300 + 200 * rnd(), 0.12, 0.07, 0, 'triangle'); tone(1200 + 500 * rnd(), 0.05, 0.04); }, won() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.09, 1.1, i * 0.13, 'triangle')); }, lost() { [330, 262].forEach((f, i) => tone(f, 0.09, 0.8, i * 0.2, 'triangle')); }, off() { if (x) { go(low, 0, 0.05); go(high, 0, 0.05); go(scrape, 0, 0.05); } } };
+    hand(v) { if (x) go(scrape, v ? 0.035 : 0, 0.04); }, stone() { tone(300 + 200 * rnd(), 0.12, 0.07, 0, 'triangle'); tone(1200 + 500 * rnd(), 0.05, 0.04); }, won() { [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.09, 1.1, i * 0.13, 'triangle')); }, lost() { [330, 262].forEach((f, i) => tone(f, 0.09, 0.8, i * 0.2, 'triangle')); }, off() { if (x) { go(low, 0, 0.05); go(high, 0, 0.05); go(scrape, 0, 0.05); /* nothing runs behind a closed curtain */ away = setTimeout(() => x.suspend(), 300); } }, back() { clearTimeout(away); if (x && x.state === 'suspended') x.resume(); } };
 })();
