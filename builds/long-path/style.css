@@ -102,12 +102,14 @@ dialog header button { background: none; text-decoration: underline; text-underl
   .card.long { width: calc(100% - 24px); top: 12px; max-height: calc(100% - 92px); }
   .tools { top: 12px; right: max(12px, env(safe-area-inset-right)); gap: 7px; } .tools button { padding: 4px 11px 6px; font-size: 15px; }
   .go { bottom: 12px; }
-  .tags { top: auto; bottom: 70px; right: max(12px, env(safe-area-inset-right)); left: 12px; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; } .tags li { font-size: 14px; padding: 3px 9px 4px 14px; }
+  .tags { top: var(--below, 74px); right: max(12px, env(safe-area-inset-right)); left: 12px; display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; } .tags li { font-size: 14px; padding: 3px 9px 4px 14px; }
 }
+@media (max-width: 380px) { .tools { gap: 5px; } .tools button { padding: 4px 8px 6px; } .sign { padding: 5px 20px 6px 11px; } }
 @media (max-height: 560px) and (min-width: 600px) {
-  .card { width: min(330px, 44%); top: 70px; max-height: calc(100% - 78px); overflow: auto; } .card.first { width: min(400px, 56%); } .card.long { width: min(430px, 56%); max-height: calc(100% - 24px); }
+  .card { width: min(330px, 44%); top: 70px; max-height: calc(100% - 78px); overflow: auto; } .card.first { width: min(400px, 56%); max-height: calc(100% - 22px); } .card.long { width: min(430px, 56%); max-height: calc(100% - 24px); }
+  .card.long .row { position: sticky; bottom: -14px; margin: 10px -16px -14px; padding: 9px 16px 12px; background: var(--sheet); }
   footer { padding-top: 18px; } .strip { height: 22px; } .paper i { line-height: 21px; } .ends { min-height: 22px; padding-top: 5px; } .flags svg { bottom: 19px; }
   body.guess footer { padding-top: 40px; } body.guess .strip { height: 34px; } body.guess .flags svg { bottom: 31px; } .flags svg.now { height: 36px; width: 23px; }
-  .go { left: auto; right: 16px; transform: none; } .tags { left: auto; bottom: 68px; max-width: 46%; justify-content: flex-end; }
+  .go { left: auto; right: 16px; transform: none; } .tags { top: 66px; left: auto; display: grid; justify-items: end; }
 }
 @media (prefers-reduced-motion: reduce) { .card, .curtain { transition-duration: .01s; } }
