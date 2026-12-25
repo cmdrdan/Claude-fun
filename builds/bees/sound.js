@@ -9,6 +9,8 @@
   const note = (f, l, d = 0.5, type = 'sine', wait = 0) => { if (!x || !on) return; const t = x.currentTime + wait, o = x.createOscillator(), g = x.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(l, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0005, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d + 0.05); };
   let buzzing = false; globalThis.Sound = {
     wake, get on() { return on; }, set(v) { on = v; if (x) go(out.gain, v ? 0.6 : 0, 0.05); },
+    /* while the page is hidden nothing sounds, and nothing is worked out */
+    rest(v) { if (x) (v ? x.suspend() : x.resume()).catch(() => {}); },
     /* where: 'hive', 'air', 'meadow' or '' */
     place(where, speed = 0, turn = 0) { if (!x) return; go(hive.g, where === 'hive' ? 0.16 : 0, 0.3); go(hum.g, where === 'air' ? 0.035 + 0.02 * speed : where === 'meadow' ? 0.02 * speed : 0, 0.12); if (where === 'air' || where === 'meadow') { const f = 218 + 26 * speed + 14 * Math.abs(turn); go(hum.f, f); go(hum.f2, f * 2.01); } go(wind.g, where === 'air' ? 0.05 + 0.13 * speed : where === 'meadow' ? 0.03 : 0, 0.3); go(wind.f, 320 + 420 * speed, 0.4); },
     buzz(v, loud = 1) { if (!x || v === buzzing) return; buzzing = v; go(dance.g, v ? 0.075 * loud : 0, v ? 0.012 : 0.03); },

@@ -21,13 +21,14 @@ main[data-place="hive"] #say, #tools, #note { z-index: 2; }
 main:not([data-place="hive"]) #say { background: rgba(42, 18, 4, .82); border-radius: 4px 26px 26px 26px; padding: 16px 20px 18px; width: 340px; top: 20px; left: max(20px, env(safe-area-inset-left)); }
 main:not([data-place="hive"]) h1 { font-size: 27px; margin-bottom: 6px; } main:not([data-place="hive"]) #text { margin-bottom: 0; font-size: 17.5px; } main:not([data-place="hive"]) #row:not(:empty) { margin-top: 13px; }
 main:not([data-place="hive"]) #say.small #text { display: none; } main:not([data-place="hive"]) #say.small { width: auto; padding: 10px 18px 11px; } main:not([data-place="hive"]) #say.small h1 { margin: 0; }
+.log { display: grid; margin-top: 10px; font-variant-numeric: tabular-nums; } .best { display: block; margin-top: 8px; color: var(--pollen); }
 .row { display: flex; flex-wrap: wrap; gap: 9px; }
 .b { background: rgba(42, 18, 4, .82); color: var(--wax); border-radius: 22px; padding: 8px 18px 9px; font-weight: 700; box-shadow: inset 0 0 0 2px rgba(255, 224, 150, .55); }
 .b:hover { box-shadow: inset 0 0 0 2px var(--wax); background: rgba(74, 34, 8, .92); }
 .b.main { background: var(--pollen); color: var(--dark); box-shadow: none; } .b.main:hover { background: #ffd968; }
 .b:disabled { opacity: .65; cursor: default; } .b[aria-pressed="true"]#eyes { background: var(--wax); color: var(--dark); }
 #tools { position: absolute; right: max(20px, env(safe-area-inset-right)); top: 20px; display: flex; gap: 8px; }
-#note { position: absolute; left: 50%; top: 22%; transform: translate(-50%, 0); margin: 0; padding: 9px 20px 10px; border-radius: 22px; background: rgba(42, 18, 4, .86); font-weight: 700; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; max-width: min(460px, calc(100vw - 32px)); }
+#note { position: absolute; left: max(50%, 606px); top: 22%; transform: translate(-50%, 0); margin: 0; padding: 9px 20px 10px; border-radius: 22px; background: rgba(42, 18, 4, .86); font-weight: 700; opacity: 0; transition: opacity .3s; pointer-events: none; text-align: center; text-wrap: balance; max-width: min(460px, calc(100vw - 32px)); }
 #note.on { opacity: 1; }
 
 dialog { border: 0; padding: 0; width: min(620px, calc(100vw - 24px)); max-height: min(780px, calc(100dvh - 24px)); background: #fff0c4; color: var(--dark); border-radius: 8px 34px 34px 34px; overflow: auto; }
@@ -45,15 +46,18 @@ dialog header button { background: none; font-weight: 700; text-decoration: unde
 @media (max-width: 860px) and (orientation: portrait) {
   body { font-size: 17px; line-height: 1.34; }
   #say { left: 18px; top: 66px; width: calc(100% - 36px); } h1 { font-size: 31px; margin-bottom: 6px; } #text { margin-bottom: 12px; }
-  main[data-place="hive"]::before { width: 100%; height: 46%; background: linear-gradient(180deg, rgba(28, 11, 2, .9) 66%, rgba(28, 11, 2, 0)); }
+  main[data-place="hive"]::before { width: 100%; height: calc(var(--below, 40%) + 26px); background: linear-gradient(180deg, rgba(28, 11, 2, .9) calc(100% - 60px), rgba(28, 11, 2, 0)); }
   main:not([data-place="hive"]) #say { left: 12px; top: 64px; width: calc(100% - 24px); padding: 11px 16px 13px; } main:not([data-place="hive"]) h1 { font-size: 22px; margin-bottom: 3px; } main:not([data-place="hive"]) #text { font-size: 16.5px; }
   #tools { left: 12px; right: 12px; top: 12px; justify-content: flex-end; gap: 6px; } #tools .b { padding: 7px 12px 8px; font-size: 16px; }
-  .row .b { padding: 8px 14px 9px; } #note { top: 40%; }
+  .row .b { padding: 8px 14px 9px; } #note { left: 50%; top: 40%; width: max-content; }
 }
+@media (max-width: 420px) { #tools { gap: 5px; } #tools .b { padding: 7px clamp(5px, calc((100vw - 305px) / 8), 12px) 8px; } }
+@media (max-width: 345px) { #tools { left: 8px; right: 8px; } #tools .b { padding: 7px 5px 8px; font-size: 14.5px; } }
 @media (max-height: 520px) and (orientation: landscape) {
   body { font-size: 16px; line-height: 1.3; }
   #say { left: max(18px, env(safe-area-inset-left)); top: 14px; width: 292px; } h1 { font-size: 26px; margin-bottom: 5px; } #text { margin-bottom: 10px; } #text strong { font-size: 19px; }
   main:not([data-place="hive"]) #say { top: 10px; width: 280px; padding: 9px 15px 11px; } main:not([data-place="hive"]) h1 { font-size: 20px; margin-bottom: 2px; } main:not([data-place="hive"]) #text { font-size: 15.5px; }
-  .b { padding: 6px 14px 7px; } #tools { top: 10px; gap: 6px; right: max(12px, env(safe-area-inset-right)); } main[data-place="hive"]::before { width: 440px; } #note { top: 30%; }
+  .b { padding: 6px 14px 7px; } #tools { top: 10px; gap: 6px; right: max(12px, env(safe-area-inset-right)); } main[data-place="hive"]::before { width: 440px; } #note { left: calc(153px + 50vw); top: 26%; width: max-content; max-width: min(460px, calc(100vw - 336px)); }
+  .log { grid-template-columns: 1fr 1fr; column-gap: 12px; margin-top: 5px; font-size: 14.5px; }
 }
 @media (prefers-reduced-motion: reduce) { #comb, #note { transition: none; } }
