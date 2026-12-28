@@ -1,0 +1,26 @@
+/* Rock that stands out of the steep places: slabs in slanting beds, ledges with grass on them, and rubble at the foot. */
+(function (root) {
+'use strict';
+const { THREE: T, Ink: I, Land: L, Game: G } = root, V = (x, y, z) => new T.Vector3(x, y, z), clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), COL = ['#b3ab9b', '#a59d8e', '#bdb4a1', '#9c978b', '#aba08a'], WILD = ['#938d82', '#88847b', '#9b9487', '#7f7c75', '#8f8674'];
+/* one slab: a squarish stone, broken at the corners. w along the bed, h thick, d deep; it stands on y = 0 */
+function slab(B, w, h, d, r, o = {}) {
+  const N = o.n || 9, lv = o.low ? [0, .55, 1] : [0, .30, .78, 1], s = r(), gx = r() * 9, col = I.color(o.col || COL[Math.floor(r() * 5)]), k = [o.type === undefined ? I.ROCK : o.type, o.wear || 0, 0, 0], j = lv.map(() => [r() - .5, r() - .5]), P = lv.map((q, a) => [...Array(N)].map((_, i) => { const t = (i + .3 * Math.sin(i * 2.7 + s * 9)) / N * 6.283, c = Math.cos(t), z = Math.sin(t), e = .42, sh = (q === 1 ? .90 : 1) * (1 + (Math.sin(i * 1.9 + s * 40) * .5 + r() - .5) * .10); return V(Math.sign(c) * Math.pow(Math.abs(c), e) * w / 2 * sh + j[a][0] * .10 * w, q * h * (1 + (q === 1 ? .10 * Math.sin(i * 1.3 + s * 20) : 0)), Math.sign(z) * Math.pow(Math.abs(z), e) * d / 2 * sh + j[a][1] * .12 * d); }));
+  /* flat faces: each side of a rock turns its own way */ for (let a = 0; a + 1 < P.length; a++) for (let i = 0; i < N; i++) { const p = P[a][i], q = P[a][(i + 1) % N], u = P[a + 1][(i + 1) % N], v = P[a + 1][i], n = v.clone().sub(p).cross(q.clone().sub(p)).add(u.clone().sub(p).cross(q.clone().sub(p))).normalize(), m = V(p.x + q.x, 0, p.z + q.z).normalize(), run = i * (w + d) * 2 / N, st = (w + d) * 2 / N, f = x => n.clone().lerp(V(m.x, n.y, m.z), .25).normalize(), id = [[p, run], [q, run + st], [u, run + st], [v, run]].map(([x, g]) => B.vert(x, f(x), [gx + g, x.y + gx, s], col, k)); B.i.push(id[0], id[2], id[1], id[0], id[3], id[2]); }
+  const top = P[P.length - 1], m = top.reduce((a, p) => a.add(p), V(0, 0, 0)).divideScalar(N), c = B.vert(m, V(0, 1, 0), [gx, gx, s], col, k), rim = top.map(p => B.vert(p, V((p.x - m.x) / w * .5, 1, (p.z - m.z) / d * .5).normalize(), [gx + p.x, gx + p.z, s], col, k)); for (let i = 0; i < N; i++) B.i.push(c, rim[(i + 1) % N], rim[i]);
+}
+/* square-cut faces, as men leave them who take a hill away by the block */
+function cut(B, w, hh, d, r) { let y = 0, dd = d, i = 0; const col = COL[Math.floor(r() * 5)]; while (y < hh) { const h = Math.min(hh - y + .1, .95 + r() * .7), n = r() < .5 ? 2 : 1; for (let q = 0; q < n; q++) { const ww = w / n * (.97 + r() * .05); B.box((q - (n - 1) / 2) * w / n, y + h / 2, (dd - d) / 2 + (r() - .5) * .14, ww, h, dd, { type: I.ROCK, col: r() < .3 ? COL[Math.floor(r() * 5)] : col, rough: .07 }); } y += h - .02; dd = Math.max(.8, dd - .28 - r() * .3); if (++i > 6) break; } }
+let count = 0; const made = [];
+function build(scene) {
+  let sd = 77321; const r = () => (sd = (sd * 16807) % 2147483647) / 2147483647, near = [], blocks = new Map(), ways = L.ROADS.map(q => [L.curve(q.p), q.r]); if (root.Climb) for (const q of root.Climb.lines || []) near.push([q.foot.x, q.foot.z]);
+  const free = (x, z, pad) => !near.some(([a, b]) => Math.hypot(a - x, b - z) < 6.5) && !ways.some(([c, w]) => c.some(p => Math.hypot(p.x - x, p.z - z) < w + pad)) && L.water(x, z) < -50 && Math.hypot(x - 125, z + 110) > 27.5;
+  const into = (x, z) => { const id = Math.floor((x + 205) / 82) + ',' + Math.floor((z + 205) / 82); if (!blocks.has(id)) blocks.set(id, new I.Block()); return blocks.get(id); };
+  for (let gx = -196; gx < 196; gx += 2.3) for (let gz = -196; gz < 196; gz += 2.3) {
+    const x = gx + (r() - .5) * 1.8, z = gz + (r() - .5) * 1.8, n = L.normal(x, z, L.h, 1.2), y = L.h(x, z), R = [r(), r(), r(), r(), r(), r()];
+    if (n.y < .752) { const bed = (y + x * .16 + z * .10) / 3.1, f = bed - Math.floor(bed), hold = L.vn(x * .055 + 40, z * .055 + y * .05); const steep = clamp((.752 - n.y) / .30); if (f > .42 + .16 * steep || hold < .37 - .10 * steep || R[0] < .10 || !free(x, z, 3.6)) continue; const hz = Math.hypot(n.x, n.z) || 1, l = 2.4 + R[1] * 2.8 + 2.4 * steep, h = .7 + R[2] * .9 + 1.0 * steep, out = -.50 + .62 * steep * R[5], B = into(x, z); B.at(x + n.x / hz * out, y - h * .45 - .2, z + n.z / hz * out, Math.atan2(n.x, n.z) + (R[3] - .5) * .5, (R[4] - .5) * .10 - .05, -.11 + (R[5] - .5) * .08); slab(B, l, h * 1.35, 2.0 + R[3] * 1.1 + steep * .9, r, { col: WILD[Math.floor(R[4] * 5)] }); B.pop(); count++; }
+    else if (n.y < .90 && R[0] < .42) { const u = L.normal(x - n.x * 6, z - n.z * 6, L.h, 1.2); if (u.y > .72 || !free(x, z, 1.9)) continue; const s = .28 + R[1] * R[1] * 1.1, B = into(x, z); B.at(x, y - s * .30, z, R[2] * 6.283, (R[3] - .5) * .5, (R[4] - .5) * .5); slab(B, s * 1.5, s, s * 1.15, r, { n: 7, low: true, col: WILD[Math.floor(R[2] * 5)] }); B.pop(); count++; }
+  }
+  for (const B of blocks.values()) { if (!B.p.length) continue; const m = B.mesh(I.main); m.name = 'crags'; m.matrixAutoUpdate = false; m.geometry.computeBoundingSphere(); made.push(m); scene.add(m); }
+}
+G.ready.push(build); root.Crags = { slab, cut, made, get count() { return count; } };
+})(typeof globalThis !== 'undefined' ? globalThis : this);

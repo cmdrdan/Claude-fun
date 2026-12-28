@@ -7,7 +7,7 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), mix = (a, b, t) 
    levers stand side by side, 0 on the left. Heights run from 0 (at rest) to 1. `gate[i]` is how far lever i must be lifted for its notch to meet the tooth.
    `order` is the order in which they bind. The quirks: springy, stiff, false (a notch that lies), back (runs from the right), gummed (old oil), worn, hair (the least lift will do) */
 const RACK = [
-  [3, 'worn', 'Three levers. Start here.', 0], [3, '', 'The same again, so that you believe it.', 0], [3, '', 'The middle one goes first. Nobody says why.', 1], [3, 'springy', 'Springs like a frog. Hold it.'],
+  [3, 'easy', 'Three levers. Start here.', 0], [3, '', 'The same again, so that you believe it.', 0], [3, '', 'The middle one goes first. Nobody says why.', 1], [3, 'springy', 'Springs like a frog. Hold it.'],
   [4, '', 'One more lever, that is all.'], [4, 'back', 'Runs from the back. So did its owner.'], [4, 'stiff', 'Stiff. Lean on it.'], [4, 'gummed', 'Somebody put butter in this one.'],
   [4, 'false', 'One of the four tells lies.'], [4, 'hair', 'A hair will do. Less, if you have it.'], [5, '', 'Honest work. Bread and cheese.'], [4, 'springy stiff', 'Bad-tempered. Do not take it to heart.'],
   [5, 'worn', 'My first. Be kind to it.'], [5, 'false', 'Lies once. After that it is a good lock.'], [5, 'stiff', 'Made for a barn. Push.'], [5, 'back gummed', 'From the back, through butter.'],
@@ -50,7 +50,7 @@ const FEET = .06; /* the pick travels this far before it touches a lever */
 class Play {
   constructor(lock, person, rnd = Math.random) {
     const w = (this.who = who(person)), L = (this.lock = lock), edge = (this.edge = w.able - L.rating), easy = Math.max(0, 1 - L.rating / 14), known = Math.max(edge, w.skill - L.rating - 12); this.rnd = rnd; this.n = L.n;
-    this.wide = clamp((known < 0 ? .066 * Math.exp(known * .044) : .066 + .0021 * edge) + .024 * easy, .016, .12) * (L.q.worn ? 1.45 : 1) * (L.q.stiff ? 1.12 : 1) * (L.q.hair ? .84 : 1); this.take = clamp(.15 - .004 * edge, .07, .34) * (L.q.worn ? .6 : 1);
+    this.wide = clamp((known < 0 ? .066 * Math.exp(known * .044) : .066 + .0021 * edge) + .024 * easy, .016, .12) * (L.q.worn || L.q.easy ? 1.45 : 1) * (L.q.stiff ? 1.12 : 1) * (L.q.hair ? .84 : 1); this.take = clamp(.15 - .004 * edge, .07, .34) * (L.q.worn || L.q.easy ? .6 : 1);
     this.clear = clamp(.5 - .5 * w.nerve, .06, 1); this.know = clamp((w.skill - L.rating + 5) / 22); this.gift = clamp((w.hands + .05) / .6); this.keep = known < -12.5 ? clamp(9 + (known + 12.5) * .95, 1.6, 9) : 0; /* far above what you know, a lever you have set does not stay set; a changed body alone never does that to you */
     this.shake = w.hands > 0 ? .012 + .088 * Math.pow(w.hands, 1.1) : .012 * (1 + .9 * w.hands); this.coarse = .012 + .05 * Math.max(0, w.hands); this.hold = .05;
     this.reads = readable(w.able, L.rating, L.n); /* the ones you cannot read are the ones that bind last: the way in is always the clearest */ this.seen = L.gate.map(() => false); L.order.slice(0, this.reads).forEach(i => (this.seen[i] = true));
@@ -158,7 +158,7 @@ const ROMAN = n => { let s = ''; for (const [v, t] of [[10, 'X'], [9, 'IX'], [5,
 
 let view = null;
 function build(play) {
-  const L = play.lock, n = L.n, P = PITCH[n], lw = P * .56, half = n * P / 2 + .007, M = METALS[L.look.metal || (L.look.brass === false ? 'iron' : 'brass')], r = dice(L.seed * 31 + 5), leverCol = M.lever[Math.floor(r() * 3)], upright = r() < .45, worn = L.q.worn ? 1 : Math.min(1, (L.uses || 0) * .3), shape = SHAPES[L.look.shape || 'box'](half), g = new T.Group(), geos = [], x0 = -n * P / 2 + P - lw / 2 - .002;
+  const L = play.lock, n = L.n, P = PITCH[n], lw = P * .56, half = n * P / 2 + .007, M = METALS[L.look.metal || (L.look.brass === false ? 'iron' : 'brass')], r = dice(L.seed * 31 + 5), leverCol = M.lever[Math.floor(r() * 3)], upright = r() < .45, worn = L.q.worn || L.q.easy ? 1 : Math.min(1, (L.uses || 0) * .3), shape = SHAPES[L.look.shape || 'box'](half), g = new T.Group(), geos = [], x0 = -n * P / 2 + P - lw / 2 - .002;
   const mesh = (B, mat = base, ink = true) => { const geo = B.geometry(); geos.push(geo); const m = new T.Mesh(geo, mat), q = new T.Group(); q.add(m); if (ink) q.add(new T.Mesh(geo, line)); q.userData.m = m; return q; };
   /* the case, cut open in front */
   const W = { x: half, y0: -.078, y1: .09 }, out = a => { const c = Math.cos(a), s = Math.sin(a); let lo = .03, hi = .4; for (let i = 0; i < 26; i++) { const m = (lo + hi) / 2; shape.in(c * m, s * m) < 0 ? (lo = m) : (hi = m); } return lo; }, inn = a => { const c = Math.cos(a), s = Math.sin(a); return Math.min(W.x / Math.max(1e-6, Math.abs(c)), (s > 0 ? W.y1 : -W.y0) / Math.max(1e-6, Math.abs(s))); };
