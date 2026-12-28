@@ -10,9 +10,11 @@ const keysOr = (a, b) => (U.touch() ? b : a), LESSONS = [
   { id: 'walk', when: () => !G.mode, done: () => walked > 1.5 && turned > .7, say: () => (walked > 1.5 ? keysOr(document.pointerLockElement ? 'Move the mouse to look round.' : 'Drag with the mouse to look round, or use J and L.', 'Drag on the right to look round.') : turned > .7 ? keysOr('W A S D to walk.', 'Left thumb walks.') : keysOr(document.pointerLockElement ? 'W A S D to walk, mouse to look round.' : 'W A S D to walk. Drag with the mouse to look round.', 'Left thumb walks. Drag on the right to look round.')) },
   { id: 'use', when: () => !G.mode && G.near && !Folk.talking, done: () => G.acts > acts, say: () => keysOr('E to talk, or to use what you look at.', 'Tap to talk, or to use what you look at.') },
   { id: 'next', when: () => Folk.talking && U.talking(), done: () => U.skips > skips, gives: 6, say: () => keysOr('Space for the next line.', 'Tap for the next line.') },
-  { id: 'menu', when: () => !G.mode && menuFor > 0 && !U.talking(), done: () => false, gives: 9, once: true, say: () => keysOr('M for the menu. How things stand is in there.', 'How things stand is in the Menu.') },
+  { id: 'menu', when: () => !G.mode && menuFor > 0 && !U.talking(), done: () => false, gives: 9, once: true, say: () => keysOr('Escape for the menu. How things stand is in there.', 'How things stand is in the Menu.') },
 ];
+let looseFor = 0;
 function teach(dt) {
+  looseFor = G.loose ? looseFor + dt : 0; if (looseFor > .8) { U.nudge('Click the picture to look round.'); shown = ''; return; }
   if (F.training) { U.nudge(''); return; }
   const t = taught(); if (yaw === null) { yaw = me.yaw; x0 = me.x; z0 = me.z; acts = G.acts; skips = U.skips; if ((F.mins || 0) > 2 || F.lab) for (const l of LESSONS) t[l.id] = t[l.id] || 1; }
   if (!G.mode) { const d = Math.hypot(me.x - x0, me.z - z0); if (d < 1) walked += d; if (!G.turning) turned += Math.min(.3, Math.abs(Folk.wrap(me.yaw - yaw))); } yaw = me.yaw; x0 = me.x; z0 = me.z;

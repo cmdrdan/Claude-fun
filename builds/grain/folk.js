@@ -38,11 +38,12 @@ let dough = null, cloth = null;
 
 /* ---------- talk ---------- */
 const TALK = {}; /* TALK[who] = [{ id, when(), run() }]: the first that fits is said */
-let talking = null; async function talk(key) { if (talking) { U.skip(); return; } const p = folk[key], list = TALK[key] || []; const e = list.find(x => (x.again || !said(x.id)) && (!x.when || x.when())); if (!e) return; talking = key; p.talking = true; if (!e.again) once(e.id); if (root.Sound) { const q = p.g.position; if (key === 'watch') root.Sound.play('watch.chime', { x: q.x, y: 1.5, z: q.z }); if (/^tam(bad|good|spar)$/.test(e.id)) root.Sound.play('bread', { x: q.x, y: 1, z: q.z, pitch: breadIs() < .93 ? .7 : 1 }); } try { await e.run(t => say(t, p.name)); } finally { p.talking = false; talking = null; } }
+const LEFT = { left: true }; let left = false; /* you walked off in the middle */ const leaveTalk = () => { if (!talking || left) return; left = true; U.letGo(); U.hush(); };
+let talking = null; async function talk(key) { if (talking) { U.skip(); return; } const p = folk[key], list = TALK[key] || []; const e = list.find(x => (x.again || !said(x.id)) && (!x.when || x.when())); if (!e) return; talking = key; left = false; p.talking = true; if (root.Sound) { const q = p.g.position; if (key === 'watch') root.Sound.play('watch.chime', { x: q.x, y: 1.5, z: q.z }); if (/^tam(bad|good|spar)$/.test(e.id)) root.Sound.play('bread', { x: q.x, y: 1, z: q.z, pitch: breadIs() < .93 ? .7 : 1 }); } try { await e.run(t => { if (left) throw LEFT; return say(t, p.name).then(() => { if (left) throw LEFT; }); }); if (!e.again && !left) once(e.id); } catch (x) { if (x !== LEFT) throw x; } finally { p.talking = false; talking = null; } }
 const turns = {}; const cycle = (key, list) => { turns[key] = (turns[key] === undefined ? -1 : turns[key]) + 1; return list[turns[key] % list.length]; };
-G.on('folk', { label: pl => { const p = folk[pl.who]; if (!p || !p.g.visible || p.silent) return null; if (talking === pl.who) return null; return pl.who === 'watch' ? (p.down ? null : 'Speak to the watchman') : 'Talk to ' + p.short; }, act: pl => talk(pl.who) });
+G.on('folk', { label: pl => { const p = folk[pl.who]; if (!p || !p.g.visible || p.silent) return null; if (talking) return null; return pl.who === 'watch' ? (p.down ? null : 'Speak to the watchman') : 'Talk to ' + p.short; }, act: pl => talk(pl.who) });
 /* a loop of questions; each may be asked once per talk */
-async function questions(s, list, bye) { const left = list.slice(); while (left.length) { const i = await U.ask([...left.map(q => q[0]), bye]); if (i >= left.length) return; const [, a] = left.splice(i, 1)[0]; for (const l of [].concat(a)) typeof l === 'function' ? await l() : await s(l); } }
+async function questions(s, list, bye) { const more = list.slice(); while (more.length) { const i = await U.ask([...more.map(q => q[0]), bye]); if (left) throw LEFT; if (i >= more.length) return; const [, a] = more.splice(i, 1)[0]; for (const l of [].concat(a)) typeof l === 'function' ? await l() : await s(l); } }
 
 const nameLines = { Key: 'They are calling you Key. Nell started it. You have stopped slamming things.', Edge: 'Edge, is it. I can hear you coming now. That is the boots, and you not minding them.', Ladder: 'Ladder, they say. You have gone as thin as one.', Anvil: 'Anvil. Good. The oven door wants a handle, if you are making things.' };
 /* Tam keeps to the same rules as you: his sword is all there, his body has gone to bread */
@@ -52,7 +53,7 @@ function tamLives(hours) { tam.pass(hours); bakeAt = Math.min(48, bakeAt + hours
 const breadIs = () => tam.able('Baking') / bread0; /* 1 as at the start; below .93 it is getting worse */
 
 TALK.tam = [
-  { id: 'tam1', run: async s => { await s('That gate lets people in. That is all it does now. The Guild had it seen to.'); await questions(s, [
+  { id: 'tam1', run: async s => { await s('Come in. The gate stands open now. The Guild likes people to walk in and sell something.'); await questions(s, [
     ['Who are you?', ['Tam Baker. It was Tam Sword until the spring before last.', 'You are called what you practise, here. I changed what I practise, and it took everybody a year to change what they shouted.']],
     ['What is that humming?', ['The engine. The Guild of Ready Hands put it in the workshop. It takes a practice out of one person and gives it to another with less patience.']],
     ['I came to see Latch.', ['Old Latch is in there with it. Forty years he taught locks at that rack. The Guild does like a man with forty years in him.', 'The door is sealed. You would have to be good at something.']],
@@ -91,7 +92,7 @@ G.ready.push(() => {
   const l = C.person(LATCH); add('latch', 'Old Latch', l, .6, -8.55, 0, { idle: latchIdle, at: 1.2, r: .3 }); folk.latch.turn = false;
   const w = brassman(); add('watch', 'The watchman', w, 1.55, -3, 0, { at: 1.7, r: .3 });
 });
-G.every(dt => { clock += dt; naming(); tamLives(dt / 60 * G.you.tune('GameHoursPerRealMinute', 1)); heads(dt); });
+G.every(dt => { clock += dt; if (talking && (!G.mode || G.mode.walk)) { const q = folk[talking].g.position; if (Math.hypot(q.x - G.me.x, q.z - G.me.z) > 11) leaveTalk(); } naming(); tamLives(dt / 60 * G.you.tune('GameHoursPerRealMinute', 1)); heads(dt); });
 G.keep('tam', () => tam.save(), d => { const tb = tam.tables; d.tables = null; tam.load(d); tam.tables = tb; });
-const api = { folk, NAMES, TALK, called, before, naming, talk, add, move, once, said, cycle, questions, tam, breadIs, tamLives, brassman, get clock() { return clock; }, get talking() { return talking; }, wrap }; root.Folk = api;
+const api = { folk, NAMES, TALK, called, before, naming, talk, leaveTalk, add, move, once, said, cycle, questions, tam, breadIs, tamLives, brassman, get clock() { return clock; }, get talking() { return talking; }, wrap }; root.Folk = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

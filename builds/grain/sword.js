@@ -8,7 +8,7 @@ const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 /* how long your blow takes to land, and how it is shaped by you */
 function arm(you) { const a = clamp(you.able('Swordwork') / 60), h = you.axes.Hands; return { swing: (.47 - .21 * a) * (1 - .1 * h), rest: .2 - .08 * a, kind: .17 + .16 * a, sees: clamp(.5 - .5 * you.axes.Nerve, 0, 1) }; }
 class Bout {
-  /* foe: { react, shift, wind, rest, bold } seconds; plates: places still to be struck */
+  /* foe: { react, shift, wind, rest, bold, meet } seconds; meet is how long before the blow yours may already be there (.3 if nothing is said); plates: places still to be struck */
   constructor(you, foe, plates, rnd = Math.random) { this.you = you; this.foe = foe; this.plates = new Set(plates); this.rnd = rnd; this.guard = 'plough'; this.next = null; this.moving = 0; this.state = 'guard'; this.t = 0; this.act = 1; this.shiftIn = .9; this.swing = null; this.busy = 0; this.hurt = 0; this.events = []; this.side = null; this.time = 0; this.reacting = null; this.alert = 0; }
   say(e, o) { this.events.push({ e, ...o }); }
   covered(p) { return this.moving <= 0 && COVERS[this.guard].includes(p); }
@@ -26,7 +26,7 @@ class Bout {
   }
   land(place) {
     const a = arm(this.you), f = this.foe; this.busy = a.rest;
-    if (this.state === 'wind') { const left = f.wind - this.t; if (place === this.side) { if (left < .3 + a.kind * 1.7) { this.state = 'reel'; this.t = 0; this.say('parry', { side: place }); this.busy = .04; } else this.say('early', { place }); return; } if (this.plates.has(place)) return this.touch(place); this.say('bare', { place }); return; }
+    if (this.state === 'wind') { const left = f.wind - this.t; if (place === this.side) { if (left < (f.meet || .3) + a.kind * 1.7) { this.state = 'reel'; this.t = 0; this.say('parry', { side: place }); this.busy = .04; } else this.say('early', { place }); return; } if (this.plates.has(place)) return this.touch(place); this.say('bare', { place }); return; }
     if (this.state === 'guard' && this.covered(place)) { this.busy = .34; this.say('clang', { place }); this.act = Math.min(this.act, .45); return; }
     if (this.plates.has(place)) this.touch(place); else this.say('bare', { place });
   }
@@ -112,9 +112,9 @@ function fight(who, o) { return new Promise(done => {
   const hear = e => { const at = AT[e.place || e.side || 'mid'], w = wpos(...at); switch (e.e) {
     case 'swing': swingAt(e.place, e.T); break;
     case 'clang': arrive(true); snd('sword.parry', { x: w.x, y: w.y, z: w.z, v: .7 }); burst(w.x, w.y, w.z, { n: 4, spark: true, speed: 2 }); jolt(0, .01, .03, .01); break;
-    case 'parry': arrive(true); snd('sword.parry', { x: w.x, y: w.y, z: w.z, v: 1 }); burst(...wpos(at[0] * 1.4, at[1], .8).toArray(), { n: 9, spark: true, speed: 2.4 }); jolt(0, .012, .02, 0); break;
+    case 'parry': o.turned && o.turned(e.side); arrive(true); snd('sword.parry', { x: w.x, y: w.y, z: w.z, v: 1 }); burst(...wpos(at[0] * 1.4, at[1], .8).toArray(), { n: 9, spark: true, speed: 2.4 }); jolt(0, .012, .02, 0); break;
     case 'hit': arrive(false); o.hit(e.place, w, e.left); jolt(0, -.008, -.03, 0); g.userData.kick = 1; break;
-    case 'bare': case 'early': arrive(true); snd(o.bare || 'sword.brass', { x: w.x, y: w.y, z: w.z, v: .4 }); break;
+    case 'bare': case 'early': if (e.e === 'early' && !res) { U.help('Too soon. Strike when the arm is coming.'); helpT = 3.5; } arrive(true); snd(o.bare || 'sword.brass', { x: w.x, y: w.y, z: w.z, v: .4 }); break;
     case 'wind': cutSide.s = e.side; break;
     case 'struck': { cutT = 0; const soft = 1 - .45 * clamp(G.you.axes.Nerve) + .35 * clamp(-G.you.axes.Nerve); snd('sword.hurt', { v: .9 }); const s = e.side === 'left' ? -1 : e.side === 'right' ? 1 : 0; jolt(-s * .12 * soft, -.09 * soft, .16 * soft, -s * .09 * soft); I.U.uFlash.value = .16; o.struck && o.struck(e.side, b.hurt); break; }
     case 'won': case 'lost': res = e.e; end = e.e === 'won' ? 1.0 : .7; break; } };
