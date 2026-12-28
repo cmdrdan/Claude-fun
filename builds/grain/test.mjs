@@ -1,6 +1,6 @@
 /* node test.mjs: plays the practices of The Grain on paper, with the game's own rules, metal, locks, holds and blows */
 import { createRequire } from 'node:module';
-const need = createRequire(import.meta.url), R = need('./rules.js'), L = need('./locks.js'), S = need('./sword.js'), C = need('./climb.js'), F = need('./forge.js'), G = need('./sight.js');
+const need = createRequire(import.meta.url), R = need('./rules.js'), L = need('./locks.js'), S = need('./sword.js'), C = need('./climb.js'), F = need('./forge.js');
 let ok = 0, bad = 0; const is = (yes, what) => { if (yes) ok++; else { bad++; console.log('NOT RIGHT:', what); } }, near = (a, b, e = 1e-6) => Math.abs(a - b) <= e, mk = (skills = {}, axes = {}) => { const p = new R.Person(); Object.assign(p.skills, skills); Object.assign(p.axes, axes); return p; };
 const rnd = (s => () => ((s = (s * 16807) % 2147483647) / 2147483647))(4242), EVENTS = R.SEED.events, HEAVY = { Hands: 1, Frame: 1, Nerve: 1, Attunement: 1 }, FINE = { Hands: -1, Frame: -1, Nerve: -1, Attunement: -1 };
 
@@ -23,6 +23,4 @@ for (const w of R.WAYS) { const p = mk({ [w.skill]: p0(w) }); function p0(w) { r
 /* ---- the forge ---- */
 { let kept = true; for (const it of F.ITEMS) { const b = F.stock(it); b.T.fill(.85); const v = b.bulk(); for (let i = 0; i < 80; i++) F.strike(b, { how: i % 3, up: i % 2 ? 1 : -1, s: rnd() * b.long(), u: (rnd() - .5) * 14, e: rnd(), round: 30, want: F.wanted(it) }); if (Math.abs(b.bulk() / v - 1) > 1e-9) kept = false; } is(kept, 'however it is struck, the metal is all still there'); for (const [id, sk] of [['nail', 0], ['hook', 0], ['latch', 12], ['shoe', 16], ['needle', 26], ['pick', 32]]) { const r = F.simulate(mk({ Smithing: sk }), id, { seed: 3 }); is(r.ok, `${id} can be made at ${sk}: ${r.near.toFixed(2)}`); } const b = F.stock(F.ITEMS[0]); b.T.fill(.2); const was = b.long(); F.strike(b, { how: 0, s: 40, u: 0, e: 1 }); is(near(b.long(), was, .01), 'cold iron only rings'); }
 
-/* ---- seeing ---- */
-{ is(G.TRACES.length === 22 && new Set(G.TRACES.map(t => t.id)).size === 22, 'twenty-two traces'); const easy = G.TRACES.filter(t => G.sees(mk(), t.level).clear > .13).length, all = G.TRACES.filter(t => G.sees(mk({ Grainsight: 24 }), t.level).clear > .4).length; is(easy >= 6 && easy < 22, 'a beginner sees some of them: ' + easy); is(all === 22, 'practised eyes see them all'); is(G.sees(mk({ Grainsight: 20 }, { Nerve: 1, Attunement: 1 }), 13).clear < G.sees(mk({ Grainsight: 20 }, { Nerve: -1, Attunement: -1 }), 13).clear, 'a dulled body sees less'); }
 console.log(bad ? `${bad} wrong, ${ok} right` : `All ${ok} checks hold`); process.exit(bad ? 1 : 0);

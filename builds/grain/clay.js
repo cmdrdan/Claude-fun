@@ -55,7 +55,7 @@ let nailG = null; function nails(pose, col, B) {
 }
 function hand(pose, col, cell = .0036) { const key = pose + col + cell; if (!cache[key]) { const short = cell > .005, g = solid(handParts(POSE[pose], short), { blend: short ? .0085 : .0056, cell, col, swell: 1, axis: 'z', fold: -.42 }); if (short) cache[key] = g; else { const B = new I.Block(); B.add(g, { keep: true }); nails(pose, col, B); cache[key] = B.geometry(); } } return cache[key]; }
 /* a dark shell round a mesh: the outline of the engraving */
-const shells = {}; function inked(m, w = .004) { const mat = shells[w] || (shells[w] = I.material({ out: w })), s = new T.Mesh(m.geometry, mat); s.userData.noShade = true; m.add(s); return m; }
+const inked = m => m; /* figures were once drawn with a black line round them; paint needs none */
 
 /* ---------- people, in jointed parts ---------- */
 /* look: { skin, hair, coat, legs, height, wide, belly, beard, bun, apron, hat, old } ; returns a Group with .j joints: head, armL, armR, foreL, foreR, legL, legR, body */

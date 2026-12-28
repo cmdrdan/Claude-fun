@@ -4,18 +4,18 @@
 const { Game: G, Ui: U, Hands: H, Folk } = root, F = G.flags, me = G.me, you = G.you, clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)); const taught = () => (F.taught = F.taught || {});
 
 /* ---------- how to play ---------- */
-let yaw = null, x0 = 0, z0 = 0, walked = 0, turned = 0, saw = 0, shown = '', shownFor = 0, rest = 0, acts = 0, skips = 0, menuFor = 0, was = null;
+let yaw = null, x0 = 0, z0 = 0, walked = 0, turned = 0, shown = '', shownFor = 0, rest = 0, acts = 0, skips = 0, menuFor = 0, was = null;
 const keysOr = (a, b) => (U.touch() ? b : a), LESSONS = [
   /* id, when it may be shown, when it is learnt, what it says; a lesson with `gives` seconds goes away for a while if nobody takes it */
   { id: 'walk', when: () => !G.mode, done: () => walked > 1.5 && turned > .7, say: () => (walked > 1.5 ? keysOr(document.pointerLockElement ? 'Move the mouse to look round.' : 'Drag with the mouse to look round, or use J and L.', 'Drag on the right to look round.') : turned > .7 ? keysOr('W A S D to walk.', 'Left thumb walks.') : keysOr(document.pointerLockElement ? 'W A S D to walk, mouse to look round.' : 'W A S D to walk. Drag with the mouse to look round.', 'Left thumb walks. Drag on the right to look round.')) },
   { id: 'use', when: () => !G.mode && G.near && !Folk.talking, done: () => G.acts > acts, say: () => keysOr('E to talk, or to use what you look at.', 'Tap to talk, or to use what you look at.') },
   { id: 'next', when: () => Folk.talking && U.talking(), done: () => U.skips > skips, gives: 6, say: () => keysOr('Space for the next line.', 'Tap for the next line.') },
-  { id: 'sight', when: () => !G.mode && Folk.said('tam1') && !Folk.talking && !U.talking() && me.zone === 0 && !G.near, done: () => saw > .8, gives: 25, say: () => keysOr('Hold F to see the grain: gold on whatever has been used a great deal.', 'Press See the grain: gold on whatever has been used a great deal.') },
   { id: 'menu', when: () => !G.mode && menuFor > 0 && !U.talking(), done: () => false, gives: 9, once: true, say: () => keysOr('M for the menu. How things stand is in there.', 'How things stand is in the Menu.') },
 ];
 function teach(dt) {
+  if (F.training) { U.nudge(''); return; }
   const t = taught(); if (yaw === null) { yaw = me.yaw; x0 = me.x; z0 = me.z; acts = G.acts; skips = U.skips; if ((F.mins || 0) > 2 || F.lab) for (const l of LESSONS) t[l.id] = t[l.id] || 1; }
-  if (!G.mode) { const d = Math.hypot(me.x - x0, me.z - z0); if (d < 1) walked += d; if (!G.turning) turned += Math.min(.3, Math.abs(Folk.wrap(me.yaw - yaw))); } yaw = me.yaw; x0 = me.x; z0 = me.z; if (G.sight > .6 && !G.glow) saw += dt;
+  if (!G.mode) { const d = Math.hypot(me.x - x0, me.z - z0); if (d < 1) walked += d; if (!G.turning) turned += Math.min(.3, Math.abs(Folk.wrap(me.yaw - yaw))); } yaw = me.yaw; x0 = me.x; z0 = me.z;
   if (was && !G.mode && /post|lock|climb|smith|fight/.test(was)) menuFor = 1; was = G.mode ? G.mode.name : null; if (rest > 0) rest -= dt;
   let l = null; for (const q of LESSONS) { if (t[q.id]) continue; if (q.done()) { t[q.id] = 1; continue; } if (!l && q.when() && !(q.gives && rest > 0)) l = q; }
   const asking = !U.$('#asks').hidden, id = l && !asking ? l.id : ''; if (id !== shown) { shown = id; shownFor = 0; } U.nudge(id ? l.say() : ''); if (id && !U.helping()) { shownFor += dt; if (l.gives && shownFor > l.gives) { if (l.once || t[id + 'n'] >= 2) t[id] = 1; else { t[id + 'n'] = (t[id + 'n'] || 0) + 1; rest = 50; } } }
@@ -40,7 +40,7 @@ function comeBack(dt) {
 const LOOK = .22; let up = 0, calm = 0; function handWords(now, old) { if (Math.abs(now) < .12) return 'You look at your hands. They are very nearly the pair you came with.'; const more = Math.abs(now) > Math.abs(old), first = !F.handsSeen; if (now > old) return now < 0 ? 'You look at your hands. Some of the weight has come back.' : first ? 'You look at your hands. They are thicker than the pair you came in with.' : more ? 'You look at your hands. Thicker again. Nobody asked you.' : 'You look at your hands. They are thicker than they were.'; return now > 0 ? 'You look at your hands. They are not so heavy as they were.' : first ? 'You look at your hands. They are finer than the pair you came in with.' : 'You look at your hands. Finer again. You could thread a needle with them.'; }
 function handsUp(dt) {
   if (up > 0) { up -= dt; if (H.st.held !== 'both') { up = 0; return; } if (up <= 0) H.hold('none'); return; }
-  const busy = G.mode || U.open() || U.talking() || Folk.talking || me.load || G.glow || G.sight > .1 || me.zone || H.st.held !== 'none' || !U.$('#asks').hidden || me.y > 1.2; calm = busy ? 0 : calm + dt; if (calm < 1.1) return; const now = you.axes.Hands, old = F.handsAt || 0; if (Math.abs(now - old) < LOOK) return;
+  const busy = G.mode || U.open() || U.talking() || Folk.talking || me.load || G.glow || me.zone || H.st.held !== 'none' || !U.$('#asks').hidden || me.y - root.Land.h(me.x, me.z) > 1.2; calm = busy ? 0 : calm + dt; if (calm < 1.1) return; const now = you.axes.Hands, old = F.handsAt || 0; if (Math.abs(now - old) < LOOK) return;
   const line = handWords(now, old); F.handsAt = +now.toFixed(3); F.handsSeen = 1; up = 3.4; calm = 0; H.hold('both'); if (G.cam.aspect < .8) { /* a narrow window: further off, so that they stand side by side */ H.R.to([.27, -.17, -.82], [1.25, -.1, -.1], 'open', 9); H.L.to([.27, -.175, -.82], [1.22, -.08, -.16], 'open', 9); } U.say(line, '', 4);
 }
 G.every(dt => { teach(dt); comeBack(dt); handsUp(dt); }); G.begun(() => { yaw = null; if (F.handsAt === undefined) F.handsAt = 0; });

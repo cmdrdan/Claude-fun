@@ -140,15 +140,14 @@ const T = root.THREE, { Ink: I, Yard: Y, Game: G, Ui: U, Hands: H, Clay } = root
 const snd = (n, p, o) => root.Sound && root.Sound.play && root.Sound.play(n, { x: p.x, y: p.y, z: p.z, ...o }), basis = (x, y, z) => new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(x, y, z));
 const FACE_Y = .8565, AT = V(10.4, FACE_Y, -.7), HORN = V(10.79, .8475, -.7), HORN0 = HORN, COALS = V(12.05, 1.0, -1.18), TUB = V(9.5, .76, -2.4), STAND = V(10.62, 0, -1.5);
 
-/* ---------- iron that shows its heat: the engraved material with another way of glowing ---------- */
-const HOT = `vec3 hotC(float h){ vec3 a=vec3(.26,.03,.02); a=mix(a,vec3(.62,.075,.03),smoothstep(.33,.5,h)); a=mix(a,vec3(.92,.24,.05),smoothstep(.5,.68,h)); a=mix(a,vec3(1.,.52,.10),smoothstep(.66,.83,h)); a=mix(a,vec3(1.,.80,.32),smoothstep(.83,.96,h)); return mix(a,vec3(1.,.97,.82),smoothstep(.98,1.14,h)); }
-uniform float uFeel,uFire,uCoal;\n`;
-const BAR = `float he=vK.w; if(uCoal>.5) he=uFire*vK.w*(.74+.42*vn(vG.xy*vec2(26.,19.)+vec2(uTime*.55,-uTime*.8))+.1*sin(uTime*1.7+vG.z*40.)); float ge=smoothstep(.23,.48,he);
-  if(uCoal<.5){ G+=(fb(vec2(vG.y*30.,vG.x*300.))-.5)*.0052*(1.+.5*uFeel); float sk=smoothstep(1.02-vG.z*.62,1.06-vG.z*.5,vn(vG.xy*vec2(210.,900.))*.55+vn(vG.xy*vec2(620.,2100.))*.45); float form=dot(n,normalize(vec3(-.30,.86,-.42))); float fs=smoothstep(.40,.84,form),hi=smoothstep(.62,.95,he); float ts=clamp(.70-.62*form,.06,mix(.86,.50,hi))-.14*smoothstep(.75,1.05,he); float wish=smoothstep(.12,.7,wear)*uFeel*(.45+.55*smoothstep(-.4,.9,sin(vG.y*130.-uTime*4.+vG.x*90.)));
-    t=mix(t+.18*sk,clamp(ts+.30*sk,0.,.95),ge); t=mix(t,.42,wish); paper=mix(paper*(1.-.3*sk),hotC(he-.20*sk-mix(.10,.05,hi)*(1.-fs))*(1.-.35*sk)*(1.-mix(.38,.13,hi)*(1.-fs)),ge); ink=mix(ink,hotC(he-.26)*mix(.30,.62,smoothstep(.6,1.,he)),ge); ink=mix(ink,vec3(1.,.97,.80),min(1.,wish*1.5)); wear=0.; gold=0.; }
-  else { t=mix(t,clamp(.75-.7*he,.05,.9),ge); paper=mix(paper,hotC(he),ge); ink=mix(ink,hotC(he-.3)*.45,ge); }
-  `;
-function hotten(m, coal) { const a = 'float px=base;', b = 'o=mix(o,mix(vec3(1.,.72,.30)'; let f = m.fragmentShader; const i = f.indexOf(b); if (i < 0 || !f.includes(a)) { console.warn('forge: the engraved material has changed, so hot iron is drawn plainly'); return m; } f = f.slice(0, i) + 'o*=1.' + f.slice(f.indexOf(';', i)); m.fragmentShader = f.replace('void main(){', HOT + 'void main(){').replace(a, BAR + a); Object.assign(m.uniforms, { uFeel: { value: 0 }, uFire: { value: .6 }, uCoal: { value: coal ? 1 : 0 } }); return m; }
+/* ---------- iron that shows its heat: the painted metal with a light of its own ---------- */
+const HOT = `vec3 hotC(float h){ vec3 a=vec3(.30,.03,.01); a=mix(a,vec3(.75,.085,.02),smoothstep(.33,.5,h)); a=mix(a,vec3(1.25,.27,.04),smoothstep(.5,.68,h)); a=mix(a,vec3(1.9,.72,.11),smoothstep(.66,.83,h)); a=mix(a,vec3(2.6,1.6,.50),smoothstep(.83,.96,h)); return mix(a,vec3(3.4,2.9,1.9),smoothstep(.98,1.14,h)); }
+uniform float uFeel,uFire,uCoal;`;
+const BAR = `{ float he=emit; emit=0.; if(uCoal>.5) he=uFire*he*(.72+.5*texture2D(uNoise,gg.xy*vec2(1.6,1.2)+vec2(uTime*.035,-uTime*.05)).r+.1*sin(uTime*1.7+gg.z*40.)); float ge=smoothstep(.20,.46,he);
+  if(uCoal<.5){ float sk=smoothstep(1.02-gg.z*.62,1.06-gg.z*.5,texture2D(uNoise,gg.xy*vec2(13.,28.)).r*.55+texture2D(uNoise,gg.xy*vec2(39.,64.)+.3).g*.45); float fs=smoothstep(.0,.75,dot(n,V)), hi=smoothstep(.62,.95,he); float wish=smoothstep(.12,.7,wear)*uFeel*(.45+.55*smoothstep(-.4,.9,sin(gg.y*130.-uTime*4.+gg.x*90.)));
+    alb=mix(alb*(1.-.35*sk),vec3(.05,.03,.025),ge*.8); add*=1.-ge*.85; spec*=1.-.8*ge; add+=hotC(he-.20*sk-mix(.12,.05,hi)*(1.-fs))*(1.-.45*sk)*ge; add+=vec3(1.,.86,.45)*wish*.7; }
+  else { alb=mix(alb,vec3(.03,.025,.022),.5); add+=hotC(he)*ge*(.55+.6*texture2D(uNoise,gg.xy*2.3).g); } }`;
+function hotten(m, coal) { let f = m.fragmentShader; if (!f.includes('/*decl*/') || !f.includes('/*late*/')) { console.warn('forge: the painted material has changed, so hot iron is drawn plainly'); return m; } m.fragmentShader = f.replace('/*decl*/', HOT).replace('/*late*/', BAR); Object.assign(m.uniforms, { uFeel: { value: 0 }, uFire: { value: .6 }, uCoal: { value: coal ? 1 : 0 } }); return m; }
 const barMat = hotten(I.material()), coalMat = hotten(I.material(), true), rimMat = I.material({ out: .0008 });
 
 /* ---------- a bar as a solid thing: the metal's own grain runs along it, close where it was drawn thin, open where it was spread ---------- */

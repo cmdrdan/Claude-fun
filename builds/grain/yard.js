@@ -1,8 +1,8 @@
-/* The yard: everything that stands still, where you may walk, and the places where something can be done. Metres; x east, z south, y up. */
+/* The yard: everything that stands still in it, where you may walk, and the places where something can be done. Metres; x east, z south, y up. The ground itself is Land's. */
 (function (root) {
 'use strict';
 const T = root.THREE, I = root.Ink, V = (x, y, z) => new T.Vector3(x, y, z), rnd = I.rnd, r2 = (a, b) => a + (b - a) * rnd();
-const { WOOD, STONE, CLOTH, METAL, GROUND, WALL, SHINGLE } = I, BRASS = '#d9a441', IRON = '#8d9297', OAK = '#b88a55', PALE = '#d3ae78', DARK = '#8b6238', STONES = '#cbc4b2', LIME = '#e9dfc6', BRICK = '#c98a68';
+const L0 = root.Land, { WOOD, STONE, CLOTH, METAL, GROUND, WALL, SHINGLE } = I, BRASS = '#d9a441', IRON = '#8d9297', OAK = '#b88a55', PALE = '#d3ae78', DARK = '#8b6238', STONES = '#cbc4b2', LIME = '#e9dfc6', BRICK = '#c98a68';
 const solids = [], floors = [], places = [], group = new T.Group(); const solid = (x0, x1, z0, z1, o = {}) => { const s = { x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1), y0: -1, y1: 9, zone: 0, on: true, ...o }; solids.push(s); return s; }, post = (x, z, r, o = {}) => { const s = { round: true, x, z, r, y0: -1, y1: 9, zone: 0, on: true, ...o }; solids.push(s); return s; }, floor = (x0, x1, z0, z1, y, o = {}) => { const f = { x0, x1, z0, z1, y, zone: 0, ...o }; floors.push(f); return f; };
 const place = (id, kind, x, y, z, o = {}) => { const p = { id, kind, x, y, z, reach: 2.1, ...o }; places.push(p); return p; };
 
@@ -22,40 +22,29 @@ const plank = (B, x, y, z, w, h, d, o = {}) => B.box(x, y, z, w, h, d, { rough: 
 const pail = (B, x, z, r = .16, h = .3) => { B.lathe(x, 0, z, [[r * .82, 0], [r, h]], { col: OAK, sides: 11, cap: false }); B.rod(x, h * .7, z, r * .96, r * .97, .035, { type: METAL, col: IRON, gloss: .6, cap: false, sides: 11, lines: 'round' }); B.rod(x, .03, z, r * .8, r * .8, .02, { col: DARK, sides: 11 }); };
 const barrel = (B, x, z, s = 1, o = {}) => { B.lathe(x, o.y || 0, z, [[.27 * s, 0], [.34 * s, .25 * s], [.36 * s, .45 * s], [.33 * s, .7 * s], [.28 * s, .88 * s]], { col: OAK, sides: 13, ...o }); for (const y of [.12, .66]) B.rod(x, (o.y || 0) + y * s, z, .335 * s, .345 * s, .05 * s, { type: METAL, col: IRON, gloss: .6, cap: false, sides: 13, lines: 'round' }); };
 
-/* ---------- the ground ---------- */
-const BOX = [-18, -14, 36, 32], N = 256; /* the walked ways of the yard, with how worn each is */
+/* ---------- the ground of the yard: bare earth in the middle, grass along the walls, cobbles before the workshop ---------- */
 const PATHS = [[[3, 12.2], [2.6, 9], [1.4, 5.5], [.3, 1.5], [0, -3.6], 1], [[1.2, 4.6], [-1.2, 3.1], [-2.6, 2.5], .8], [[-2.6, 2.5], [-6, 2.9], [-8.6, 3.2], .95], [[1.4, 1], [5.2, -.3], [8.6, -.4], .75], [[3.4, -.4], [5.4, -3], [6.3, -5.6], .7], [[-2.6, 2.2], [-5.4, -1.4], [-8, -3.6], [-10.6, -5.4], .55], [[2.4, 7.4], [4.6, 6.2], .5], [[-2.4, 3.2], [-4.4, 4.8], .5]];
-const curve = p => { const c = new T.CatmullRomCurve3(p.filter(Array.isArray).map(a => V(a[0], 0, a[1]))); return { pts: c.getSpacedPoints(36), w: p[p.length - 1] }; };
-function makeLand() {
-  const cs = PATHS.map(curve), d = new Uint8Array(N * N * 4), rough = (x, z) => x > 8.6 && z > 3.6 && z < 11.4;
-  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) { const x = BOX[0] + BOX[2] * (i + .5) / N, z = BOX[1] + BOX[3] * (j + .5) / N; let best = 9, w = 0; for (const c of cs) for (const p of c.pts) { const q = Math.hypot(p.x - x, p.z - z); if (q < best) { best = q; w = c.w; } } const wob = Math.sin(x * 2.1 + z) * .08 + Math.sin(z * 3.3 - x) * .06, path = Math.max(0, 1 - Math.max(0, best + wob - .22) / .62) * w, k = (j * N + i) * 4;
-    const cob = Math.min(1, Math.max(0, Math.min((5.8 - Math.abs(x)) / .8, (z + 4.4) / .5, (-1 - z + Math.sin(x * 1.3) * .5) / .7))), nearW = Math.min(x + 13.7, 13.7 - x, 11.7 - z, z + 9.7), out = x < -14 || x > 14 || z > 12 || z < -10, grass = out ? 1 : Math.max(0, Math.min(1, (1.3 + Math.sin(x * 1.7) * .5 + Math.sin(z * 2.3) * .5 - nearW) * .9)) * (1 - path); d[k] = path * 255; d[k + 1] = Math.min(1, best / 6) * 255; d[k + 2] = (rough(x, z) ? .8 : cob) * 255; d[k + 3] = (rough(x, z) ? grass * .5 : z < -4 && Math.abs(x) < 5 ? 0 : grass) * 255; }
-  const t = new T.DataTexture(d, N, N); t.magFilter = t.minFilter = T.LinearFilter; t.needsUpdate = true; return t;
-}
-/* where you have walked: the yard keeps it */
-const M = 128, stepData = new Uint8Array(M * M * 4), steps = new T.DataTexture(stepData, M, M); steps.magFilter = steps.minFilter = T.LinearFilter; steps.needsUpdate = true;
-const cellOf = (x, z) => [Math.floor((x - BOX[0]) / BOX[2] * M), Math.floor((z - BOX[1]) / BOX[3] * M)];
-function tread(x, z, amount) { const [i, j] = cellOf(x, z); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { if (i + a < 0 || j + b < 0 || i + a >= M || j + b >= M) continue; const k = ((j + b) * M + i + a) * 4; stepData[k] = Math.min(235, stepData[k] + amount * (a || b ? (a && b ? .25 : .5) : 1)); } steps.needsUpdate = true; }
-const trod = (x, z) => { const [i, j] = cellOf(x, z); return i < 0 || j < 0 || i >= M || j >= M ? 0 : stepData[(j * M + i) * 4] / 255; };
-let landPix = null; const wornAt = (x, z) => { const i = Math.floor((x - BOX[0]) / BOX[2] * N), j = Math.floor((z - BOX[1]) / BOX[3] * N); if (i < 0 || j < 0 || i >= N || j >= N) return 0; return Math.max(landPix[(j * N + i) * 4] / 255, trod(x, z)); };
-const isRough = (x, z) => x > 8.6 && x < 13.8 && z > 3.6 && z < 11.4;
+L0.makers.push(({ stamp, wear, patch, oblong }) => { wear(-10.6, 11, -2.6, 8.6, 118, 2.6); for (const p of PATHS) { const w = p[p.length - 1], c = new T.CatmullRomCurve3(p.filter(Array.isArray).map(a => V(a[0], 0, a[1]))); for (const q of c.getSpacedPoints(40)) stamp(q.x, q.z, .34, 120 + 100 * w, .9); } oblong(1, -5, 5, -4.4, -2, 255, .9); oblong(1, 9.2, 13.4, 4, 11, 150, 1.2); wear(9, 13.4, -3, 1.8, 175, .8); });
+const tread = (x, z, a) => L0.tread(x, z, a), trod = (x, z) => L0.worn(x, z), wornAt = (x, z) => L0.worn(x, z);
+/* rough ground: running over it teaches your feet. Other parts of the valley may add their own */
+const roughs = [(x, z) => x > 8.6 && x < 13.8 && z > 3.6 && z < 11.4], isRough = (x, z) => roughs.some(f => f(x, z));
 
 /* ---------- building ---------- */
 function build() {
-  I.reseed(4711); const land = makeLand(); landPix = land.image.data; I.U.uLand.value = land; I.U.uSteps.value = steps; I.U.uBox.value.set(...BOX);
+  I.reseed(4711);
   const parts = {}, part = (n, mat) => { const B = new I.Block(); parts[n] = { B, mat }; return B; };
-  let B = part('ground'); for (let i = 0; i < 9; i++) for (let j = 0; j < 8; j++) { const x = BOX[0] + i * 4, z = BOX[1] + j * 4; if (x >= -5.1 && x < 4 && z >= -10.1 && z < -5) { /* the workshop has its own floor */ } B.quad(V(x, 0, z + 4), V(x + 4, 0, z + 4), V(x + 4, 0, z), V(x, 0, z), [0, 0], [1, 0], [1, 1], [0, 1], I.color('#dccaa2'), [GROUND, 0, 0, 0], 0); }
-  floor(-40, 40, -40, 40, 0);
+  let B;
+  floor(-204, 204, -204, 204, 0, { at: L0.h });
 
   /* walls round the yard */
-  B = part('walls'); const H = 2.9; run(B, -14, 12, 1.6, 12, 0, H, { thick: .5 }); run(B, 4.4, 12, 14, 12, 0, H, { thick: .5 }); run(B, 14, 12, 14, -10, 0, H, { thick: .5 }); run(B, 14, -10, 5, -10, 0, H, { thick: .5 }); run(B, -5, -10, -14, -10, 0, H, { thick: .5 }); run(B, -14, -10, -14, 12, 0, H, { thick: .5 });
+  B = part('walls'); const H = 2.9; const W0 = -.8; run(B, -14, 12, 1.6, 12, W0, H, { thick: .5 }); run(B, 4.4, 12, 14, 12, W0, H, { thick: .5 }); run(B, 14, 12, 14, -10, W0, H, { thick: .5 }); run(B, 14, -10, 5, -10, W0, H, { thick: .5 }); run(B, -5, -10, -10.3, -10, W0, H, { thick: .5, ends: true }); run(B, -12.5, -10, -14, -10, W0, H, { thick: .5, ends: true }); run(B, -14, -10, -14, 12, W0, H, { thick: .5 });
   const coping = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az), n = Math.round(L / .62); for (let i = 0; i < n; i++) { const f = (i + .5) / n, x = ax + (bx - ax) * f, z = az + (bz - az) * f, al = Math.abs(bx - ax) > Math.abs(bz - az); B.box(x, H + .07, z, al ? L / n - .03 : .62, r2(.13, .19), al ? .62 : L / n - .03, { type: STONE, col: '#c2bba8', rough: .035, skip: ['-y'] }); } };
-  coping(-14, 12, 1.6, 12); coping(4.4, 12, 14, 12); coping(14, 12, 14, -10); coping(14, -10, 5, -10); coping(-5, -10, -14, -10); coping(-14, -10, -14, 12);
-  solid(-15, 1.6, 11.7, 13); solid(4.4, 15, 11.7, 13); solid(13.7, 15, -11, 13); solid(-15, 15, -11, -9.7); solid(-15, -13.7, -11, 13);
+  coping(-14, 12, 1.6, 12); coping(4.4, 12, 14, 12); coping(14, 12, 14, -10); coping(14, -10, 5, -10); coping(-5, -10, -10.3, -10); coping(-12.5, -10, -14, -10); coping(-14, -10, -14, 12);
+  const wall = { wall: 1, y1: 3 }; solid(-14.3, 1.6, 11.7, 12.3, wall); solid(4.4, 14.3, 11.7, 12.3, wall); solid(13.7, 14.3, -10.3, 12.3, wall); solid(-10.3, 14.3, -10.3, -9.7, wall); solid(-14.3, -12.5, -10.3, -9.7, wall); solid(-14.3, -13.7, -10.3, 12.3, wall);
   for (const x of [1.45, 4.55]) { B.box(x, 1.75, 12, .62, 3.5, .7, { type: WALL, col: '#c4bca8', along: 'y' }); B.box(x, 3.6, 12, .8, .2, .86, { type: STONE, rough: .03 }); B.lathe(x, 3.7, 12, [[.2, 0], [.27, .16], [.2, .36], [.02, .46]], { type: STONE, col: '#cfc8b6' }); } solid(1.1, 1.9, 11.6, 12.4); solid(4.1, 4.9, 11.6, 12.4);
 
   /* the gate */
-  B = part('gate'); for (const s of [0, 1]) for (let i = 0; i < 6; i++) plank(B, 1.86 + s * 1.17 + i * .195, 1.35, 12, .185, 2.6 - Math.abs(i + s * 6 - 5.5) * -.03, .07, { wear: s === 1 && i === 0 ? .7 : 0 }); for (const y of [.5, 2.2]) plank(B, 3, y, 11.93, 2.3, .16, .06, { along: 'x', col: DARK }); plank(B, 3, 1.2, 11.84, 2.5, .13, .12, { along: 'x', col: '#a37747', wear: .55 }); solid(1.8, 4.2, 11.7, 12.4);
+  B = part('gate'); for (const s of [-1, 1]) { B.at(3 + s * 1.2, 0, 11.75, s > 0 ? Math.PI / 2 + .22 : Math.PI / 2 - .22); for (let i = 0; i < 6; i++) plank(B, .1 + i * .195, 1.35, 0, .185, 2.6 - i * .03, .07, { wear: i === 5 ? .7 : 0 }); for (const y of [.5, 2.2]) plank(B, .6, y, -.06, 1.15, .16, .06, { along: 'x', col: DARK }); plank(B, .6, 1.35, -.07, 1.5, .12, .05, { along: 'x', col: DARK }); B.pop(); solid(3 + s * 1.2 - .12, 3 + s * 1.2 + .12, 10.55, 11.8); } plank(B, 3.0, .06, 12.05, 2.6, .1, .3, { along: 'x', wear: .8 });
 
   /* the workshop */
   B = part('shop'); const door = [4.35, 5.65, 0, 2.2], win = [[1.2, 2.5, 1.25, 2.3], [7.5, 8.8, 1.25, 2.3]]; const pl = 1.05, eave = 3.4;
@@ -88,10 +77,10 @@ function build() {
 
   /* the woodshed, north-west */
   B = part('shed'); for (const [x, z] of [[-13.3, -4.9], [-11.2, -4.9], [-9, -4.9], [-9, -9.4]]) { B.box(x, 1.2, z, .16, 2.4, .16, { col: '#94693b', rough: .03 }); post(x, z, .13); } slope(B, V(-13.9, 2.25, -4.5), V(-8.6, 2.25, -4.5), V(-8.6, 3.05, -9.8), V(-13.9, 3.05, -9.8), { col: '#9b8465', thick: .07 });
-  const stackLogs = (x0, x1, z, rows, len, gapAt) => { for (let r = 0; r < rows; r++) for (let x = x0 + (r % 2) * .11; x < x1; x += .225) { if (gapAt && x > gapAt[0] && x < gapAt[1] && r < 5) continue; log(B, x + r2(-.01, .01), .11 + r * .19, z + r2(-.05, .05), len, r2(.095, .115)); } }; stackLogs(-13.5, -9.3, -9.2, 9, .7, [-11.9, -10.8]); stackLogs(-13.5, -12.1, -7.9, 6, .8); solid(-13.8, -11.95, -9.8, -8.8); solid(-10.75, -9.1, -9.8, -8.8); solid(-13.8, -12, -8.35, -7.45);
+  const stackLogs = (x0, x1, z, rows, len, gapAt) => { for (let r = 0; r < rows; r++) for (let x = x0 + (r % 2) * .11; x < x1; x += .225) { if (gapAt && x > gapAt[0] && x < gapAt[1] && r < 5) continue; log(B, x + r2(-.01, .01), .11 + r * .19, z + r2(-.05, .05), len, r2(.095, .115)); } }; stackLogs(-13.5, -9.3, -8.1, 9, .7); stackLogs(-13.5, -12.1, -7.2, 6, .8); solid(-13.8, -9.1, -8.5, -7.7, { y1: 2.2 }); solid(-13.8, -12, -7.6, -6.8, { y1: 1.4 });
   B.rod(-10, 0, -6.2, .3, .28, .5, { col: '#c79d66', wear: 0, capWear: .9, sides: 13 }); post(-10, -6.2, .32, { y1: .6 }); B.at(-9.93, .48, -6.2, .4, 0, .5); B.rod(0, 0, 0, .02, .02, .75, { col: PALE, wear: .9 }); B.box(0, .02, .05, .05, .11, .22, { type: METAL, col: IRON, gloss: .8 }); B.pop();
-  /* loose logs that hide the hatch */
-  const hide = new I.Block(); for (let i = 0; i < 9; i++) log(hide, -11.75 + (i % 5) * .225, .11 + Math.floor(i / 5) * .19, -9.05, .7, .105, 'z', { wear: .5 }); const loose = hide.mesh(); group.add(loose); const hideSolid = solid(-11.95, -10.75, -9.8, -8.65); B.box(-11.35, .04, -9.2, .9, .06, .9, { col: '#8a6238', along: 'z', wear: .9 }); B.box(-11.35, .08, -8.85, .2, .03, .05, { type: METAL, col: IRON });
+  /* the hatch, between the wood and the wall: from the yard you would never know */
+  B.box(-11.35, .04, -9.2, .9, .06, .9, { col: '#8a6238', along: 'z', wear: .9 }); B.box(-11.35, .08, -8.85, .2, .03, .05, { type: METAL, col: IRON });
 
   /* the bread oven */
   B = part('oven'); const ox = -11, oz = 3.4; B.box(ox, .42, oz, 2.3, .84, 2.2, { type: WALL, col: STONES, along: 'y' }); B.box(ox, .88, oz, 2.45, .1, 2.35, { type: STONE, col: '#c4bca9', rough: .02 }); const dome = []; for (let i = 0; i <= 8; i++) { const a = i / 8 * Math.PI / 2; dome.push([Math.max(.02, 1.02 * Math.cos(a)), 1.05 * Math.sin(a)]); } B.lathe(ox, .93, oz, dome, { type: WALL, col: BRICK, sides: 20, lines: 'round' }); B.box(ox + .98, 1.2, oz, .3, .62, .86, { type: STONE, col: BRICK, rough: .02 }); B.box(ox + 1.135, 1.17, oz, .012, .42, .56, { col: '#16100c', type: CLOTH }); B.box(ox + 1.142, 1.05, oz, .006, .16, .46, { col: '#e07b2f', type: CLOTH, emit: .9 }); B.box(ox - .3, 2.2, oz, .42, 1.2, .42, { type: WALL, col: BRICK, along: 'y' }); solid(ox - 1.2, ox + 1.2, oz - 1.15, oz + 1.15);
@@ -126,15 +115,10 @@ function build() {
   /* odds and ends */ B = part('bits'); barrel(B, 1.9, -3.3, .85); post(1.9, -3.3, .33); pail(B, 2.6, -3.35, .15, .26); B.at(4.3, 0, -3.62, 0, .16); for (const x of [-.2, .2]) B.rod(x, 0, 0, .025, .025, 2.4, { col: PALE }); for (let i = 0; i < 6; i++) { if (i === 3) continue; B.at(-.2, .3 + i * .38, 0, 0, 0, -Math.PI / 2); B.rod(0, 0, 0, .016, .016, .4, { col: PALE, wear: .7 }); B.pop(); } B.pop(); for (let i = 0; i < 4; i++) B.box(-3.9 + i * .3, .1 + (i % 2) * .02, -3.4, .26, .2, .34, { col: OAK, rough: .02 }); B.at(7.9, 0, 11.55, 0, -.2); B.rod(0, 0, 0, .018, .018, 1.5, { col: PALE, wear: .7 }); B.lathe(0, 0, 0, [[.13, 0], [.06, .3]], { type: CLOTH, col: '#c9a864' }); B.pop();
   /* a notice from the Guild */ B.box(-1.75, 1.72, -3.79, .5, .66, .03, { type: CLOTH, col: '#f3ead6' }); B.box(1.3, 1.95, -3.7, .14, .05, .2, { type: METAL, col: IRON }); B.lathe(1.3, 1.6, -3.58, [[.05, 0], [.08, .04], [.08, .22], [.03, .3]], { type: METAL, col: '#cfa85e', gloss: .4, sides: 8, emit: .25 });
 
-  /* beyond the wall: roofs, a church, trees, hills */
-  B = part('far'); const house = (x, z, w, d, h, ry, col) => { B.at(x, 0, z, ry); B.box(0, h / 2, 0, w, h, d, { type: STONE, col: LIME }); slope(B, V(-w / 2 - .4, h - .1, d / 2 + .4), V(w / 2 + .4, h - .1, d / 2 + .4), V(w / 2 + .4, h + d * .5, 0), V(-w / 2 - .4, h + d * .5, 0), { col }); slope(B, V(w / 2 + .4, h - .1, -d / 2 - .4), V(-w / 2 - .4, h - .1, -d / 2 - .4), V(-w / 2 - .4, h + d * .5, 0), V(w / 2 + .4, h + d * .5, 0), { col }); B.box(w * .3, h + d * .5, 0, .6, 1.6, .6, { type: WALL, col: BRICK, along: 'y' }); B.pop(); }; house(-20, 2, 7, 6, 4, 1.5, '#a07f63'); house(-21, 13, 8, 6, 3.6, 1.2, '#93805f'); house(21, 8, 8, 6, 4, -1.4, '#a4866a'); house(20, -9, 7, 6, 4.4, -1.7, '#8f7a5c'); house(-8, 20, 9, 6, 3.4, 0, '#a08768'); house(9, 21, 7, 6, 3.8, .15, '#98795c'); house(-17, -17, 8, 6, 4, .5, '#94805f');
-  B.at(13, 0, -27, .2); B.box(0, 6, 0, 5, 12, 5, { type: WALL, col: '#d5cdb9', along: 'y' }); B.lathe(0, 12, 0, [[3.2, 0], [.05, 8]], { type: SHINGLE, col: '#7f8c86', sides: 4 }); B.box(0, 9.5, 2.55, 1, 2, .1, { type: CLOTH, col: '#241f1b' }); B.pop(); const tree = (x, z, s) => { B.rod(x, 0, z, .3 * s, .16 * s, 3 * s, { col: '#8a6a48', sides: 7 }); for (let i = 0; i < 5; i++) { const a = i * 2.4, rr = i ? .9 * s : 0; B.lathe(x + Math.cos(a) * rr, (2.3 + (i % 3) * .5) * s, z + Math.sin(a) * rr, [[.3 * s, 0], [1.15 * s, .5 * s], [1.2 * s, 1.1 * s], [.7 * s, 1.8 * s], [.05, 2.05 * s]], { type: STONE, col: ['#8f9d63', '#7d8c55', '#a3a86c'][i % 3], sides: 9, lines: 'round' }); } }; tree(-17, -5, 1.2); tree(17.5, 0, 1.4); tree(5, 18, 1.1); tree(-2, 19, 1.3); tree(-10, -15, 1.4); tree(8, -15.5, 1.3); tree(18, 14, 1.2);
-  for (let i = 0; i < 40; i++) { const a = i / 40 * Math.PI * 2, b = (i + 1) / 40 * Math.PI * 2, R = 62, hh = q => 5 + 3.5 * Math.sin(q * 3 + 1) + 2 * Math.sin(q * 7), c = I.color('#b9bd93'); B.quad(V(Math.cos(b) * R, -1, Math.sin(b) * R), V(Math.cos(a) * R, -1, Math.sin(a) * R), V(Math.cos(a) * R, hh(a), Math.sin(a) * R), V(Math.cos(b) * R, hh(b), Math.sin(b) * R), [0, b * 60], [0, a * 60], [hh(a), a * 60], [hh(b), b * 60], c, [STONE, 0, 0, 0], 3); } const gr = I.color('#aab57a'); B.quad(V(-64, -.03, 64), V(64, -.03, 64), V(64, -.03, -64), V(-64, -.03, -64), [0, 0], [40, 90], [90, 40], [50, -50], gr, [STONE, 0, 0, 0], 3);
-
-  for (const [n, q] of Object.entries(parts)) { const m = q.B.mesh(q.mat || I.main); m.name = n; m.matrixAutoUpdate = false; m.updateMatrix(); if (n === 'far') m.userData.noShade = true; parts[n].mesh = m; group.add(m); }
-  Object.assign(api, { parts, leaf, seal, loose, hideSolid, shut, rack });
+  for (const [n, q] of Object.entries(parts)) { const m = q.B.mesh(q.mat || I.main); m.name = n; m.matrixAutoUpdate = false; m.updateMatrix(); parts[n].mesh = m; group.add(m); }
+  Object.assign(api, { parts, leaf, seal, shut, rack });
   return group;
 }
-const api = { build, group, solids, floors, places, place, solid, post, floor, tread, trod, wornAt, isRough, steps, stepData, BOX, run, slope, log, plank, pail, barrel, col: { BRASS, IRON, OAK, PALE, DARK, STONES, LIME, BRICK }, PATHS };
+const api = { build, group, solids, floors, places, place, solid, post, floor, tread, trod, wornAt, isRough, roughs, run, slope, log, plank, pail, barrel, col: { BRASS, IRON, OAK, PALE, DARK, STONES, LIME, BRICK }, PATHS };
 root.Yard = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -20,14 +20,12 @@ const SEED = {
     { Name: 'DoorPickThreshold', Value: 35 },
     { Name: 'DoorBreakThreshold', Value: 40 },
     { Name: 'DoorClimbThreshold', Value: 30 },
-    { Name: 'DoorTraceThreshold', Value: 30 },
   ],
   skills: [
     { Name: 'Swordwork', DisplayName: 'Swordwork', HandsPull: 0.7, FramePull: 0.5, NervePull: 0.4, AttunementPull: 0, StartingSkill: 0, MaxSkill: 100 },
     { Name: 'Lockwork', DisplayName: 'Lockwork', HandsPull: -0.8, FramePull: 0, NervePull: -0.4, AttunementPull: 0, StartingSkill: 0, MaxSkill: 100 },
-    { Name: 'Travel', DisplayName: 'Travel', HandsPull: 0, FramePull: -0.8, NervePull: 0, AttunementPull: 0, StartingSkill: 0, MaxSkill: 100 },
+    { Name: 'Travel', DisplayName: 'Travel', HandsPull: 0, FramePull: -0.8, NervePull: 0, AttunementPull: -0.4, StartingSkill: 0, MaxSkill: 100 },
     { Name: 'Smithing', DisplayName: 'Smithing', HandsPull: 0.6, FramePull: 0.2, NervePull: 0, AttunementPull: 0.5, StartingSkill: 0, MaxSkill: 100 },
-    { Name: 'Grainsight', DisplayName: 'Grain-sight', HandsPull: 0, FramePull: 0, NervePull: -0.5, AttunementPull: -0.8, StartingSkill: 0, MaxSkill: 100 },
   ],
   events: [
     { Name: 'Sword_HitHostile', Skill: 'Swordwork', Description: 'Landed a hit on a target that can fight back', UseValue: 1.8, RequiresHostileTarget: true, RequiresAtOrAboveSkill: false, BlockedAboveSkill: 100, RepeatCredit: false },
@@ -38,14 +36,12 @@ const SEED = {
     { Name: 'Travel_Encumbered', Skill: 'Travel', Description: 'Ran while over-encumbered (per 10 seconds)', UseValue: 0.6, RequiresHostileTarget: false, RequiresAtOrAboveSkill: false, BlockedAboveSkill: 100, RepeatCredit: true },
     { Name: 'Travel_RoughGround', Skill: 'Travel', Description: 'Sustained run over rough ground (per 10 seconds)', UseValue: 0.4, RequiresHostileTarget: false, RequiresAtOrAboveSkill: false, BlockedAboveSkill: 100, RepeatCredit: true },
     { Name: 'Smith_ItemComplete', Skill: 'Smithing', Description: 'Completed an item rated at or above effective skill', UseValue: 2.5, RequiresHostileTarget: false, RequiresAtOrAboveSkill: true, BlockedAboveSkill: 100, RepeatCredit: false },
-    { Name: 'Grain_TraceRevealed', Skill: 'Grainsight', Description: 'Revealed a genuinely hidden trace', UseValue: 2.5, RequiresHostileTarget: false, RequiresAtOrAboveSkill: false, BlockedAboveSkill: 100, RepeatCredit: false },
   ],
 };
 const WAYS = [
   { key: 'pick', skill: 'Lockwork', need: 'DoorPickThreshold' },
   { key: 'break', skill: 'Swordwork', need: 'DoorBreakThreshold' },
   { key: 'climb', skill: 'Travel', need: 'DoorClimbThreshold' },
-  { key: 'trace', skill: 'Grainsight', need: 'DoorTraceThreshold' },
 ];
 const COLS = {
   tuning: ['Name', 'Value', 'Notes'],
