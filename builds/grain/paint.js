@@ -17,12 +17,12 @@ const U = {
   uTime: { value: 0 }, uRub: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uSun: { value: new T.Vector3(.5, .7, .4) }, uSunI: { value: 1 }, uAmb: { value: .42 }, uDay: { value: 1 }, uDusk: { value: 0 },
   uP: { value: Array.from({ length: LAMPS }, () => new T.Vector4(0, -50, 0, 1)) }, uPI: { value: Array(LAMPS).fill(0) },
   uShade: { value: null }, uShadeM: { value: new T.Matrix4() }, uShade2: { value: null }, uShadeM2: { value: new T.Matrix4() }, uShadeOn: { value: 0 },
-  uFog: { value: new T.Vector3(.8, .88, .94) }, uFogK: { value: .0024 }, uFlash: { value: 0 }, uNoise: { value: noiseTile() }, uLeaf: { value: flat([90, 130, 60, 255]) },
+  uFog: { value: new T.Vector3(.8, .88, .94) }, uFogK: { value: .0024 }, uFlash: { value: 0 }, uLite: { value: 0 }, uNoise: { value: noiseTile() }, uLeaf: { value: flat([90, 130, 60, 255]) },
   /* the land: how high, what kind, how worn; one box for all three */
   uHigh: { value: flat([0], T.RedFormat) }, uLand: { value: flat([0, 0, 0, 255]) }, uWear: { value: flat([0], T.RedFormat) }, uBox: { value: new T.Vector4(-204.8, -204.8, 409.6, 409.6) }, uWind: { value: V2(.8, .35) },
 };
 const COMMON = `
-uniform float uTime,uSunI,uAmb,uDay,uDusk,uFogK,uFlash; uniform vec3 uSun,uFog; uniform sampler2D uNoise;
+uniform float uTime,uSunI,uAmb,uDay,uDusk,uFogK,uFlash,uLite; uniform vec3 uSun,uFog; uniform sampler2D uNoise;
 float h1(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 vec2 h2(vec2 p){ return vec2(h1(p),h1(p+17.17)); }
 vec3 sunCol(){ vec3 c=mix(vec3(1.,.90,.70),vec3(1.,.56,.27),uDusk); return mix(vec3(.34,.50,.92),c,smoothstep(.0,.35,uDay+uDusk*.6)); }
@@ -46,7 +46,7 @@ void main(){ vG=g; vC=col; vK=k; mat4 M=modelMatrix;
 const LIGHT = `
 varying vec3 vN; varying vec3 vW; varying vec4 vS; varying vec4 vS2; uniform sampler2D uShade,uShade2,uHigh; uniform vec4 uBox; uniform vec4 uP[${LAMPS}]; uniform float uPI[${LAMPS}]; uniform float uShadeOn;
 float high(vec2 w){ return texture2D(uHigh,((w-uBox.xy)/uBox.zw*256.+.5)/257.).r; }
-float tap(sampler2D m,vec3 p,float b){ vec2 z=vec2(textureSize(m,0)), u=p.xy*z-.5, i=floor(u)+.5, f=fract(u); float s=0.; for(int y=-1;y<=2;y++) for(int x=-1;x<=2;x++){ float w=(x==-1?1.-f.x:x==2?f.x:1.)*(y==-1?1.-f.y:y==2?f.y:1.); s+=w*step(p.z-b,texture2D(m,(i+vec2(float(x),float(y)))/z).r); } return s/9.; }
+float tap(sampler2D m,vec3 p,float b){ vec2 z=vec2(textureSize(m,0)), u=p.xy*z-.5, i=floor(u)+.5, f=fract(u); float s=0.; if(uLite>.5){ for(int y=0;y<=1;y++) for(int x=0;x<=1;x++) s+=(x==0?1.-f.x:f.x)*(y==0?1.-f.y:f.y)*step(p.z-b,texture2D(m,(i+vec2(float(x),float(y)))/z).r); return s; } for(int y=-1;y<=2;y++) for(int x=-1;x<=2;x++){ float w=(x==-1?1.-f.x:x==2?f.x:1.)*(y==-1?1.-f.y:y==2?f.y:1.); s+=w*step(p.z-b,texture2D(m,(i+vec2(float(x),float(y)))/z).r); } return s/9.; }
 float shade(){ if(uShadeOn<.5) return 1.; vec3 p=vS.xyz*.5+.5; vec2 e=min(p.xy,1.-p.xy); float in1=smoothstep(.0,.06,min(e.x,e.y)); float far=1.; if(in1<1.){ vec3 q=vS2.xyz*.5+.5; vec2 e2=min(q.xy,1.-q.xy); if(min(e2.x,e2.y)>0.&&q.z<1.) far=mix(1.,tap(uShade2,q,.0012),smoothstep(0.,.05,min(e2.x,e2.y))); } if(in1<=0.||p.z>1.) return far; return mix(far,tap(uShade,p,.00042),in1); }
 vec3 light(vec3 n,vec3 V,float ao,float wrap,float fill,out float sh){
   sh=uSunI>.01?shade():0.; vec3 sc=sunCol(); float nd=dot(n,uSun), nl=max((nd+wrap)/(1.+wrap),0.);
@@ -93,8 +93,10 @@ void main(){
     alb*=mix(vec3(.80,.78,.80),vec3(1.10,1.02,.88),h1(id+8.))*(.70+.62*h1(id+1.))*(.74+.5*t1.r); float moss=smoothstep(.56,.78,t0.a*.7+t0.r*.4+(1.-smoothstep(0.,.9,up))*.16); alb=mix(alb,vec3(.15,.20,.055)*(.6+.8*t1.g),moss*.6); alb=mix(vec3(.17,.145,.115)*(.7+.6*t1.g),alb,st); ao*=mix(.62,1.,st); n=bump(n,dome*.055+t1.r*.03,smoothstep(.16,.012,px)); alb=mix(alb,alb*1.25,wear*.4); }
   else if(ty<7.5){ /* split shingles or tiles, laid in rows */
     float H=.26, yy=q.y/H, r=floor(yy), fy=fract(yy), W=.2, xx=q.x/W+h1(vec2(r,S))*5., c=floor(xx), fx=fract(xx); vec2 id=vec2(c,r); vec4 t1=texture2D(uNoise,vec2(q.x*1.3,q.y*.5)+h1(id)), t0=texture2D(uNoise,q*.09+s); float low=.04+.14*h1(id), e=min(fx,1.-fx), g0=smoothstep(.01,.07,e)*smoothstep(low-.02,low+.05,fy); alb*=mix(vec3(.72,.70,.72),vec3(1.16,1.06,.95),h1(id+6.))*(.78+.44*t1.g); float moss=smoothstep(.55,.75,t0.a*.75+t0.r*.35); alb=mix(alb,vec3(.16,.20,.06)*(.6+.8*t1.g),moss*.55); alb*=mix(.35,1.,g0)*mix(.80,1.06,smoothstep(1.,.2,fy)); ao*=mix(.6,1.,g0); float hh=(1.-fy)*.030*g0+t1.g*.006+h1(id+3.)*.012; n=bump(n,hh,smoothstep(.12,.01,px)); }
+#ifdef LEAFY
   else if(ty<8.5){ /* leaves */
     vec4 l=texture2D(uLeaf,q); if(l.a<mix(.42,.16,smoothstep(.004,.05,px))) discard; alb*=l.rgb*l.rgb*2.1; wrap=.55; thru=.55; spec=.03; shin=10.; ao*=.55+.45*vK.y; }
+#endif
   else if(ty<9.5){ float wv=texture2D(uNoise,q*vec2(3.,3.)).g; alb*=.86+.28*wv; wrap=.4; thru=.35; }
   else if(ty<10.5){ /* thatch */
     vec4 a=texture2D(uNoise,vec2(q.x*2.3+s,q.y*.10)), b=texture2D(uNoise,vec2(q.x*6.+s,q.y*.22+.4)), t0=texture2D(uNoise,q*.10+s); float row=fract(q.y/.62+(a.r-.5)*.35), lip=smoothstep(0.,.12,row); alb*=mix(vec3(.55,.50,.46),vec3(1.18,1.10,.96),a.g*.55+b.g*.45)*(.8+.4*t0.r)*mix(.66,1.,lip); alb=mix(alb,vec3(.17,.19,.07)*(.6+.8*b.g),smoothstep(.6,.8,t0.a)*.5); n=bump(n,texture2D(uNoise,vec2(q.x*2.3+s,q.y*.10),2.2).g*.04-row*.03,smoothstep(.12,.01,px)); }
@@ -114,12 +116,13 @@ void main(){
   if(ty<10.5||ty>11.5){ float em=clamp(emit,0.,1.4); c+=(vC*vC*uTint*1.7+vec3(.55,.24,.05))*em*1.5; }
   c+=uGlow*vec3(.9,.62,.22); c=haze(c,vW,V); gl_FragColor=vec4(tone(c)+uFlash,1.); }`;
 const made = [];
+/* a leaf is a card with holes in it. Only materials made with leaf: true can draw holes: a picture that may have holes anywhere costs a phone much more */
 /* opts: tint multiplies the colour, swell thickens along normals (times k.z), fill lights from where you look, out draws a plain shell round a thing, to point it out (only with show: true) */
 function material(o = {}) {
-  const m = new T.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uTint: { value: new T.Color(1, 1, 1) }, uSwell: { value: o.swell || 0 }, uGlow: { value: 0 }, uFill: { value: o.fill || 0 }, uGold: { value: 0 }, uOut: { value: o.out || 0 } }, side: o.out ? T.BackSide : o.both ? T.DoubleSide : T.FrontSide });
+  const m = new T.ShaderMaterial({ defines: o.leaf ? { LEAFY: 1 } : {}, vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...U, uTint: { value: new T.Color(1, 1, 1) }, uSwell: { value: o.swell || 0 }, uGlow: { value: 0 }, uFill: { value: o.fill || 0 }, uGold: { value: 0 }, uOut: { value: o.out || 0 } }, side: o.out ? T.BackSide : o.both ? T.DoubleSide : T.FrontSide });
   if (o.out && !o.show) m.visible = false; made.push(m); return m;
 }
-const main = material(), leafy = material({ both: true });
+const main = material(), leafy = material({ both: true, leaf: true });
 
 /* ---------- the sky ---------- */
 const sky = new T.Mesh(new T.SphereGeometry(90, 32, 24), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, uniforms: { ...U, uTop: { value: new T.Color() }, uMid: { value: new T.Color() }, uLow: { value: new T.Color() }, uSunAt: { value: new T.Vector3() }, uMoon: { value: 0 } },
@@ -131,7 +134,7 @@ const sky = new T.Mesh(new T.SphereGeometry(90, 32, 24), new T.ShaderMaterial({ 
     vec2 s=vec2(atan(d.z,d.x)*42.,asin(el)*46.), si=floor(s); float st=h1(si); if(uDay<.45&&st>.92&&el>.03){ vec2 f=fract(s)-.5-(h2(si)-.5)*.6; c+=vec3(.95,.97,1.)*smoothstep(.13*(st-.9)*10.,.0,length(f))*smoothstep(.45,.1,uDay)*(.7+.3*sin(uTime*2.+st*90.))*(1.-disc); }
     if(el>-.02){ vec2 p=d.xz/(max(el,0.)+.16)*3.1; float k=dens(p), cov=smoothstep(.50,.66,k)*smoothstep(-.01,.10,el); vec2 ls=normalize(uSunAt.xz+.0001)*.35; float k2=dens(p+ls); float lit=clamp(.55+(k-k2)*4.2,0.,1.), thick=smoothstep(.52,.86,k); vec3 hi=mix(vec3(.10,.13,.22),mix(vec3(1.05,1.02,.97),vec3(1.25,.62,.36),uDusk),max(uDay,uDusk*.75)), lo=mix(vec3(.035,.05,.10),mix(vec3(.50,.58,.70),vec3(.42,.27,.36),uDusk),max(uDay,uDusk*.75)); vec3 cc=mix(lo,hi,lit*(1.-.45*thick)+.10); cc+=sc*pow(sd,8.)*.35*(1.-thick)*max(uDay,uDusk)*(1.-uMoon); c=mix(c,cc,cov*.93); }
     c=mix(c,uFog*uFog,smoothstep(.10,-.02,el)*.75); gl_FragColor=vec4(tone(c)+uFlash,1.); }` }));
-sky.frustumCulled = false; sky.renderOrder = -10; sky.userData.noShade = true;
+sky.frustumCulled = false; sky.renderOrder = 9; /* last of the solid things, so that only the sky you see is painted */ sky.userData.noShade = true;
 
 /* the hour of the day (0 to 24) sets sun, moon, sky and night */
 const C = h => new T.Color(h), mixc = (a, b, x) => a.clone().lerp(b, x), sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
@@ -187,7 +190,8 @@ class Block {
   /* a ready mesh with attributes position, normal, g, and a colour */
   add(geo, o = {}) { const K = o.keep && geo.attributes.k, n0 = this.p.length / 3, P = geo.attributes.position, N = geo.attributes.normal, A = geo.attributes.g, col = C(o.col || '#ddd'), k = [o.type === undefined ? CLOTH : o.type, o.wear || 0, o.gloss === undefined ? 1 : o.gloss, o.emit || 0]; for (let i = 0; i < P.count; i++) this.vert(V(P.getX(i), P.getY(i), P.getZ(i)), V(N.getX(i), N.getY(i), N.getZ(i)), A ? [A.getX(i), A.getY(i), A.itemSize > 2 ? A.getZ(i) : 0] : [P.getY(i), P.getX(i), 0], o.tint ? o.tint : geo.attributes.col ? new T.Color(geo.attributes.col.getX(i), geo.attributes.col.getY(i), geo.attributes.col.getZ(i)) : col, K ? [K.getX(i), K.getY(i), K.getZ(i), K.getW(i)] : k); const I = geo.index; if (I) for (let i = 0; i < I.count; i++) this.i.push(n0 + I.getX(i)); else for (let i = 0; i < P.count; i++) this.i.push(n0 + i); return this; }
   geometry() { const b = new T.BufferGeometry(), f = (n, a, s) => b.setAttribute(n, new T.Float32BufferAttribute(a, s)); f('position', this.p, 3); f('normal', this.n, 3); f('g', this.g, 3); f('col', this.c, 3); f('k', this.k, 4); b.setIndex(this.i); b.computeBoundingSphere(); return b; }
-  mesh(mat = main) { return new T.Mesh(this.geometry(), mat); }
+  mesh(mat = main) { const b = this.geometry(), m = new T.Mesh(b, mat); if (mat !== main) return m; /* ivy on a wall: its leaves are drawn apart */ const leaves = [], rest = [], k = this.k; for (let t = 0; t < this.i.length; t += 3) (Math.abs(k[this.i[t] * 4] - LEAF) < .5 ? leaves : rest).push(this.i[t], this.i[t + 1], this.i[t + 2]); if (!leaves.length) return m;
+    b.setIndex(rest); const c = new T.BufferGeometry(); for (const n in b.attributes) c.setAttribute(n, b.attributes[n]); c.setIndex(leaves); c.boundingSphere = b.boundingSphere.clone(); const l = new T.Mesh(c, leafy); l.name = 'ivy'; m.add(l); return m; }
 }
 /* point lights: Ink.lamp(i, x, y, z, reach, strength) */
 const lamp = (i, x, y, z, reach, strength) => { U.uP.value[i].set(x, y, z, reach); U.uPI.value[i] = strength; };
