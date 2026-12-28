@@ -89,7 +89,7 @@ let roof = null, doors = null; function shows() {
 /* Wat's days. When he has his tune again he is at the inn from noon; when he has to look for it, only in the evening */
 let was = null, tune = null; function fiddler() {
   const w = W.wat; if (!w || !w.day) return; was = was || w.day; const e = E(), want = e === 'back' ? 'noon' : 'evening'; if (w.hours !== want) { w.hours = want; w.day = e === 'back' ? was.map((d, i) => (i === 2 ? [12.1, d[1]] : d)) : was; }
-  const on = (e === 'back' || e === 'broken') && w.k === 2 && w.arrived; if (on) w.what = 'fiddle'; const near = on && G.me.zone === 0 && !w.talking && !w.abed; if (near || tune) { tune = tune || (root.Sound && root.Sound.loop('fiddle', { x: w.x, y: 1.4, z: w.z, v: 0 })); if (tune) tune.set({ x: w.x, y: w.py + 1.4, z: w.z, v: near ? 1 : 0, bad: e === 'broken' ? Math.max(.25, 1 - days() * .12) : 0 }); }
+  const on = (e === 'back' || e === 'broken') && (w.k === 2 || (root.Dance && root.Dance.on)) && w.arrived; if (on) w.what = 'fiddle'; const near = on && G.me.zone === 0 && !w.talking && !w.abed; if (near || tune) { tune = tune || (root.Sound && root.Sound.loop('fiddle', { x: w.x, y: 1.4, z: w.z, v: 0 })); if (tune) tune.set({ x: w.x, y: w.py + 1.4, z: w.z, v: near ? 1 : 0, bad: e === 'broken' ? Math.max(.25, 1 - days() * .12) : 0 }); }
 }
 let slow = 0; G.every(dt => { fiddler(); if ((slow -= dt) < 0) { slow = 1.5; shows(); } }); G.begun(() => { slow = 0; });
 
