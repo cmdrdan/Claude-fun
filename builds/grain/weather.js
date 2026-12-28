@@ -25,11 +25,13 @@ function build(scene) {
       gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); }`, fragmentShader: `${I.COMMON} uniform float uRoof; varying vec2 v; varying float a,kind; varying vec3 w; void main(){ float k; if(kind<.5) k=(1.-v.x*v.x)*sin(v.y*3.1416)*.50; else k=smoothstep(.20,.05,abs(abs(v.x)-v.y*.85))*smoothstep(1.,.6,v.y)*.8; k*=a*(1.-uRoof); if(k<.012) discard; vec3 c=mix(uFog*uFog,vec3(.75,.82,.9)*(.12+.88*uDay),.45)*1.5; gl_FragColor=vec4(tone(c),k*(.35+.65*uRain)); }` }));
   mesh.frustumCulled = false; mesh.userData.noShade = true; mesh.renderOrder = 6; mesh.name = 'rain'; mesh.visible = false; scene.add(mesh);
 }
+/* dew: from three in the morning, under a clear sky; by half past ten the sun has had it */
+let dewDay = null; function dewy() { const h = G.hourNow() % 24, d = G.started ? Math.floor((G.you.t + 9 - 3) / 24) : 0; if (dewDay !== d) { if (dewDay !== null) L.dew.fall(); dewDay = d; } I.U.uDew.value = sm(3, 5.4, h) * (1 - sm(8, 10.6, h)) * (1 - w.wet) * (1 - .75 * w.cloud); }
 const key = ['cloud', 'rain', 'wet', 'mist', 'bow']; function follow() { const o = now(); for (const k of key) w[k] = o[k]; }
 let wasRain = 0, said = 0; /* coming back into rain is not the same as rain beginning */ G.begun(() => { wasRain = 1; said = 8; });
 function each(dt) {
   follow(); const me = G.me, in0 = me.zone || (G.parts.roofed && G.parts.roofed()); under += ((in0 ? 1 : 0) - under) * Math.min(1, dt * 7); roof.value = under; if (mesh) { mesh.visible = w.rain > .02 && under < .98; mesh.geometry.instanceCount = Math.round(mesh.geometry.userData.all * (.3 + .7 * w.rain) * (I.U.uLite.value ? .6 : 1) * (calm.matches ? .5 : 1)); }
-  L.damp = w.wet; /* soft ground takes a footprint sooner, and grass is glad of the wet */
+  dewy(); L.damp = w.wet; /* soft ground takes a footprint sooner, and grass is glad of the wet */
   if (U.talking() || (G.mode && !G.mode.walk)) return; const free = !in0; said -= dt;
   if (free && w.rain > .25 && wasRain <= .25 && said < 0) { said = 60; F.rained = (F.rained || 0) + 1; U.say(Folk.cycle('rain', ['It has begun to rain. Every road in the valley turns into the shape of its own middle.', 'Rain again. It lies in all the places where people walk.', 'Here it comes over the hill, on time, as if somebody had asked for it.', 'It rains. The grass has been waiting for this, and says nothing.'])); }
   if (free && w.bow > .7 && w.rain < .3 && !F.bow && G.hourNow() < 19) { F.bow = 1; U.say('The sun has come in under the cloud. There is a rainbow over by the hills, and nobody holds the practice.'); }
@@ -38,7 +40,7 @@ function each(dt) {
 }
 G.every(each); G.ready.push(build); G.begun(follow);
 /* the picture's hour is set before each picture; before play begins it is always fair */
-const tread0 = L.tread; L.tread = (x, z, a) => tread0(x, z, a * (1 + .5 * (L.damp || 0))); const heal0 = L.heal; L.heal = h => heal0(h * (1 + .5 * (L.damp || 0)));
+const tread0 = L.tread; L.tread = (x, z, a) => tread0(x, z, a * (1 + .5 * (L.damp || 0))); const heal0 = L.heal; L.heal = h => { heal0(h * (1 + .5 * (L.damp || 0))); follow(); dewy(); };
 
 /* ---------- people say what people say ---------- */
 const wet = () => w.rain > .3, known = who => (Folk.TALK[who] || []).some(e => Folk.said(e.id)), rain = (who, ...lines) => { const l = Folk.TALK[who]; if (l) l.unshift({ id: 'wet' + who, when: () => wet() && known(who), run: async s => { for (const x of lines) await s(x); } }); };
