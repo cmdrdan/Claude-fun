@@ -15,8 +15,8 @@ function showCloth() { const n = Folk.folk.nell, on = G.glow > 0 ? clamp(G.cloth
 
 /* ---------- the servants' way ----------
    From the ruin of the Big House to the hatch behind the woodshed. Nobody has walked it for sixty years, so it is hardly a path at all. Each time it is walked the brambles lie down a little more; there is nothing else to it. How open it is, is read straight off the wear in the ground. */
-const THICK = [[-11.6, -12.2, 1.0], [-12.8, -17, 1.25], [-15.6, -23.6, 1.2], [-19, -30, 1.3], [-22.6, -37.6, 1.2], [-26, -45, 1.35], [-29.6, -53, 1.25], [-33.4, -61, 1.3]], FROM = 62, TO = 126;
-const openAt = ([x, z]) => { let m = 0; for (const [a, b] of [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4]]) m = Math.max(m, L.worn(x + a, z + b)); return clamp((m * 255 - FROM) / (TO - FROM)); };
+const THICK = [[-11.6, -12.2, 1.0], [-12.8, -17, 1.25], [-15.6, -23.6, 1.2], [-19, -30, 1.3], [-22.6, -37.6, 1.2], [-26, -45, 1.35], [-29.6, -53, 1.25], [-33.4, -61, 1.3]], FROM = 62, TO = 130, FIRST = .56;
+/* on the first day they only lie down so far. They have to be asked again on another day; and once it is a path, it is a path */ const most = () => ((F.wayDays || 0) > 1 ? 1 : FIRST), openAt = ([x, z]) => { if (F.wayOpen) return 1; let m = 0; for (const [a, b] of [[0, 0], [.4, 0], [-.4, 0], [0, .4], [0, -.4]]) m = Math.max(m, L.worn(x + a, z + b)); return Math.min(most(), clamp((m * 255 - FROM) / (TO - FROM))); };
 const open = () => { let s = 0, low = 1; for (const t of THICK) { const o = openAt(t); s += o; low = Math.min(low, o); } return clamp((s / THICK.length * .5 + low * .5) * 1.04); };
 const bushes = []; let within = -1, rustle = 0;
 function thicket(scene) { const m4 = new T.Matrix4(), q = new T.Quaternion(), e = new T.Euler(), t = L.TREES.bramble; THICK.forEach(([x, z, r], i) => { const n = 9, list = []; for (let k = 0; k < n; k++) { const a = L.hash(i * 11 + k, 3) * 6.283, d = Math.sqrt(L.hash(i * 7 + k, 5)) * r; list.push([x + Math.cos(a) * d, z + Math.sin(a) * d, L.hash(i, k) * 6.28, .8 + .7 * L.hash(k, i + 40)]); } const m = new T.InstancedMesh(t.hi, I.leafy, n); m.userData.small = true; m.frustumCulled = false; bushes.push({ m, list, shown: -1, x, z, r, m4, q, e }); scene.add(m); }); lie(true); }
@@ -25,10 +25,13 @@ function lie(now) { bushes.forEach((b, i) => { const o = openAt(THICK[i]); if (!
 const LINES = ['Brambles, higher than your knee. There was a path here once. It is a good deal more bramble than path.', 'The brambles lie down where you went last time. Not all of them, and not gladly.', 'You can see where to put your feet now. It is becoming a path again, because somebody is walking on it.', 'A path. There is no more to it than that: somebody goes, and then it is where people go.'];
 function push(dt) {
   const me = G.me; let w = -1; if (me.zone === 0) THICK.forEach(([x, z, r], i) => { if (Math.hypot(me.x - x, me.z - z) < r + .35) w = i; }); if (w < 0) { if (within >= 0) me.drag = 1; within = -1; return; } const o = openAt(THICK[w]); me.drag = .34 + .66 * o; if (me.going > .4 && (rustle -= dt) <= 0 && o < .95) { rustle = .42 + .25 * Math.random(); snd('climb.scrape', { x: me.x, y: .5, z: me.z, on: 'ivy', v: .5 * (1 - o) + .15 }); }
+  if (within < 0) { const d = G.day(); if (F.wayDay !== d) { F.wayDay = d; F.wayDays = (F.wayDays || 0) + 1; } }
+  if (!F.wayOpen && (F.wayDays || 0) > 1 && open() >= .995) F.wayOpen = 1;
+  if (within < 0 && !U.talking() && (F.wayDays || 0) < 2 && open() >= FIRST && F.wayTold > 1 && !F.wayWait) { F.wayWait = 1; U.say('That is as far as they will lie down today. The Hedger says that you have to come back and ask them again tomorrow.'); }
   if (within < 0 && !U.talking()) { const p = open(), k = p >= 1 ? 3 : p > .5 ? 2 : p > .12 ? 1 : 0; F.wayTold = F.wayTold === undefined ? -1 : F.wayTold; if (k > F.wayTold) { F.wayTold = k; U.say(LINES[k]); } } within = w;
 }
 /* once it has begun to be a path, other people find it too: every few hours somebody has been along it */
-let hours = 0; function others(h) { const p = open(); if (p < .45 || p >= 1) return; hours += h; if (hours < 2.5) return; hours = 0; if (Math.hypot(G.me.x + 22, G.me.z + 40) < 45) return; const r = L.ROADS.find(q => q.id === 'servants'); for (const q of L.curve(r.p, .32)) L.tread(q.x, q.z, 11); }
+let hours = 0; function others(h) { const p = open(); if (p < .45 || p >= 1) return; hours += h; if (hours < 7) return; hours = 0; if (Math.hypot(G.me.x + 22, G.me.z + 40) < 45) return; const r = L.ROADS.find(q => q.id === 'servants'); for (const q of L.curve(r.p, .32)) L.tread(q.x, q.z, 11); }
 G.ready.push(scene => weave(scene)); G.after.push(scene => { thicket(scene); }); let t = 0; G.every(dt => { showCloth(); push(dt); if ((t += dt) > .7) { others(t / 60); t = 0; lie(false); } }); G.begun(() => lie(true));
 root.Gold = { ribbon, open, openAt, THICK, LINES, lie };
 })(typeof globalThis !== 'undefined' ? globalThis : this);
