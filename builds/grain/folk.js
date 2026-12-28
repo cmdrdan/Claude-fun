@@ -46,10 +46,10 @@ G.on('folk', { label: pl => { const p = folk[pl.who]; if (!p || !p.g.visible || 
 async function questions(s, list, bye) { const more = list.slice(); while (more.length) { const i = await U.ask([...more.map(q => q[0]), bye]); if (left) throw LEFT; if (i >= more.length) return; const [, a] = more.splice(i, 1)[0]; for (const l of [].concat(a)) typeof l === 'function' ? await l() : await s(l); } }
 
 const nameLines = { Key: 'They are calling you Key. Nell started it. You have stopped slamming things.', Edge: 'Edge, is it. I can hear you coming now. That is the boots, and you not minding them.', Ladder: 'Ladder, they say. You have gone as thin as one.', Anvil: 'Anvil. Good. The oven door wants a handle, if you are making things.' };
-/* Tam keeps to the same rules as you: his sword is all there, his body has gone to bread */
-const tables = Rules.clone(Rules.SEED); tables.skills.push({ Name: 'Baking', DisplayName: 'Baking', HandsPull: -.5, FramePull: .2, NervePull: -.6, AttunementPull: 0, StartingSkill: 24, MaxSkill: 100 }); tables.events.push({ Name: 'Bake_Loaf', Skill: 'Baking', Description: 'Baked a loaf', UseValue: 1, RequiresHostileTarget: false, RequiresAtOrAboveSkill: false, BlockedAboveSkill: 100, RepeatCredit: true });
-const tam = new Rules.Person(tables); tam.skills.Swordwork = 74; Object.assign(tam.axes, { Hands: -.62, Frame: .12, Nerve: -.6 }); let bakeAt = 0; const bread0 = tam.able('Baking');
-function tamLives(hours) { tam.pass(hours); bakeAt = Math.min(48, bakeAt + hours); while (bakeAt > .16) { bakeAt -= .16; if (!folk.tam || !folk.tam.spar) tam.use('Bake_Loaf'); } }
+/* Tam keeps to the same rules as you: his sword is all there, his body has gone to bread. He has baked for thirty years, so a loaf teaches him nothing: it only holds him where he is, and every bout with you pulls him away from there. His body starts where many loaves in a row would leave it */
+const tables = Rules.clone(Rules.SEED); tables.skills.push({ Name: 'Baking', DisplayName: 'Baking', HandsPull: -.5, FramePull: .2, NervePull: -.6, AttunementPull: 0, StartingSkill: 60, MaxSkill: 60 }); tables.events.push({ Name: 'Bake_Loaf', Skill: 'Baking', Description: 'Baked a loaf', UseValue: 1, RequiresHostileTarget: false, RequiresAtOrAboveSkill: false, BlockedAboveSkill: 100, RepeatCredit: true });
+const tam = new Rules.Person(tables); tam.skills.Swordwork = 71; Object.assign(tam.axes, { Hands: -.553, Frame: .329, Nerve: -.598 }); let bakeAt = 0; const bread0 = tam.able('Baking');
+/* loaf by loaf, so that a night slept through is the same as a night walked through */ function tamLives(hours) { for (let left = Math.min(480, hours); left > 1e-9;) { const h = Math.min(left, .16 - bakeAt); left -= h; bakeAt += h; tam.pass(h); if (bakeAt > .16 - 1e-6) { bakeAt = 0; if (!folk.tam || !folk.tam.spar) tam.use('Bake_Loaf'); } } }
 const breadIs = () => tam.able('Baking') / bread0; /* 1 as at the start; below .93 it is getting worse */
 
 TALK.tam = [
@@ -95,6 +95,6 @@ G.ready.push(() => {
   const w = brassman(); add('watch', 'The watchman', w, 1.55, -3, 0, { at: 1.7, r: .3 });
 });
 G.every(dt => { clock += dt; if (talking && (!G.mode || G.mode.walk)) { const q = folk[talking].g.position; if (Math.hypot(q.x - G.me.x, q.z - G.me.z) > 11) leaveTalk(); } naming(); tamLives(dt / 60 * G.you.tune('GameHoursPerRealMinute', 1)); heads(dt); });
-G.keep('tam', () => tam.save(), d => { const tb = tam.tables; d.tables = null; tam.load(d); tam.tables = tb; });
+G.keep('tam', () => tam.save(), d => { const tb = tam.tables; d.tables = null; tam.load(d); tam.tables = tb; tam.skills.Baking = 60; });
 const api = { folk, NAMES, TALK, called, before, naming, talk, leaveTalk, add, move, once, said, cycle, questions, tam, breadIs, tamLives, brassman, get clock() { return clock; }, get talking() { return talking; }, wrap }; root.Folk = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
