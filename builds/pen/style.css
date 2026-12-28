@@ -1,14 +1,14 @@
-:root { --ink: #161d31; --soft: #2f3b54; --red: #a51d10; --paper: #a9bfca; --bar: 64px; }
+:root { --ink: #161d31; --soft: #2f3b54; --red: #a51d10; --head: #80130a; --paper: #a9bfca; --bar: 64px; }
 * { box-sizing: border-box; margin: 0; }
 html, body { height: 100%; overflow: hidden; background: var(--paper); color: var(--ink); font: 400 17px/1.5 Andika, "Gill Sans", "Trebuchet MS", sans-serif; overscroll-behavior: none; }
-body.night { --ink: #edf1fb; --soft: #c3cde6; --red: #f0b64a; --paper: #232b46; }
+body.night { --ink: #edf1fb; --soft: #c3cde6; --red: #f0b64a; --head: #f0b64a; --paper: #232b46; }
 main { position: fixed; inset: 0; }
 canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 #top { touch-action: none; user-select: none; -webkit-user-select: none; outline: none; cursor: default; }
 #top:focus-visible { box-shadow: inset 0 0 0 3px var(--red); }
 #panel { position: absolute; left: max(36px, env(safe-area-inset-left)); top: 34px; width: 312px; pointer-events: none; }
 #panel > * { pointer-events: auto; } #title, #words { pointer-events: none !important; }
-#title svg { display: block; fill: var(--red); overflow: visible; margin-bottom: 14px; }
+#title svg { display: block; fill: var(--head); overflow: visible; margin-bottom: 14px; }
 #words { display: grid; } #words > div { grid-area: 1 / 1; visibility: hidden; } #words > div.on { visibility: visible; } #words p + p { margin-top: 8px; }
 #slope { display: grid; grid-template-columns: 1fr auto; align-items: center; margin-top: 14px; font-weight: 700; } #slope input { grid-column: 1 / 3; grid-row: 2; } #slope output { grid-column: 2; grid-row: 1; } #slope[hidden], #own[hidden], button[hidden], #sorry[hidden], #words[hidden] { display: none; }
 input[type=range] { appearance: none; -webkit-appearance: none; width: 100%; height: 44px; background: none; cursor: pointer; }
@@ -22,6 +22,8 @@ button.main::before { content: ""; position: absolute; inset: 0; z-index: -1; ba
 button.main.quiet { color: inherit; font-weight: 400; } button.main.quiet::before { background: none; clip-path: none; inset: auto 40px 8px; height: 1.5px; background: color-mix(in srgb, currentColor 45%, transparent); }
 :focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
 #bar { position: absolute; left: 24px; right: 24px; bottom: max(14px, env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 4px; } #next { margin-left: auto; }
+/* one short line above the buttons: what to do now */
+#hint { position: absolute; left: 12px; bottom: calc(100% + 6px); max-width: min(312px, calc(100% - 24px)); font-weight: 700; pointer-events: none; background: color-mix(in srgb, var(--paper) 88%, transparent); box-shadow: 0 0 0 6px color-mix(in srgb, var(--paper) 88%, transparent); } #hint:empty { display: none; }
 #own { margin-top: 10px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; } #own label { display: grid; } #own .wide { grid-column: 1 / 3; } #own span { font-size: 14px; color: var(--soft); } #own .quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 textarea, select { font: inherit; color: var(--ink); width: 100%; background: color-mix(in srgb, var(--paper) 72%, #fff); border: 0; border-bottom: 2px solid var(--ink); border-radius: 0; padding: 7px 8px; min-height: 44px; resize: none; } body.night textarea, body.night select { background: #313b5c; } select option { color: #161d31; background: #fff; }
 #own .slide { margin-top: 2px; }
@@ -33,9 +35,9 @@ fieldset { border: 0; padding: 0; margin-top: 18px; display: flex; flex-wrap: wr
 #shot img { display: block; width: 100%; margin-top: 12px; }
 @media (max-width: 899px) and (orientation: portrait) {
   #panel { left: 20px; right: 20px; top: max(16px, env(safe-area-inset-top)); width: auto; } body { font-size: 16px; line-height: 1.42; } #title svg { margin-bottom: 8px; } #words p + p { margin-top: 4px; }
-  #bar { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; gap: 0; } #next { margin: 0 auto; order: -1; flex-basis: auto; } #bar::before { content: ""; order: -1; flex-basis: 0; } #bar button:not(.main) { padding: 0 6px; font-size: 15px; } #next { width: 100%; max-width: 330px; } #next.quiet::before { inset: auto calc(50% - 56px) 8px; }
+  #bar { left: 8px; right: 8px; bottom: max(8px, env(safe-area-inset-bottom)); flex-wrap: wrap; justify-content: center; gap: 0; } #next { margin: 0 auto; order: -1; flex-basis: auto; } #bar::before { content: ""; order: -1; flex-basis: 0; } #hint { max-width: calc(100% - 24px); } #bar button:not(.main) { padding: 0 6px; font-size: 15px; } #next { width: 100%; max-width: 330px; } #next.quiet::before { inset: auto calc(50% - 56px) 8px; }
   #slope { margin-top: 4px; } #own { gap: 2px 12px; }
   dialog { padding: 14px 18px 20px; } #sheets { grid-template-columns: 1fr; }
 }
-@media (max-height: 520px) { body { font-size: 15px; line-height: 1.36; } #panel { top: 12px; left: max(16px, env(safe-area-inset-left)); width: 270px; } #title svg { margin-bottom: 6px; } #words p + p { margin-top: 4px; } #bar { bottom: 4px; left: 8px; right: 8px; } #own { gap: 0 10px; } #own span { font-size: 13px; line-height: 1.1; } #own .slide { margin-top: 0; } textarea, select { padding: 4px 6px; } #own textarea { height: 44px; } }
+@media (max-height: 520px) { body { font-size: 15px; line-height: 1.36; } #panel { top: 12px; left: max(16px, env(safe-area-inset-left)); width: 270px; } #title svg { margin-bottom: 6px; } #words p + p { margin-top: 4px; } #bar { bottom: 4px; left: 8px; right: 8px; } #hint { left: 8px; bottom: 100%; max-width: 270px; } #own { gap: 0 10px; } #own span { font-size: 13px; line-height: 1.1; } #own .slide { margin-top: 0; } textarea, select { padding: 4px 6px; } #own textarea { height: 44px; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }

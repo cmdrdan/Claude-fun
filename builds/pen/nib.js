@@ -19,5 +19,7 @@
     /* the nearest place on the way, looked for only between two lengths */
     const near = (p, from = 0, to = L) => { let best = 1e9, s = from; const n = Math.max(2, Math.ceil((to - from) / 0.05)); for (let i = 0; i <= n; i++) { const q = Math.min(L, from + (to - from) * i / n), a = at(q), e = Math.hypot(a[0] - p[0], a[1] - p[1]); if (e < best - 1e-9) { best = e; s = q; } } return { s, far: best }; };
     return { pts, L, at, near }; };
-  const api = { points, corners, sweep, hull, thick, length, way, THIN, R }; if (typeof module !== 'undefined') module.exports = api; else globalThis.Nib = api;
+  /* where a hand is on a way it has followed up to s. It may run ahead a little; a hand that began beside the mark (hold) may stay beside; further than `leave` is off the way */
+  const follow = (w, s, p, hold, ahead, leave) => { let q = p, n = w.near(p, s, s + ahead); if (hold) { const b = [p[0] - hold[0], p[1] - hold[1]], m = w.near(b, s, s + ahead); if (m.far < n.far) { q = b; n = m; } } return { p: q, s: n.s, far: n.far, off: n.far > leave }; };
+  const api = { points, corners, sweep, hull, thick, length, way, follow, THIN, R }; if (typeof module !== 'undefined') module.exports = api; else globalThis.Nib = api;
 })();
