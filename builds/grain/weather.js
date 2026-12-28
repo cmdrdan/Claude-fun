@@ -26,7 +26,7 @@ function build(scene) {
   mesh.frustumCulled = false; mesh.userData.noShade = true; mesh.renderOrder = 6; mesh.name = 'rain'; mesh.visible = false; scene.add(mesh);
 }
 const key = ['cloud', 'rain', 'wet', 'mist', 'bow']; function follow() { const o = now(); for (const k of key) w[k] = o[k]; }
-let wasRain = 0, said = 0;
+let wasRain = 0, said = 0; /* coming back into rain is not the same as rain beginning */ G.begun(() => { wasRain = 1; said = 8; });
 function each(dt) {
   follow(); const me = G.me, in0 = me.zone || (G.parts.roofed && G.parts.roofed()); under += ((in0 ? 1 : 0) - under) * Math.min(1, dt * 7); roof.value = under; if (mesh) { mesh.visible = w.rain > .02 && under < .98; mesh.geometry.instanceCount = Math.round(mesh.geometry.userData.all * (.3 + .7 * w.rain) * (I.U.uLite.value ? .6 : 1) * (calm.matches ? .5 : 1)); }
   L.damp = w.wet; /* soft ground takes a footprint sooner, and grass is glad of the wet */

@@ -92,7 +92,7 @@ class Play {
     }
     this.x = x; this.y = y; if (this.keep && this.k > 0 && !this.open && t - this.lastSet > this.keep) this.fall('tired'); if (this.shut && t > this.shut) { this.shut = 0; this.fall('refuse'); this.fall('refuse'); }
   }
-  done() { if (this.strict && this.edge < 0) { this.shut = this.t + .55; this.say('refuse', -1); return; } this.open = true; this.say('open', -1); }
+  done() { if (this.strict && this.edge < 0 && !(this.grace && this.slips + this.falls === 0 && this.edge >= -.15 * this.lock.rating)) { this.shut = this.t + .55; this.say('refuse', -1); return; } this.open = true; this.say('open', -1); }
   /* how near the binding lever's notch is to the tooth, 0 far, 1 in it */
   get near() { const b = this.bind; return b < 0 ? 0 : clamp(1 - Math.max(0, Math.abs(this.h[b] - this.lock.gate[b]) - this.wide * .6) / .2); }
 }
@@ -258,7 +258,7 @@ function hear(e) {
   if (e.name === 'slip') { heard('lock.slip', .9, 1); v.hop = 1.2; v.tv -= 2; cur.slips++; buzz([18, 26, 26]); rest(); if (cur.slips === 1 && !kept.told.slip) once('slip', p.k || cur.dropped ? 'Too far. It slips, and the last one falls with it.' : 'Too far. It slips, and falls back.'); }
   if (e.name === 'drop') { root.Sound && root.Sound.play('lock.drop', { v: .8, n: 1 }); cur.dropped++; l.kv += .04; v.tv -= 1.5; if (e.v === 'tired') { cur.tired++; if (cur.tired === 2 || cur.tired === 6) seldom('far', 40, cur.tired === 2 ? 'What you set does not stay set. It is a better lock than you are a locksmith, today.' : 'You can leave it. It is not going anywhere.'); } }
   if (e.name === 'refuse') { heard('lock.bind', 1, .6); v.hop = 1; if (e.i < 0) { cur.refused++; /* this has to be heard, whatever else is being said */ const thick = p.who.skill >= p.lock.rating; if (cur.refused === 1 || cur.refused === 3) { U.hush(); tell(cur.refused === 3 ? (thick ? 'Your hands know the way and cannot get through the door of it. Give them a quiet hour.' : 'Not today. The lock does not mind, and neither should you.') : thick ? 'The bolt leans, and stops. Your hands know exactly what to do. They are too thick to do it.' : 'The bolt leans, and thinks better of it. Your hands are not sure enough yet. It will wait.'); } } }
-  if (e.name === 'open') opened(); }
+  if (e.name === 'open') { if (p.grace && p.edge < 0) { U.hush(); tell('The bolt leans, and thinks better of it. Then it thinks better of that. You did not put a foot wrong.'); } opened(); } }
 /* after a lever sets or slips the pick comes down by itself */
 /* the hand may start again from where it is; a free mouse that is too near the top edge for another lift has to come down first */
 function rest() { const p = view.play, need = lay ? lay.lift * 1.18 : 0, free = how === 'mouse' && !document.pointerLockElement; cur.hold = false; cur.lifted = true; if (free && cur.my && cur.my < need) { cur.y0 = need; p.goto(undefined, (need - cur.my) / lay.lift); } else { p.drop(); cur.y0 = cur.my; } }
@@ -279,7 +279,7 @@ let held = 'none', strain = null, how = 'mouse'; const LINES = { mouse: 'Slide a
 /* ---------- starting ---------- */
 const eye = V(0, 0, 0), aim = V(0, 0, 0), m4 = new T.Matrix4(); function clearView() { if (!view) return; H.rig.remove(view.g); view.geos.forEach(g => g.dispose()); for (const l of view.levers) { l.mat.dispose(); l.tm.dispose(); } view = null; }
 function begin(o) {
-  const old = cur; if (old && hint && now - lastWords < 9) U.hush(); const L = o.lock || make({ rating: o.rating, levers: o.levers, id: o.id, seed: o.seed, quirk: o.quirk, how: o.how, lie: o.lie, look: o.look, tag: o.tag }); L.uses = kept.times[o.id] || 0; const play = new Play(L, you); play.strict = !!o.strict; clearView(); view = build(play); H.rig.add(view.g); if (old) view.come = .42; const p = o.place || { x: G.me.x - Math.sin(G.me.yaw), y: G.me.y + 1.3, z: G.me.z - Math.cos(G.me.yaw) };
+  const old = cur; if (old && hint && now - lastWords < 9) U.hush(); const L = o.lock || make({ rating: o.rating, levers: o.levers, id: o.id, seed: o.seed, quirk: o.quirk, how: o.how, lie: o.lie, look: o.look, tag: o.tag }); L.uses = kept.times[o.id] || 0; const play = new Play(L, you); play.strict = !!o.strict; play.grace = !!o.grace; clearView(); view = build(play); H.rig.add(view.g); if (old) view.come = .42; const p = o.place || { x: G.me.x - Math.sin(G.me.yaw), y: G.me.y + 1.3, z: G.me.z - Math.cos(G.me.yaw) };
   cur = { o, age: 0, slips: 0, dropped: 0, tired: 0, refused: 0, done: false, my: old ? old.my : 0, y0: old ? old.my : 0, moved: 0, keys: {}, rep: 0, tick: 0, resolve: o.resolve }; nextB.hidden = true; tag.hidden = !L.tag; if (L.tag) { tag.textContent = ''; tag.append(U.el('b', '', (o.name || '') + ' '), L.tag); }
   /* come close to the lock, from where you stand */ const dx = G.me.x - p.x, dz = G.me.z - p.z, d = Math.hypot(dx, dz) || 1, f = o.from || [dx / d, .16 + clamp((1.1 - p.y) * .55, 0, .7), dz / d]; aim.set(p.x, p.y, p.z); eye.set(p.x + f[0] * .62, p.y + f[1] * .62, p.z + f[2] * .62); cur.fromP = G.cam.position.clone(); cur.fromQ = G.cam.quaternion.clone(); m4.lookAt(eye, aim, V(0, 1, 0)); cur.toQ = new T.Quaternion().setFromRotationMatrix(m4);
   layout(); if (!old) { help(); kept.helped++; } const w = play.who; if (!old || now - lastWords > 60) { if (!body(w, play) && play.reads < play.n) { if (!once('dark', `${api.words(L.rating, L.n).slice(0, -1)}. ${play.n - play.reads === 1 ? 'The dark one goes' : 'The dark ones go'} by feel.`) && (L.rating - w.able > 13)) seldom('above' + o.id, 200, api.words(L.rating, L.n)); } }
@@ -307,7 +307,7 @@ const LIT = ['uSun', 'uSunI', 'uAmb', 'uDay', 'uDusk', 'uShadeOn', 'uP', 'uPI'];
 /* losing the pointer with Escape is a wish to leave */
 document.addEventListener('pointerlockchange', () => { if (!document.pointerLockElement && cur && !U.open() && document.hasFocus() && G.mode === mode) setTimeout(() => { if (cur && G.mode === mode && !U.open()) G.leave(); }, 0); });
 /* pick a lock: { rating, levers, id, seed, quirk, look: { shape, metal }, place, tag, name, event, strict, onOpen(), onLeave(opened) }. Resolves true if it opened. A door asks for its full rating: below it the bolt will not go */
-api.pick = o => new Promise(done => launch({ strict: true, ...(o.id === 'door' ? { ...DOOR, place: { x: .42, y: 1.12, z: -3.92 }, from: [0, .06, 1] } : {}), ...o, resolve: done }));
+api.pick = o => new Promise(done => launch({ strict: true, ...(o.id === 'door' ? { grace: true, ...DOOR, place: { x: .42, y: 1.12, z: -3.92 }, from: [0, .06, 1] } : {}), ...o, resolve: done }));
 function launch(o) { if (G.mode === mode && cur) G.leave(); held = H.st.held === 'away' ? 'none' : H.st.held; H.hold('away'); cur = null; G.enter(mode); begin(o); H.rig.add(hush); lights(true); leaveB.hidden = false; document.body.classList.add('picking'); view0.style.cursor = 'none'; how = U.touch() ? 'touch' : how === 'touch' ? 'mouse' : how; help(); layout(); const p = o.place; if (p) G.face(p.x, p.y, p.z, .3); }
 
 /* ==================== the locks of the yard ==================== */
