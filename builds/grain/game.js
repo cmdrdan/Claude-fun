@@ -28,7 +28,16 @@ const used = []; let turn = null;
 /* ---------- saving ---------- */
 const extra = {}; api.keep = (name, get, set) => (extra[name] = { get, set });
 function pack() { const c = root.Climb && root.Climb.at, a = c ? { x: c.L.foot.x, y: c.L.floor, z: c.L.foot.z } : me, o = { v: 2, you: you.save(), me: { x: a.x, y: a.y, z: a.z, yaw: me.yaw, zone: me.zone }, flags, look, tone: H.st.tone, wear: L.packWear(), more: {} }; for (const k in extra) o.more[k] = extra[k].get(); return o; }
-function save() { if (!started || flags.lab) return; try { localStorage.setItem(KEY, JSON.stringify(pack())); } catch (e) { /* no storage: the game still plays */ } }
+function save() {
+  if (!started || flags.lab) return;
+  const warning = $('#saveWarning');
+  try {
+    localStorage.setItem(KEY, JSON.stringify(pack()));
+    warning.hidden = true;
+  } catch (e) {
+    warning.hidden = false;
+  }
+}
 function read() { if (/[?&]lab/.test(location.search) || flags.visit) return null; try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } }
 function unpack(o) { if (!o || o.v !== 2 || !you.load(o.you)) return false; const at = o.me || { x: 2.8, z: 9.5, yaw: .32 }; Object.assign(me, { x: +at.x || 0, y: +at.y || 0, z: +at.z || 0, yaw: +at.yaw || 0, zone: +at.zone || 0 }); Object.assign(flags, o.flags); api.settings(o.look); if (H.TONES.includes(o.tone)) H.tone(o.tone); if (root.Spring) root.Spring.ground(); if (o.wear) L.unpackWear(o.wear); for (const k in extra) if (o.more && o.more[k]) try { extra[k].set(o.more[k]); } catch (e) { /* that part starts afresh */ } return true; }
 function wipe() { try { if (!flags.lab) localStorage.removeItem(KEY); } catch (e) { /* nothing kept */ } started = false; location.reload(); }
@@ -50,7 +59,14 @@ function inputs() {
   addEventListener('pointermove', e => { if (!started) return; const locked = document.pointerLockElement === view; if (mode && mode.pointer && e.pointerId !== stick.id) { mode.pointer('move', e.clientX, e.clientY, e.movementX || 0, e.movementY || 0, e); if (!mode || !mode.walk) return; } if (e.pointerId === stick.id) { const dx = e.clientX - stick.ox, dy = e.clientY - stick.oy, l = Math.hypot(dx, dy), m = Math.min(1, l / 48); stick.far = Math.max(stick.far, l); stick.x = l ? dx / l * m : 0; stick.y = l ? dy / l * m : 0; $('#stick i').style.transform = `translate(${stick.x * 40}px, ${stick.y * 40}px)`; return; } if (locked) mouseTurn(e); else if (e.pointerId === drag.id) { const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy); turnBy(dx * (e.pointerType === 'touch' ? 2.1 : 1.6), dy * (e.pointerType === 'touch' ? 1.9 : 1.6)); } });
   const up = e => { if (mode && mode.pointer && e.pointerId !== stick.id) mode.pointer('up', e.clientX, e.clientY, 0, 0, e); if (e.pointerId === stick.id) { stick.id = null; stick.x = stick.y = 0; const s = $('#stick'); s.style.left = s.style.top = s.style.bottom = ''; $('#stick i').style.transform = ''; /* a short tap is a tap, on this side too */ if (e.type === 'pointerup' && stick.far < 9 && performance.now() - stick.at < 300 && !mode) { if (!U.skip(true)) act(); } } if (e.pointerId === drag.id) { drag.id = null; if (e.type === 'pointerup' && e.pointerType === 'touch' && drag.moved < 9 && performance.now() - drag.at < 350 && !mode) { if (!U.skip(true)) act(); } } }; addEventListener('pointerup', up); addEventListener('pointercancel', up);
   view.addEventListener('contextmenu', e => e.preventDefault()); $('#prompt').addEventListener('click', () => { if (mode && !mode.walk) mode.act && mode.act(); else act(); view.focus({ preventScroll: true }); }); $('#say').addEventListener('click', () => U.skip(true)); $('#menuB').addEventListener('click', () => menu()); $('#mapB').addEventListener('click', () => { if (started && !U.open() && parts.map) parts.map(); }); $('#actB').addEventListener('click', () => mode && mode.act && mode.act());
-  addEventListener('resize', resize); addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
+  addEventListener('resize', resize);
+  document.addEventListener('visibilitychange', () => {
+    last = performance.now();
+    took.length = 0;
+    smoothSeconds = 0;
+    if (document.hidden) save();
+  });
+  addEventListener('pagehide', save);
 }
 /* where hands go, things grow smooth and bright: every use counts, and it is kept with the game */
 const SOFT = /^(folk|brassman|innfire|smith|innbar|handwash|sheep|cup|notice|shelf|tower|towerdown|rest)$/; function handled(p, k = 1) { if (p.who || p.line || p.g || SOFT.test(p.kind) || !Number.isFinite(p.x)) return; const R = flags.rub || (flags.rub = {}), q = R[p.id] || (R[p.id] = [+p.x.toFixed(2), +p.y.toFixed(2), +p.z.toFixed(2), 0]); q[3] = Math.min(60, q[3] + k); rubT = 0; } let rubT = 0;
@@ -107,20 +123,101 @@ api.shades = 0; api.sleep = hours => { you.pass(hours); L.heal(hours); if (root.
 /* look and press, as a player would: says what was offered, and takes it */
 api.says = p => (on[p.kind] ? on[p.kind].label(p) : null); Object.defineProperty(api, 'near', { get: () => near, configurable: true });
 api.press = (take = true) => { cam.position.set(me.x, me.y + me.eye, me.z); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); cam.updateMatrixWorld(); seek(); const t = near ? near.text : null; if (take && near) act(); return t; };
-const ahead = new T.Vector3(); let shadeX = 1e9, shadeZ = 0, wideX = 1e9, wideZ = 0, tick = 0, small = false, lodK = 1; api.coverAt = { x: 30, y: 22, z: 176, yaw: .16, pitch: -.08 };
-/* a slow machine gets an easier picture: first softer shadows, then fewer dots, then thinner grass. It is judged by the middle one of the last 45 pictures, so that one long wait does not count */
-const took = []; let ease = 0; function lighter(k) { ease = k; I.U.uLite.value = small || k > 0 ? 1 : 0; const g = L.blades && L.blades.geometry; if (g) g.instanceCount = Math.round(g.userData.all * (k > 1 ? .55 : 1)); lodK = (small ? .7 : 1) * (k > 1 ? .7 : 1); wideX = 1e9; } api.lighter = lighter;
-function easier(raw) { took.push(raw); if (took.length < 45) return; const mid = took.slice().sort((a, b) => a - b)[22]; took.length = 0; if (mid < .0335) return; if (!I.U.uLite.value) { lighter(1); return; } if (api.scale > .52) { api.scale = Math.max(.5, api.scale * Math.max(.7, Math.min(.88, Math.sqrt(.027 / mid)))); resize(); return; } if (ease < 2) lighter(2); }
+const ahead = new T.Vector3(); let shadeX = 1e9, shadeZ = 0, wideX = 1e9, wideZ = 0, small = false, lodK = 1; api.coverAt = { x: 30, y: 22, z: 176, yaw: .16, pitch: -.08 };
+// Prefer cheaper shadows and distant foliage before losing screen detail.
+const took = [], scales = [1, .85, .72, .6, .5];
+let ease = 0, scaleIndex = 0, smoothSeconds = 0;
+function lighter(k) {
+  ease = k;
+  I.U.uLite.value = small || k > 0 ? 1 : 0;
+  lodK = (small ? .7 : 1) * (k > 1 ? .7 : 1);
+  wideX = 1e9;
+}
+api.lighter = lighter;
+
+function easier(raw) {
+  took.push(raw);
+  if (took.length < 45) return;
+  took.sort((a, b) => a - b);
+  const mid = took[22];
+  smoothSeconds = mid < .022 ? smoothSeconds + mid * took.length : 0;
+  took.length = 0;
+  const floor = small ? 1 : 0;
+  if (mid >= .0335) {
+    if (ease < 2) return lighter(Math.max(ease, floor) + 1);
+    if (scaleIndex === scales.length - 1) return;
+    scaleIndex++;
+  } else {
+    if (smoothSeconds < 5) return;
+    smoothSeconds = 0;
+    if (!scaleIndex) {
+      if (ease > floor) lighter(ease - 1);
+      return;
+    }
+    scaleIndex--;
+  }
+  api.scale = scales[scaleIndex];
+  resize();
+}
+
+// Test moving casters against the last near shadow projection, including
+// room for their height. Keep the final movement pending until it is drawn.
+let shadowDirty = false, lastShadow = -Infinity;
+const caster = new T.Vector3();
+api.shadowMotion = (x, z, radius = 3) => {
+  if (shadowDirty) return;
+  caster.set(x, L.h(x, z) + 1, z).applyMatrix4(I.U.uShadeM.value);
+  if (Math.max(Math.abs(caster.x), Math.abs(caster.y)) <= 1 + radius / I.nearRadius) {
+    shadowDirty = true;
+  }
+};
+
+function updateShadows(now, hour, position) {
+  cam.getWorldDirection(ahead);
+  const focus = api.glass || position;
+  const sx = api.glass ? focus.x : focus.x + ahead.x * 11;
+  const sz = api.glass ? focus.z : focus.z + ahead.z * 11;
+  const sun = Math.floor(hour * 8);
+  const wide = sun !== shadeAt || Math.hypot(focus.x - wideX, focus.z - wideZ) > (api.glass ? 14 : 30);
+  const shifted = Math.hypot(sx - shadeX, sz - shadeZ) > 3;
+  const active = started && !U.open() && !(mode && mode.still);
+  if (active && parts.moving) api.shadowMotion(Y.leaf.position.x, Y.leaf.position.z);
+  const moving = active && shadowDirty && now - lastShadow >= 1000 / 15;
+  if (wide || shifted || moving) {
+    lastShadow = now;
+    shadowDirty = false;
+    shadeAt = sun;
+    shadeX = sx;
+    shadeZ = sz;
+    if (wide) {
+      wideX = focus.x;
+      wideZ = focus.z;
+    }
+    L.lod(focus.x, focus.z, lodK);
+    I.shadows(R, scene, { x: sx, y: L.h(sx, sz), z: sz }, wide, small ? 1536 : 2048);
+  }
+  if (L.grassDetail) L.grassDetail(focus.x, focus.z, ease > 1);
+}
 function frame(now) { requestAnimationFrame(frame); picture(now); }
 /* one picture. The very first one is made for its own sake, before anybody looks */
 function picture(now, only) {
-  const raw = (now - last) / 1000; last = now; const dt = only ? 0 : Math.min(.05, Math.max(0, raw)); if (document.hidden && !only) return; I.U.uTime.value += dt;
-  if (root.Pad) root.Pad.tick(dt); if (started && raw < .6) easier(raw);
-  advance(dt);
+  const raw = (now - last) / 1000;
+  last = now;
+  if (document.hidden && !only) return;
+  // Keep practice and walking steps close to 60 Hz, with at most six
+  // updates after a stall. Poll buttons and draw just once per picture.
+  const dt = only ? 0 : Math.min(.1, Math.max(0, raw));
+  const steps = Math.max(1, Math.round(dt * 60));
+  I.U.uTime.value += dt;
+  if (root.Pad) root.Pad.tick(dt);
+  if (started && !U.open() && raw > 0 && raw < .6) easier(raw);
+  for (let i = 0; i < steps; i++) advance(dt / steps);
   const bob = calm.matches ? 0 : 1, w = 1 + .5 * you.axes.Frame; if (!started) { const c = api.coverAt; cam.position.set(c.x, c.y, c.z); cam.rotation.set(c.pitch, c.yaw + (calm.matches ? 0 : Math.sin(now / 9000) * .03), 0, 'YXZ'); } else if (!(mode && mode.camera && mode.camera(cam, dt))) { cam.position.set(me.x, me.y + me.eye - (me.dip || 0) - Math.abs(Math.sin(me.phase)) * .028 * me.speed * w * bob, me.z); cam.rotation.set(me.pitch, me.yaw, me.lean + Math.sin(me.phase) * .0035 * me.speed * w * bob, 'YXZ'); } cam.updateMatrixWorld();
   const h = started ? hourNow() : api.coverHour, P = cam.position; I.hour(h); const lantern = (1 - I.light.day) * (me.dark || 1); I.lamp(0, P.x - .2, P.y - .35, P.z, 3.2, started ? (.10 + .62 * lantern) * (1 - I.light.day) : 0); I.U.uIn.value += (((me.zone || (parts.roofed && parts.roofed())) ? 1 : 0) - I.U.uIn.value) * Math.min(1, dt * 3); I.U.uPool.value += ((!me.zone && root.Town && root.Town.indoors && root.Town.indoors() ? .8 : 0) - I.U.uPool.value) * Math.min(1, dt * 3); parts.lamps && parts.lamps(h);
   /* the picture of the shadows is taken again when you have gone some way, when the sun has moved, and when somebody walks near you */
-  cam.getWorldDirection(ahead); const GL = api.glass, PX = GL ? GL.x : P.x, PZ = GL ? GL.z : P.z, sx = GL ? GL.x : P.x + ahead.x * 11, sz = GL ? GL.z : P.z + ahead.z * 11, s = Math.floor(h * 8), wide = s !== shadeAt || Math.hypot(PX - wideX, PZ - wideZ) > (GL ? 14 : 30); tick++; if (wide || Math.hypot(sx - shadeX, sz - shadeZ) > 3 || ((parts.moving || api.bustle) && tick % 3 === 0)) { shadeAt = s; shadeX = sx; shadeZ = sz; if (wide) { wideX = PX; wideZ = PZ; } L.lod(PX, PZ, lodK); I.shadows(R, scene, { x: sx, y: L.h(sx, sz), z: sz }, wide, small ? 1536 : 2048); } if (root.Snow) root.Snow.look(R, scene, P); L.upload(R);
+  updateShadows(now, h, P);
+  if (root.Snow) root.Snow.look(R, scene, P);
+  L.upload(R);
   H.update(dt, cam, you.axes, best(), me); if (started) seek(); R.clear(); R.render(scene, cam); if (started && !(mode && mode.noHands)) { R.clearDepth(); R.render(H.scene, cam); }
 }
 
@@ -128,19 +225,58 @@ function picture(now, only) {
 function start(fresh) { if (started) return; $('#cover').hidden = true; document.body.classList.remove('outside'); started = true; if (!me.zone && !(me.y > L.h(me.x, me.z) - 3)) me.y = L.h(me.x, me.z); for (const f of begun) f(fresh); view.focus({ preventScroll: true }); save(); }
 const begun = []; api.begun = f => begun.push(f); api.coverHour = 17.6;
 /* The card is asked for all the programs that it will draw with at once, those of the first picture before the others: it can make them side by side, where the browser knows how. Asked for one by one, each of them would be waited for in the middle of a picture. The page is shown when the first picture is ready */
+function progress(value, label) {
+  $('#progress').value = value;
+  if (label) $('#stage').textContent = label;
+}
+
+// Give the browser a chance to paint between synchronous world builders.
+async function stage(value, label) {
+  progress(value, label);
+  if (root.scheduler && root.scheduler.yield) await root.scheduler.yield();
+  else await new Promise(resolve => setTimeout(resolve, 0));
+}
+
 function prepare(done) {
-  const had = new Set(), first = [], rest = [], hands = [], pick = l => o => { const m = o.material; if (!m || Array.isArray(m)) return; const k = m.uuid + (o.isInstancedMesh ? 'i' : ''); if (!had.has(k)) { had.add(k); l.push(o); } }; let open = true; const show = () => { if (open) { open = false; done(); } }, tell = k => { if (open) $('#loading').textContent = `Painting the valley, ${Math.min(100, Math.round(k * 100))} of 100`; }, gl = R.getContext(), many = gl.getExtension('KHR_parallel_shader_compile'), ask = (l, s) => l.map(o => (many ? R.compileAsync(o, cam, s) : R.compile(o, cam, s)));
+  const had = new Set(), first = [], rest = [], hands = [], pick = l => o => { const m = o.material; if (!m || Array.isArray(m)) return; const k = m.uuid + (o.isInstancedMesh ? 'i' : ''); if (!had.has(k)) { had.add(k); l.push(o); } }; let open = true; const show = () => { if (open) { open = false; done(); } }, tell = k => { if (open) progress(65 + 30 * k); }, gl = R.getContext(), many = gl.getExtension('KHR_parallel_shader_compile'), ask = (l, s) => l.map(o => (many ? R.compileAsync(o, cam, s) : R.compile(o, cam, s)));
   /* a little of it, then a moment for the page, until there is no more of it */ const bit = (n, f, then) => { let i = 0; const go = () => { if (!open) return; try { const t = performance.now(); while (i < n && performance.now() - t < 40) f(i++); } catch (e) { show(); return; } tell(n ? i / n : 1); setTimeout(i < n ? go : then, 0); }; go(); };
-  /* the first picture is the dearest one: everything goes over to the card with it, and many cards finish a program only when it is used. It is made behind the words, all at once (in pieces it takes longer), and then the page asks now and then whether the card has done it */ const paint = () => { if (!open) return; $('#loading').textContent = 'Painting the valley, the last of it'; setTimeout(() => { if (!open) return; let m = null; try { picture(performance.now(), true); m = gl.fenceSync && gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); } catch (e) { show(); return; } const look = () => { if (!open) return; if (m && gl.getSyncParameter(m, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost()) setTimeout(look, 50); else { if (m) gl.deleteSync(m); show(); } }; look(); }, 30); };
+  /* the first picture is the dearest one: everything goes over to the card with it, and many cards finish a program only when it is used. It is made behind the words, all at once (in pieces it takes longer), and then the page asks now and then whether the card has done it */ const paint = () => { if (!open) return; progress(96, 'Painting the first view'); setTimeout(() => { if (!open) return; let m = null; try { picture(performance.now(), true); m = gl.fenceSync && gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); } catch (e) { show(); return; } const look = () => { if (!open) return; if (m && gl.getSyncParameter(m, gl.SYNC_STATUS) !== gl.SIGNALED && !gl.isContextLost()) setTimeout(look, 50); else { if (m) gl.deleteSync(m); show(); } }; look(); }, 30); };
   try { scene.updateMatrixWorld(); scene.traverseVisible(pick(first)); scene.traverse(pick(rest)); const a = ask(first, scene); ask(rest, scene); H.scene.traverse(pick(hands)); ask(hands, H.scene); let n = 0; if (many) { for (const p of a) p.then(() => tell(++n / a.length)); Promise.all(a).then(paint, paint); } else { /* a machine that makes them one after the other: it is asked for one at a time, so that the page can say how far it is */ const l = R.info.programs.slice(); bit(l.length, i => gl.getProgramParameter(l[i].program, gl.LINK_STATUS), paint); } setTimeout(show, 30000); } catch (e) { show(); } }
-function boot() {
-  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'); try { R = new T.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' }); if (!R.capabilities.isWebGL2) { $('#loading').textContent = 'This browser is too old to paint the valley (it has no WebGL 2), so the game cannot start.'; $('#begin').hidden = true; return; } } catch (e) { $('#loading').textContent = 'This browser cannot draw 3D pictures (WebGL is off), so the game cannot start.'; $('#begin').hidden = true; return; }
-  R.outputColorSpace = T.LinearSRGBColorSpace; R.autoClear = false; scene = new T.Scene(); cam = new T.PerspectiveCamera(62, 1, .05, 1700); small = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 560; lodK = small ? .7 : 1; if (small) I.U.uLite.value = 1; L.shape(); scene.add(I.sky, Y.build()); H.init(); for (const f of api.ready) f(scene); const made = L.build(scene, small ? { tufts: 64, step: .42 } : {}); scene.add(made.group); for (const s of made.solids) Y.solids.push(s); for (const f of api.after) f(scene); resize(); inputs();
+async function boot() {
+  await stage(5, 'Preparing the canvas');
+  if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'); try { R = new T.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' }); if (!R.capabilities.isWebGL2) { $('#progress').hidden = true; $('#stage').textContent = 'This browser is too old to paint the valley (it has no WebGL 2), so the game cannot start.'; $('#begin').hidden = true; return; } } catch (e) { $('#progress').hidden = true; $('#stage').textContent = 'This browser cannot draw 3D pictures (WebGL is off), so the game cannot start.'; $('#begin').hidden = true; return; }
+  R.outputColorSpace = T.LinearSRGBColorSpace; R.autoClear = false; scene = new T.Scene(); cam = new T.PerspectiveCamera(62, 1, .05, 1700); small = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 560; lodK = small ? .7 : 1; if (small) I.U.uLite.value = 1;
+  await stage(10, 'Shaping the valley');
+  L.shape();
+  scene.add(I.sky, Y.build());
+  H.init();
+  await stage(20, 'Building the village');
+  let slice = performance.now();
+  for (const [i, build] of api.ready.entries()) {
+    build(scene);
+    if (performance.now() - slice > 40) {
+      await stage(20 + 20 * (i + 1) / api.ready.length);
+      slice = performance.now();
+    }
+  }
+  await stage(40, 'Growing the woods');
+  const made = L.build(scene, small ? { tufts: 64, step: .42 } : {});
+  scene.add(made.group);
+  for (const s of made.solids) Y.solids.push(s);
+  await stage(55, 'Settling the village');
+  for (const f of api.after) f(scene);
+  resize();
+  inputs();
+  await stage(65, 'Painting the valley');
   const visit = root.Visit && root.Visit.here; if (visit) root.Visit.set();
-  const go = data => { const o = data && data.v === 2 ? data : read(), had = (() => { try { return unpack(o); } catch (e) { return false; } })(); if (had) $('#begin').textContent = 'Back into the valley'; if (visit) { $('#begin').textContent = 'Go there'; $('#cover .title p').textContent = visit.name; } const tb = $('#tones'); tb.textContent = ''; const lab = U.el('span', '', had ? '' : 'Your hands:'); if (!had && !visit) { tb.append(lab); H.TONES.forEach((c, i) => { const b = U.button('', () => { H.tone(c); [...tb.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b)); }, ''); b.style.background = c; b.setAttribute('aria-label', 'Skin tone ' + (i + 1) + ' of ' + H.TONES.length); b.setAttribute('aria-pressed', c === H.st.tone); tb.append(b); }); } for (const id of ['#begin', '#skipB', '#setB']) $(id).hidden = true; if (!had && !visit) { me.x = 2.8; me.z = 9.5; me.yaw = .5; } const skipB = $('#skipB'); skipB.addEventListener('click', () => { flags.skipped = 1; start(true); lock(); }); $('#begin').addEventListener('click', () => { start(!had && !visit); lock(); }); const claude = root.claude; if (claude && claude.hot && claude.hot.snapshot) claude.hot.snapshot(pack); const on = data && data.v === 2 && data.on; if (on) start(false); const show = () => { $('#loading').hidden = true; $('#begin').hidden = false; $('#setB').hidden = !root.Settings; if (root.Visit) root.Visit.door($('#guideA')); skipB.hidden = had || visit || !root.Train; last = performance.now(); requestAnimationFrame(frame); setInterval(save, 10000); }; if (on || new URLSearchParams(location.search).has('lab')) show(); else prepare(show); };
+  const go = data => { const o = data && data.v === 2 ? data : read(), had = (() => { try { return unpack(o); } catch (e) { return false; } })(); if (had) $('#begin').textContent = 'Back into the valley'; if (visit) { $('#begin').textContent = 'Go there'; $('#cover .title p').textContent = visit.name; } const tb = $('#tones'); tb.textContent = ''; const lab = U.el('span', '', had ? '' : 'Your hands:'); if (!had && !visit) { tb.append(lab); H.TONES.forEach((c, i) => { const b = U.button('', () => { H.tone(c); [...tb.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b)); }, ''); b.style.background = c; b.setAttribute('aria-label', 'Skin tone ' + (i + 1) + ' of ' + H.TONES.length); b.setAttribute('aria-pressed', c === H.st.tone); tb.append(b); }); } for (const id of ['#begin', '#skipB', '#setB']) $(id).hidden = true; if (!had && !visit) { me.x = 2.8; me.z = 9.5; me.yaw = .5; } const skipB = $('#skipB'); skipB.addEventListener('click', () => { flags.skipped = 1; start(true); lock(); }); $('#begin').addEventListener('click', () => { start(!had && !visit); lock(); }); const claude = root.claude; if (claude && claude.hot && claude.hot.snapshot) claude.hot.snapshot(pack); const on = data && data.v === 2 && data.on; if (on) start(false); const show = () => { progress(100); $('#loading').hidden = true; $('#begin').hidden = false; $('#setB').hidden = !root.Settings; if (root.Visit) root.Visit.door($('#guideA')); skipB.hidden = had || visit || !root.Train; last = performance.now(); requestAnimationFrame(frame); setInterval(save, 10000); }; if (on || new URLSearchParams(location.search).has('lab')) show(); else prepare(show); };
   const lab = new URLSearchParams(location.search); if (lab.has('lab')) { /* a way to begin anywhere, for making and testing: ?lab&at=x,z,yaw,pitch,y&zone=0&h=14&skill=Lockwork:20&axis=Hands:.6 */
     go(null); const n = (k, f) => (lab.get(k) || '').split(',').filter(Boolean).forEach(q => { const [a, b] = q.split(':'); f(a, +b); }); n('skill', (a, b) => { you.skills[a] = b; you.peak[a] = b; }); n('axis', (a, b) => (you.axes[a] = b)); flags.lab = true; start(false); if (lab.has('h')) api.hour(+lab.get('h')); if (lab.has('at')) { const [x, z, yaw = 0, pitch = 0, y] = lab.get('at').split(',').map(Number); api.put(x, y, z, yaw, +(lab.get('zone') || 0)); me.pitch = pitch; } return; }
   const c = root.claude; if (c && c.hot && c.hot.ready) c.hot.ready(go); else go(c && c.hot && c.hot.data);
 }
-api.ready = []; api.after = []; /* after: once the land is grown */ root.Game = api; addEventListener('load', () => setTimeout(boot, 30));
+api.ready = []; api.after = []; /* after: once the land is grown */ root.Game = api; addEventListener('load', () => boot().catch(error => {
+  console.error(error);
+  $('#progress').hidden = true;
+  $('#stage').textContent = 'The valley couldn’t load. Reload to try again.';
+}));
 })(typeof globalThis !== 'undefined' ? globalThis : this);

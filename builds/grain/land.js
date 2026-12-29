@@ -192,6 +192,39 @@ let blades = null; function grass(scene, n = 92, step = .38) {
       vC=mix(vC,vec3(.62,.67,.74)*(.7+.4*f),white*(.30+.40*r2)); vD=0.; if(uDew>.01&&!(fl&&tip.x>1.5)){ vec3 dv=normalize(cameraPosition-vec3(p.x,y,p.y)); float gz=(1.-smoothstep(.06,.62,dv.y))*(.55+.45*smoothstep(-.3,.9,-dot(dv.xz,normalize(uSun.xz)))); vD=uDew*(1.-smoothstep(.16,.62,texture2D(uTrod,at).r))*(.30+.70*f)*(1.-.35*l.a)*smoothstep(.30,.62,n1.a*.5+n2.r*.5+.12); vC=mix(vC,vec3(.33,.43,.40)*(.8+.4*r2),vD*(.06+.10*uDew+(.22+.38*uDew)*gz)); }
       vS=uShadeM*vec4(vW+vec3(0.,.05,0.),1.); vS2=uShadeM2*vec4(vW+gn*.4,1.); gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`,
     fragmentShader: `${I.COMMON}${I.LIGHT} varying vec3 vC; varying float vT,vD; void main(){ vec3 V=normalize(cameraPosition-vW), n=normalize(vN); float sh; vec3 li=light(n,V,mix(mix(.92,.45,min(1.,uSunI*1.3)*(1.-.8*uDusk)),1.,vT),.35,0.,sh); vec3 c=vC*li*(1.-.16*uWet)+vC*sunCol()*uSunI*sh*pow(max(dot(-V,uSun),0.),3.)*1.6*vT; if(vD>.02){ vec3 b=floor(vW*70.); float s=h1(b.xz+b.y*7.3); c+=sunCol()*uSunI*sh*vD*step(.955,s)*pow(.5+.5*sin(s*900.+dot(cameraPosition,vec3(3.1,5.3,2.7))),6.)*smoothstep(9.,1.5,length(cameraPosition-vW))*2.6; } c=haze(c,vW,V); gl_FragColor=vec4(tone(c)+uFlash,1.); }` });
+  // Keep a stable, shuffled subset in the distance. The other cells come
+  // back as we approach. Match the shader's wrapping around the viewer.
+  const cells = g.getAttribute('cell');
+  const original = c.slice();
+  const distant = Math.round(g.userData.all * .45);
+  let lastX = Infinity, lastZ = Infinity;
+  api.grassDetail = (x, z, thin) => {
+    if (!thin) {
+      if (lastX === Infinity) return;
+      c.set(original);
+      g.instanceCount = g.userData.all;
+      lastX = Infinity;
+    } else {
+      if (Math.hypot(x - lastX, z - lastZ) < .5) return;
+      lastX = x;
+      lastZ = z;
+      let count = distant;
+      for (let i = distant; i < g.userData.all; i++) {
+        const a = original[2 * i], b = original[2 * i + 1];
+        const dx = (a + .5) * step - x, dz = (b + .5) * step - z;
+        const u = dx - span * Math.round(dx / span);
+        const v = dz - span * Math.round(dz / span);
+        // Stagger the transition so there is no visible ring.
+        const radius = span * (.18 + .14 * (i - distant) / (g.userData.all - distant));
+        if (u * u + v * v > radius * radius) continue;
+        c[2 * count] = a;
+        c[2 * count + 1] = b;
+        count++;
+      }
+      g.instanceCount = count;
+    }
+    cells.needsUpdate = true;
+  };
   blades = new T.Mesh(g, mat); blades.frustumCulled = false; blades.userData.noShade = true; blades.name = 'grass'; scene.add(blades); return blades;
 }
 /* the falls: the river's own beginning, seen from almost everywhere and never reached. Falling water in strands, dark wet rock on both sides of it, and spray at the foot */
