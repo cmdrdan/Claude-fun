@@ -19,8 +19,8 @@ let shown = null; function prompt(text, key = 'E') { key = keyName(key); const s
 /* a line of speech or a caption; lines wait for one another. Returns a promise that ends with the line */
 const queue = []; let busy = null; const need = t => 1.5 + t.length * .052;
 function say(text, who = '', secs) { return new Promise(done => { queue.push({ text, who, secs: (secs || need(text)) * ((root.Game && root.Game.look.talk) || 1), done }); if (!busy) next(); }); }
-function next() { const q = queue.shift(); busy = q || null; const b = $('#say'); if (!q) { b.hidden = true; document.body.classList.remove('speaking'); return; } b.hidden = false; b.classList.toggle('told', !q.who); $('#who').textContent = q.who; $('#who').hidden = !q.who; $('#line').textContent = words(q.text); busy.left = q.secs; document.body.classList.toggle('speaking', !!q.who); }
-function hush() { while (queue.length) queue.shift().done(); if (busy) { const b = busy; busy = null; b.done(); } $('#say').hidden = true; document.body.classList.remove('speaking'); }
+function next() { const q = queue.shift(); busy = q || null; const b = $('#say'); if (!q) { if (root.Folk && root.Folk.spoke) root.Folk.spoke(''); b.hidden = true; document.body.classList.remove('speaking'); return; } b.hidden = false; b.classList.toggle('told', !q.who); $('#who').textContent = q.who; $('#who').hidden = !q.who; $('#line').textContent = words(q.text); busy.left = q.secs; if (root.Folk && root.Folk.spoke) root.Folk.spoke(q.who, q.text); document.body.classList.toggle('speaking', !!q.who); }
+function hush() { if (root.Folk && root.Folk.spoke) root.Folk.spoke(''); while (queue.length) queue.shift().done(); if (busy) { const b = busy; busy = null; b.done(); } $('#say').hidden = true; document.body.classList.remove('speaking'); }
 let skips = 0; function skip(byHand) { if (!busy) return false; if (byHand) skips++; const b = busy; busy = null; b.done(); next(); return true; }
 /* time for reading only passes while no panel is open */
 function tick(dt) { if (busy && $('#panel').hidden) { busy.left -= dt; if (busy.left <= 0) skip(); } }

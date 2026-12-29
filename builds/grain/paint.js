@@ -79,6 +79,12 @@ vec3 bump2(vec3 n,float hx,float hy,float s){ vec3 dx=dFdx(vW),dy=dFdy(vW); vec3
 float soft(vec2 u){ u=u*32.-.5; vec2 i=floor(u),f=u-i; f=f*f*(3.-2.*f); return textureLod(uNoise,(i+f+.5)/32.,4.).r; }
 float fold(vec2 g,float k){ return soft(vec2(g.y*3.4+g.x*.35,g.x*.55))*.62+soft(vec2(g.y*7.+g.x*.6,g.x*1.3+.3))*.38*k; }
 #endif
+#if __VERSION__ >= 300
+/* where two locks or two folds meet, their pattern is pressed together into a heap of lines: it is let go there */
+float meet(vec2 gx,vec2 gy,float px){ return 1.-smoothstep(1.5,3.6,max(length(gx),length(gy))/max(px,1e-6)); }
+/* hair, as a brush lays it: broad soft strands along the lock, and finer ones in them from close by */
+float lock1(vec2 g,float k){ float w=soft(vec2(g.x*.9,g.y*1.1))-.5; return soft(vec2(g.y*4.6+w*.06+g.x*.15,g.x*.30))*.74+mix(.5,soft(vec2(g.y*11.+w*.10+g.x*.25,g.x*.5+.3)),k)*.26; }
+#endif
 vec3 bump(vec3 n,float h,float s){ vec3 dx=dFdx(vW),dy=dFdy(vW); float hx=dFdx(h),hy=dFdy(h); vec3 r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1); vec3 gr=s*sign(det)*(hx*r1+hy*r2); float a=abs(det), l=length(gr), m=a*1.15; if(l>m) gr*=m/l; /* a relief may lean, but never stand on end: that drew chains of black dots */ return normalize(a*n-gr); }
 void main(){
   float ledge=0., ty=floor(vK.x+.5), wear=vK.y, gloss=ty>3.5&&ty<4.5?vK.z:0., emit=vK.w; vec3 gg=vG; /*warp*/
@@ -92,12 +98,22 @@ void main(){
   else if(ty<1.5){ vec2 r=q+(texture2D(uNoise,q*.7+s).rg-.5)*.04; float l=length(r), w=.5+.5*sin(l*210.+s*20.), ck=smoothstep(.94,1.,sin(atan(r.y,r.x)*5.+s*9.+texture2D(uNoise,q).r*4.))*smoothstep(.02,.07,l); alb*=mix(.74,1.12,mix(.5,w,near))*(1.-.5*ck*near)*(.8+.4*texture2D(uNoise,q*2.+s).g); alb=mix(alb,alb*1.2,wear*.5); }
   else if(ty<2.5){ /* smooth stone and plaster: soft patches, rain streaks, small chips */
     float a=texture2D(uNoise,q*.16+s*.37).r, b=texture2D(uNoise,q*.9+s).g, d=texture2D(uNoise,q*vec2(.55,.12)+s*.7).r; alb*=(.74+.5*a)*(.88+.24*b)*mix(1.,.82+.36*d,.8*(1.-abs(n.y))); alb=mix(alb,alb*vec3(1.15,1.1,1.)+.012,wear*.6); spec=.02+.08*wear; n=bump(n,a*.6+texture2D(uNoise,q*.9+s,2.2).g*.4,.012*near*(1.-.6*wear)); }
-  else if(ty<3.5){ float fair=max(0.,-s); if(fair>0.){ /* skin */ wrap=.38*min(1.,fair*2.4); float even=smoothstep(.7,.95,fair), b=mix(texture2D(uNoise,q*vec2(6.,9.)).g,.5,even); alb*=vec3(.93,.84,.80)*(.97+.06*b); alb=mix(alb,alb*vec3(1.16,.76,.68),clamp(wear,0.,1.)*mix(.30,.42,even)); spec=.045; shin=16.; thru=.10; n=bump(n,b,.00025*near); }
-    else if(s>1.3){ /* hair: fine lines along each lock */ float f=texture2D(uNoise,vec2(gg.y*16.+gg.x*1.5,gg.x*1.1)).g*.55+texture2D(uNoise,vec2(gg.y*44.,gg.x*2.3+.3)).g*.45; alb*=.55+.92*f; n=bump(n,f,.006*smoothstep(.02,.003,px)); wrap=.22; spec=.09; shin=22.; }
-    else if(s>1.05){ /* leather */ vec4 f=texture2D(uNoise,vec2(gg.y*12.,gg.x*1.9)); alb*=.68+.66*f.r; alb=mix(alb,alb*1.3+.012,smoothstep(.55,.8,f.a)*.5); n=bump(n,f.g,.0035*near); spec=.16; shin=24.; }
+  else if(ty<3.5){ float fair=max(0.,-s); if(s<-2.5){ /* an eye: shaded by its lid, and wet */ alb*=mix(1.,.55,smoothstep(.10,.62,n0.y)); wrap=.40; spec=.22; shin=90.; } else if(fair>0.){ /* skin */ wrap=.38*min(1.,fair*2.4); float even=smoothstep(.7,.95,fair), b=mix(texture2D(uNoise,q*vec2(6.,9.)).g,.5,even); alb=mix(vec3(dot(alb,vec3(.34,.56,.10))),alb,.88); alb*=vec3(.93,.84,.80)*(.97+.06*b); alb=mix(alb,alb*vec3(1.16,.76,.68),clamp(wear,0.,1.)*mix(.30,.42,even)); spec=.045; shin=16.; thru=.10; n=bump(n,b,.00025*near); }
+    else if(s>1.3){ /* hair: fine lines along each lock */ float f=.5;
+#if __VERSION__ >= 300
+    if(px<.012){ vec2 gx=dFdx(gg.xy),gy=dFdy(gg.xy); float k=smoothstep(.006,.0012,px), calm=meet(gx,gy,px); f=lock1(gg.xy,k); n=bump2(n,lock1(gg.xy+gx,k)-f,lock1(gg.xy+gy,k)-f,mix(.006,.011,k)*smoothstep(.012,.004,px)*calm); f=mix(.42,f,calm); }
+#else
+    f=texture2D(uNoise,vec2(gg.y*8.,gg.x*.7),2.).g;
+#endif
+    alb*=.62+.76*f; wrap=.26; spec=.07; shin=20.; }
+    else if(s>1.05){ /* leather */ vec4 f=texture2D(uNoise,vec2(gg.y*7.,gg.x*1.6),2.2); alb*=.72+.58*f.r; alb=mix(alb,alb*1.3+.012,smoothstep(.55,.8,f.a)*.5);
+#if __VERSION__ >= 300
+    if(px<.010){ vec2 u=vec2(gg.y*5.,gg.x*3.), gx=dFdx(u),gy=dFdy(u); float h=soft(u); n=bump2(n,soft(u+gx)-h,soft(u+gy)-h,.007*smoothstep(.010,.003,px)); }
+#endif
+     spec=.16; shin=24.; }
     else { float f=0.;
 #if __VERSION__ >= 300
-    if(s>.01&&px<.010){ vec2 gx=dFdx(gg.xy),gy=dFdy(gg.xy); float k=smoothstep(.007,.002,px); f=fold(gg.xy,k); n=bump2(n,fold(gg.xy+gx,k)-f,fold(gg.xy+gy,k)-f,mix(.080,.115,k)*s); alb*=mix(1.,.58+.80*f,min(1.,s*1.3)); } else
+    if(s>.01&&px<.010){ vec2 gx=dFdx(gg.xy),gy=dFdy(gg.xy); float k=smoothstep(.007,.002,px), calm=meet(gx,gy,px); f=fold(gg.xy,k); n=bump2(n,fold(gg.xy+gx,k)-f,fold(gg.xy+gy,k)-f,mix(.080,.115,k)*s*calm); f=mix(.5,f,calm); alb*=mix(1.,.58+.80*f,min(1.,s*1.3)); } else
 #endif
     if(s>.01){ f=texture2D(uNoise,vec2(gg.y*4.+gg.x*.12,gg.x*.32),3.).r*.75+texture2D(uNoise,vec2(gg.y*8.,gg.x*.7+.3),2.6).g*.25; n=bump(n,f,.080*s*smoothstep(.05,.006,px)); alb*=mix(1.,.72+.52*f,min(1.,s*1.3)); } float wv=texture2D(uNoise,vec2(gg.y*40.,gg.x*2.6)+s,1.).g; alb*=.95+.10*wv; wrap=.18; spec=.008; alb=mix(alb,alb*.82+.03,wear*.4); } }
   else if(ty<4.5){ /* metal: it is mostly what it reflects */
@@ -125,7 +141,7 @@ void main(){
     float H=.26, yy=q.y/H, r=floor(yy), fy=fract(yy), W=.2, xx=q.x/W+h1(vec2(r,S))*5., c=floor(xx), fx=fract(xx); vec2 id=vec2(c,r); vec4 t1=textureGrad(uNoise,vec2(q.x*1.3,q.y*.5)+h1(id),dFdx(q)*vec2(1.3,.5),dFdy(q)*vec2(1.3,.5)), t0=texture2D(uNoise,q*.09+s); float low=.04+.14*h1(id), e=min(fx,1.-fx), g0=smoothstep(.01,.07,e)*smoothstep(low-.02,low+.05,fy); alb*=mix(vec3(.72,.70,.72),vec3(1.16,1.06,.95),h1(id+6.))*(.78+.44*t1.g); float moss=smoothstep(.55,.75,t0.a*.75+t0.r*.35); alb=mix(alb,vec3(.16,.20,.06)*(.6+.8*t1.g),moss*.55); alb*=mix(.35,1.,g0)*mix(.80,1.06,smoothstep(1.,.2,fy)); ao*=mix(.6,1.,g0); float hh=(1.-fy)*.030*g0+t1.g*.006+h1(id+3.)*.012; n=bump(n,hh,smoothstep(.12,.01,px)); }
 #ifdef LEAFY
   else if(ty<8.5){ /* leaves */
-    vec4 l=texture2D(uLeaf,q*vec2(1.,.5)); if(l.a<mix(.42,.16,smoothstep(.004,.05,px))||abs(dot(normalize(cross(dFdx(vW),dFdy(vW))),V))<.10) discard; /* a spray seen on its edge would be a green spear */ alb*=l.rgb*l.rgb*2.1; wrap=.55; thru=.55; spec=.03; shin=10.; ao*=.55+.45*vK.y; }
+    vec4 l=texture2D(uLeaf,q*vec2(1.,.5)); if(l.a<mix(.42,.16,smoothstep(.004,.05,px))||abs(dot(normalize(cross(dFdx(vW),dFdy(vW))),V))<.20) discard; /* a spray seen on its edge would be a green spear */ alb*=l.rgb*l.rgb*2.1; wrap=.55; thru=.55; spec=.03; shin=10.; ao*=.55+.45*vK.y; }
 #endif
   else if(ty<9.5){ float wv=texture2D(uNoise,q*vec2(3.,3.)).g; alb*=.86+.28*wv; wrap=.4; thru=.35; }
   else if(ty<10.5){ /* thatch */
@@ -161,7 +177,7 @@ void main(){
       if(far<11.&&pressed<.6){ vec2 gi=mod(floor(w*120.),613.); float g=step(.9948,h1(vec2(h1(gi+.37)*71.3+floor((V.x+V.y)*13.)*.17,h1(gi.yx*1.31+5.1)*53.9+floor((V.z-V.y)*13.)*.23))); spec=mix(spec,11.,g*lie*smoothstep(11.,2.5,far)); shin=mix(shin,3.,g*lie); } } }
   /*late*/
   float sh; vec3 li=light(n,V,ao,wrap,uFill,sh), c=alb*li+add; vec3 sc=sunCol()*uSunI;
-  if(thru>0.){ float bk=max(dot(-n,uSun),0.); c+=alb*sc*bk*thru*sh*2.2*(ty>7.5&&ty<8.5?vec3(.95,1.02,.36):ty<3.5?vec3(1.3,.5,.35):vec3(1.)); }
+  if(thru>0.){ float bk=max(dot(-n,uSun),0.); c+=alb*sc*bk*thru*sh*2.2*(ty>7.5&&ty<8.5?mix(vec3(.95,1.02,.36),vec3(1.,.90,.86),smoothstep(.72,.88,vC.b/max(vC.g,.01))):ty<3.5?vec3(1.3,.5,.35):vec3(1.)); }
   vec3 Hh=normalize(uSun+V); float sp=pow(max(dot(n,Hh),0.),shin)*spec*(shin+8.)*.04; c+=mix(vec3(1.),alb*6.+.15,sm)*sc*sp*sh*2.; if(sm>0.||spec>.08) for(int i=0;i<${LAMPS};i++){ if(uPI[i]<.004) continue; vec3 d=uP[i].xyz-vW; float r=length(d); c+=vec3(1.,.6,.28)*uPI[i]/(1.+r*r/(uP[i].w*uP[i].w))*pow(max(dot(n,normalize(d/r+V)),0.),shin)*spec*.9; }
   float rim=pow(1.-max(dot(n,V),0.),3.); c+=alb*rim*uAmb*.55*mix(.3,1.,n.y*.5+.5)*ao;
   if(ty<10.5||ty>11.5){ float em=clamp(emit,0.,1.4); c+=(vC*vC*uTint*1.7+vec3(.55,.24,.05))*em*1.5; }
