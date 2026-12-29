@@ -44,12 +44,24 @@ body.touch:not(.busy) #prompt { position: fixed; right: max(14px, env(safe-area-
   transform: translateX(-50%);
   z-index: 21;
   width: max-content;
-  max-width: 58vw;
+  max-width: calc(100vw - 520px);
   padding: 5px 12px;
   background: var(--deep);
   color: #fff3d2;
   text-align: center;
   pointer-events: none;
+}
+
+@media (max-width: 700px) {
+  #saveWarning {
+    left: max(8px, env(safe-area-inset-left));
+    transform: none;
+    max-width: calc(100vw - 228px);
+    padding: 5px 6px;
+    line-height: 1.15;
+  }
+  #saveWarning span { display: none; }
+  body:has(#saveWarning:not([hidden])) .corner { padding: 0 6px; }
 }
 
 /* the cover */
