@@ -8,7 +8,7 @@ const { THREE: T, Ink: I, Land: L, Yard: Y, Ui: U, Game: G, Folk, Town, People }
 /* ---------- when ----------
    hours after it began: at 5.6 all of it has come down, at 36 it begins to go, at 53 it is gone */
 const LAID = 5.6, LIES = 36, GONE = 53, AGAIN = 8, NIGHT = 23.3; const clock = () => G.you.t + 9, dayOf = t => Math.floor((t + 5) / 24), night = n => n * 24 + NIGHT, E = () => F.ending, since = () => (F.snowT === undefined ? 1e9 : clock() - F.snowT);
-function next() { const last = F.snowT; let s = last === undefined ? night(4) : night(Math.floor((last - 4) / 24) + AGAIN); if (E() && !F.snowEnd) s = Math.min(s, night(dayOf(F.endAt || 0) + (root.Dance && root.Dance.first ? root.Dance.first() : 0))); if (last !== undefined) while (s < last + GONE + 6) s += 24; return s; }
+function next() { if (F.spring) return 1e9; const last = F.snowT; let s = last === undefined ? night(4) : night(Math.floor((last - 4) / 24) + AGAIN); if (E() && !F.snowEnd) s = Math.min(s, night(dayOf(F.endAt || 0) + (root.Dance && root.Dance.first ? root.Dance.first() : 0))); if (last !== undefined) while (s < last + GONE + 6) s += 24; return s; }
 let seen = null; function plan() {
   const c = clock(); if (F.training || !G.started) { seen = c; return; } if (since() > GONE) { let s = next(); if (s <= c) { if (seen === null || s < seen - .01) { s = night(Math.floor((c - 4) / 24)); if (seen === null && s < c) s = c; } if (s <= c) { F.snowT = s; F.snows = (F.snows || 0) + 1; if (E()) F.snowEnd = 1; } } } seen = c; }
 /* the sky and the ground, x hours after it began */

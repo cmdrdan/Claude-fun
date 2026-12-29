@@ -65,10 +65,10 @@ const line = x => (typeof x === 'function' ? x() : x), met = who => { F.met = F.
 for (const who in SAY) { const list = TALK[who], e = () => SAY[who][E()], same = () => E() && !days(); list.unshift(
   { id: who + 'now', first: true, when: same, run: async s => { met(who); for (const l of e().now) await s(line(l)); } },
   /* two things that are true whatever became of the engine */ ...list.filter(x => /^(errandbank|marlbank|hedgerway)$/.test(x.id)).map(x => ({ ...x, when: () => E() && x.when() })),
-  { id: who + 'next', first: true, when: () => E() && days() > 0, run: s => { met(who); return s(line(cycle(who + E(), e().later))); } },
+  { id: who + 'next', first: true, when: () => E() && days() > 0 && !F.spring, run: s => { met(who); return s(line(cycle(who + E(), e().later))); } },
   { id: who + 'still', again: true, when: same, run: s => s(line(e().still)) },
   { id: who + 'later', again: true, when: () => !!E(), run: s => { met(who); return s(line(cycle(who + E(), e().later))); } }); }
-for (const who of ['wick', 'reed', 'sedge']) { const e = () => THATCH[E()], same = () => E() && !days(); TALK[who].unshift({ id: 'thatchnow', first: true, when: same, run: async () => { met('thatchers'); await People.chorus(e().now[0]); } }, { id: 'thatchnext', first: true, when: () => E() && days() > 0, run: () => { met('thatchers'); return People.chorus(cycle('thatch' + E(), e().later)); } }, { id: 'thatchstill', again: true, when: same, run: () => People.chorus(e().still[0]) }, { id: 'thatchlater', again: true, when: () => !!E(), run: () => { met('thatchers'); return People.chorus(cycle('thatch' + E(), e().later)); } }); }
+for (const who of ['wick', 'reed', 'sedge']) { const e = () => THATCH[E()], same = () => E() && !days(); TALK[who].unshift({ id: 'thatchnow', first: true, when: same, run: async () => { met('thatchers'); await People.chorus(e().now[0]); } }, { id: 'thatchnext', first: true, when: () => E() && days() > 0 && !F.spring, run: () => { met('thatchers'); return People.chorus(cycle('thatch' + E(), e().later)); } }, { id: 'thatchstill', again: true, when: same, run: () => People.chorus(e().still[0]) }, { id: 'thatchlater', again: true, when: () => !!E(), run: () => { met('thatchers'); return People.chorus(cycle('thatch' + E(), e().later)); } }); }
 
 /* ---------- what is written up, and what is behind the doors ---------- */
 const PLACE = {
