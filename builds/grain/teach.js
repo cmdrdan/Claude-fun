@@ -16,7 +16,7 @@ let looseFor = 0;
 function teach(dt) {
   looseFor = G.loose ? looseFor + dt : 0; if (looseFor > .8) { U.nudge('Click the picture to look round.'); shown = ''; return; }
   if (F.training) { U.nudge(''); return; }
-  const t = taught(); if (yaw === null) { yaw = me.yaw; x0 = me.x; z0 = me.z; acts = G.acts; skips = U.skips; if ((F.mins || 0) > 2 || F.lab) for (const l of LESSONS) t[l.id] = t[l.id] || 1; }
+  const t = taught(); if (yaw === null) { yaw = me.yaw; x0 = me.x; z0 = me.z; acts = G.acts; skips = U.skips; if ((F.mins || 0) > 2 || F.lab && !F.visit) for (const l of LESSONS) t[l.id] = t[l.id] || 1; }
   if (!G.mode) { const d = Math.hypot(me.x - x0, me.z - z0); if (d < 1) walked += d; if (!G.turning) turned += Math.min(.3, Math.abs(Folk.wrap(me.yaw - yaw))); } yaw = me.yaw; x0 = me.x; z0 = me.z;
   if (was && !G.mode && /post|lock|climb|smith|fight/.test(was)) menuFor = 1; was = G.mode ? G.mode.name : null; if (rest > 0) rest -= dt;
   let l = null; for (const q of LESSONS) { if (t[q.id]) continue; if (q.done()) { t[q.id] = 1; continue; } if (!l && q.when() && !(q.gives && rest > 0)) l = q; }

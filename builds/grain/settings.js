@@ -9,7 +9,7 @@ const take = o => { if (o) for (const k in ok) if (o[k] !== undefined && ok[k](o
 let mine = false; try { const o = /[?&]lab/.test(location.search) ? null : JSON.parse(localStorage.getItem(KEY) || 'null'); if (o) { mine = true; take(o); } } catch (e) { /* nothing kept */ }
 /* an older game kept a few of these inside itself: they are taken from there once */
 G.settings = o => { if (!mine) take(o); apply(); };
-function keep() { mine = true; if (G.flags.lab) return; try { const o = {}; for (const k in FIRST) o[k] = look[k]; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* no storage: they hold until the page is closed */ } }
+function keep() { mine = true; if (G.flags.lab && !G.flags.visit) return; try { const o = {}; for (const k in FIRST) o[k] = look[k]; localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) { /* no storage: they hold until the page is closed */ } }
 function apply() { const d = document.documentElement; d.style.setProperty('--big', look.big); d.classList.toggle('large', look.big > 1); document.body.classList.toggle('calm', G.calm.matches); if (G.renderer) G.resize(); if (root.Sound && root.Sound.level) root.Sound.level(look.sound ? look.loud : 0, look.soft); }
 
 /* name, what may be chosen: [text, what it sets]; `now` says which is chosen */
