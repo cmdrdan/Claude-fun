@@ -27,7 +27,7 @@ kbd { font: 700 calc(15px * var(--big, 1))/1 var(--read); border: 1.5px solid cu
 /* thumbs */
 #thumbs { display: none; } body.touch #thumbs { display: block; } #stick { position: fixed; left: max(22px, env(safe-area-inset-left)); bottom: max(26px, env(safe-area-inset-bottom)); width: 118px; height: 118px; border-radius: 50%; border: 5px solid var(--oak2); box-shadow: 0 0 0 1.5px #1c1008, inset 0 0 0 1.5px #1c1008, inset 0 0 0 3px rgba(226, 178, 74, .5); background: rgba(40, 24, 10, .3); pointer-events: none; } #stick i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px; border-radius: 50%; background: radial-gradient(circle at 38% 32%, #f2ce7c, #b98028 62%, #7a4d14); border: 2px solid #1c1008; }
 #actB { position: fixed; right: max(20px, env(safe-area-inset-right)); width: 92px; height: 92px; border-radius: 50%; font-size: calc(16px * var(--big, 1)); line-height: 1.1; padding: 8px; bottom: max(40px, env(safe-area-inset-bottom)); }
-body.busy #stick { display: none; } body.touch #foot { padding: 0 214px 0 150px; } body.touch #promptKey { display: none; }
+body.busy #stick, body:has(#asks:not([hidden])) #stick { display: none; } body.touch #foot { padding: 0 214px 0 150px; } body.touch #promptKey { display: none; }
 /* with thumbs, what you can do always stands in the same place, under the right one, whoever is speaking */
 body.touch:not(.busy) #prompt { position: fixed; right: max(14px, env(safe-area-inset-right)); bottom: max(34px, env(safe-area-inset-bottom)); max-width: 188px; min-height: 56px; line-height: 1.15; justify-content: center; text-align: center; }
 /* sheets */
