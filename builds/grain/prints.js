@@ -22,7 +22,7 @@ let next = 0, last = -99, changed = false; const now = () => (G.you ? G.you.t : 
 /* how well the ground takes a print: earth takes it, grass does not, paving never */
 const soft = (x, z) => { if (I.weather.snow > .12) return root.Snow && root.Snow.on(x, L.h(x, z), z, 0) ? .95 * (1 - .85 * L.dew.trod(x, z)) : 0; const w = I.weather.wet; if (w < .22 || L.kindAt(1, x, z) > .3 || L.depth(x, z) > .02) return 0; return sm(.2, .6, w) * sm(.30, .50, Math.max(L.worn(x, z), L.kindAt(0, x, z) * .75)); };
 function step(x, z, yaw, left, k = 1) {
-  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, s = left ? -1 : 1; x += rx * .085 * s; z += rz * .085 * s; const deep = soft(x, z); if (deep < .08) return false; if (I.weather.snow > .12) k *= 1.22; const o = next * 4, w = .062 * k, l = .150 * k, t = now(); next = (next + 1) % N; last = t;
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = -fz, rz = fx, s = left ? -1 : 1; x += rx * .085 * s; z += rz * .085 * s; const deep = soft(x, z); if (deep < (I.weather.snow > .12 ? .30 : .08)) return false; if (I.weather.snow > .12) k *= 1.22; const o = next * 4, w = .062 * k, l = .150 * k, t = now(); next = (next + 1) % N; last = t;
   for (let c = 0; c < 4; c++) { const a = c === 0 || c === 3 ? -1 : 1, b = c < 2 ? -1 : 1, X = x + rx * w * a + fx * l * b, Z = z + rz * w * a + fz * l * b; P[(o + c) * 3] = X; P[(o + c) * 3 + 1] = L.h(X, Z) + .012; P[(o + c) * 3 + 2] = Z; A[(o + c) * 4 + 2] = deep * s; A[(o + c) * 4 + 3] = t; } changed = true; return true;
 }
 G.ready.push(sc => sc.add(mesh)); G.begun(() => { for (let i = 0; i < N * 4; i++) A[i * 4 + 3] = -99; last = -99; changed = true; });

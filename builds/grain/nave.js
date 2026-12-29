@@ -154,7 +154,7 @@ const LOOK = ['A shuttle, on a blue ground, and seven threads. The glazier has l
 G.on('pane', { label: p => (inside() && I.light.day > .15 && !me.load && G.cam.position.y < CH.y + 3 ? (p.n === 9 ? 'Look at the round window' : 'Look at the window') : null), act: p => { F.panes = (F.panes || 0) | (1 << p.n); U.say(F.panes === 1023 && once('allpanes') ? LOOK[p.n] + ' That is all ten of them. Every one has a path in it, down at the bottom, and it is always the same path.' : LOOK[p.n]); } });
 /* ================= eight ropes ================= */
 const NTH = ['lightest', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'heaviest'], PITCH = [2, 15 / 8, 5 / 3, 3 / 2, 4 / 3, 5 / 4, 9 / 8, 1]; let row = [], lastPull = -9, letGo = 0, told = 0;
-G.on('rope', { label: p => (me.load ? null : ropes[p.n].t < .9 ? null : `Pull the ${NTH[p.n]} rope`), act: p => pull(p.n) });
+/* on an evening when there is ringing, the ropes belong to whoever stands at them */ G.on('rope', { label: p => { const q = root.Ringing && root.Ringing.label(p.n); return q !== undefined ? q : me.load ? null : ropes[p.n].t < .9 ? null : `Pull the ${NTH[p.n]} rope`; }, act: p => { if (!(root.Ringing && root.Ringing.act(p.n))) pull(p.n); } });
 function pull(n) {
   const r = ropes[n], now = Folk.clock, H = root.Hands; r.t = 0; F.bell = (F.bell || 0) + 1; snd('cloth', { v: .5, x: r.position.x, y: CH.y + 1.5, z: r.position.z }); snd('bell', { x: CH.x + RING.x, y: CH.y + 9, z: CH.z, v: .5, pitch: PITCH[n], delay: .42, dull: .35 }); if (n === 7) Town.strike(); if (root.Birds && F.bell % 5 === 1) root.Birds.rouse(6, 12); H.R.to([.07, .16, -.42], [.5, .1, 0], 'grip', 14); H.L.to([-.02, .02, -.44], [.5, -.1, 0], 'grip', 14); letGo = .95;
   if (now - lastPull > 6) row = []; lastPull = now; row.push(n + 1); if (row.length > 40) row.shift(); const last = row.slice(-8).join(''), all = changes().slice(1, 16).map(x => x.join(''));
@@ -176,5 +176,5 @@ G.every(dt => {
   if (hum > 0) { hum = Math.max(0, hum - dt * 1.6); bellOld.rotation.z = Math.sin(hum * 60) * .004 * hum; }
   /* the loose slate, when it rains */ const mended = !!(root.Words && root.Words.mended()); own.uGap.value = mended ? 0 : 1; if (here && !mended && I.weather.rain > .08 && (drop -= dt) < 0) { drop = .7 + 2.2 * (1 - I.weather.rain) * (.6 + Math.random() * .8); snd('drip', { x: CH.x + HOLE[0], y: CH.y + .2, z: CH.z + HOLE[2], v: 1.2 }); }
 });
-root.Nave = { inside, changes, build, ropes, pull, sit, group, own, WIN, ROWS, HOLE, get open() { return !!ajar; }, get pull0() { return row; }, get atlas() { return atlas; } };
+root.Nave = { inside, changes, build, ropes, pull, PITCH, get paneMat() { return paneMat; }, get stone() { return stone; }, sit, group, own, WIN, ROWS, HOLE, get open() { return !!ajar; }, get pull0() { return row; }, get atlas() { return atlas; } };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

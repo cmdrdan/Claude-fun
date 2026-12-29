@@ -18,7 +18,7 @@ function over(o, t) { /* the weather asks: this is what it would be without snow
 /* ---------- on the ground ---------- */
 let laid = null, begun = null, fillT = 0, owe = 0; function ground() {
   const x = since(), forced = root.Weather && root.Weather.force; L.dew.snow = w.snow; I.U.uSnow.value = w.snow; if (forced) return; if (x > GONE) { if (laid) root.Prints.trail(null); laid = begun = null; return; }
-  if (begun !== F.snowT) { begun = F.snowT; if (x < LAID) { L.dew.fall(); root.Prints.trail(null); if (seenBefore) F.snowBy = ''; } } if (x >= LAID && laid !== F.snowT) { laid = F.snowT; L.dew.fall(); root.Prints.wipe(); write(); owe = seenBefore ? 0 : x - LAID; } seenBefore = true;
+  if (begun !== F.snowT) { begun = F.snowT; if (x < LAID) { L.dew.fall(); root.Prints.trail(null); } } /* a new snow is written by whoever is about in that night, also if one has slept right through it */ if (F.snowOf !== F.snowT) { F.snowOf = F.snowT; F.snowBy = ''; } if (x >= LAID && laid !== F.snowT) { laid = F.snowT; L.dew.fall(); root.Prints.wipe(); write(); owe = seenBefore ? 0 : x - LAID; } seenBefore = true;
 }
 let seenBefore = false; G.begun(() => { seen = null; laid = begun = null; seenBefore = false; });
 /* how long ago the ground was last untouched: what was trodden before that is not to be seen */
@@ -35,11 +35,12 @@ function look(R, scene, P) { if (w.snow < .003 && w.flakes < .01) { cx = 1e9; re
 /* ---------- in the air ---------- */
 let mesh = null; function build(scene) {
   const N = 6200, g = new T.InstancedBufferGeometry(), s = new Float32Array(N * 4); let q = 77; const r = () => (q = (q * 16807) % 2147483647) / 2147483647; g.setAttribute('position', new T.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); for (let i = 0; i < N; i++) s.set([r(), r(), r(), i % 5 < 2 ? 1 + r() : r()], i * 4); g.setAttribute('seed', new T.InstancedBufferAttribute(s, 4)); g.instanceCount = 0;
-  mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...I.U }, vertexShader: `attribute vec4 seed; uniform float uTime; uniform vec2 uWind; uniform sampler2D uAbove; uniform vec4 uAboveAt; varying vec2 v; varying float a; varying vec3 w;
+  mesh = new T.Mesh(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, side: T.DoubleSide, uniforms: { ...I.U }, vertexShader: `attribute vec4 seed; uniform float uTime; uniform vec2 uWind; uniform sampler2D uAbove; uniform vec4 uAboveAt; uniform vec4 uP[${I.U.uP.value.length}]; uniform float uPI[${I.U.uP.value.length}]; varying vec2 v; varying float a,lamp; varying vec3 w;
     void main(){ v=position.xy; vec3 c=cameraPosition; float big=step(1.,seed.w), k=fract(seed.w); vec3 box=mix(vec3(13.,9.,13.),vec3(46.,26.,46.),big); float fall=.75+.55*k; vec3 p=seed.xyz*box+vec3(uWind.x*.55,-fall,uWind.y*.55)*mod(uTime,2600.); float t=uTime*(.7+.8*k)+seed.x*60.; p.xz+=vec2(sin(t),cos(t*.83+seed.y*9.))*(.16+.20*k); p=c+mod(p-c,box)-box*.5; float d=distance(p,c);
       float s=mix(.0105,.030,big)*(.55+.9*k)+d*.00085; vec3 f=normalize(p-c), rt=normalize(cross(vec3(0.,1.,0.),f)), up=cross(f,rt); w=p+(rt*position.x+up*position.y)*s; a=smoothstep(.35,1.2,d)*smoothstep(box.x*.5,box.x*.38,d)*mix(1.,.85,big);
       vec2 ab=(p.xz-uAboveAt.xy)/max(uAboveAt.z,1.); if(uAboveAt.z>0.&&min(min(ab.x,ab.y),min(1.-ab.x,1.-ab.y))>0.&&p.y<uAboveAt.w-texture2D(uAbove,vec2(ab.x,1.-ab.y)).r*${I.DEEP.toFixed(1)}-.15) a=0.;
-      gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(w,1.):vec4(2.,2.,2.,1.); }`, fragmentShader: `${I.COMMON} varying vec2 v; varying float a; varying vec3 w; void main(){ float k=smoothstep(1.,.25,length(v))*a*.92; if(k<.02) discard; vec3 c=uFog*uFog*.55+vec3(.80,.86,.95)*(.10+.95*max(uDay,uDusk*.6)); gl_FragColor=vec4(tone(c),k); }` }));
+      /* what a lantern catches shows gold */ lamp=0.; if(a>0.) for(int i=0;i<${I.U.uP.value.length};i++) if(uPI[i]>.004){ float e=distance(uP[i].xyz,p)/uP[i].w; lamp+=uPI[i]/(1.+e*e*2.6)*smoothstep(2.6,.3,e); }
+      gl_Position=a>0.?projectionMatrix*viewMatrix*vec4(w,1.):vec4(2.,2.,2.,1.); }`, fragmentShader: `${I.COMMON} varying vec2 v; varying float a,lamp; varying vec3 w; void main(){ float k=smoothstep(1.,.25,length(v))*a*.92; if(k<.02) discard; /* at night a flake is always a little lighter than what is behind it */ float light=max(uDay,uDusk*.6); k*=mix(.72,1.,light); vec3 c=uFog*uFog*mix(1.25,.55,light)+vec3(.80,.86,.95)*(.17+.88*light)+vec3(1.,.70,.40)*min(lamp,1.6)*.75*(1.-.7*light); gl_FragColor=vec4(tone(c),k); }` }));
   mesh.frustumCulled = false; mesh.userData.noShade = true; mesh.renderOrder = 6; mesh.name = 'snow'; mesh.visible = false; scene.add(mesh); mesh.userData.all = N;
 }
 G.ready.push(build);
