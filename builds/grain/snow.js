@@ -17,7 +17,7 @@ function over(o, t) { /* the weather asks: this is what it would be without snow
 
 /* ---------- on the ground ---------- */
 let laid = null, begun = null, fillT = 0, owe = 0; function ground() {
-  const x = since(), forced = root.Weather && root.Weather.force; L.dew.snow = w.snow; I.U.uSnow.value = w.snow; if (forced) return; if (x > GONE) { if (laid) root.Prints.trail(null); laid = begun = null; return; }
+  const x = since(), forced = root.Weather && root.Weather.force; L.dew.snow = w.snow; I.U.uSnow.value = w.snow; if (root.Town.snowed) root.Town.snowed(w.snow); if (forced) return; if (x > GONE) { if (laid) root.Prints.trail(null); laid = begun = null; return; }
   if (begun !== F.snowT) { begun = F.snowT; if (x < LAID) { L.dew.fall(); root.Prints.trail(null); } } /* a new snow is written by whoever is about in that night, also if one has slept right through it */ if (F.snowOf !== F.snowT) { F.snowOf = F.snowT; F.snowBy = ''; } if (x >= LAID && laid !== F.snowT) { laid = F.snowT; L.dew.fall(); root.Prints.wipe(); write(); owe = seenBefore ? 0 : x - LAID; } seenBefore = true;
 }
 let seenBefore = false; G.begun(() => { seen = null; laid = begun = null; seenBefore = false; });
