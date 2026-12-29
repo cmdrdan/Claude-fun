@@ -2,7 +2,7 @@
    Rain lies longest where feet have worn the ground hollow. After it comes a rainbow, if the sun is low enough; and the morning after it, mist. */
 (function (root) {
 'use strict';
-const { THREE: T, Ink: I, Land: L, Ui: U, Game: G, Folk, Town } = root, F = G.flags, w = I.weather, calm = matchMedia('(prefers-reduced-motion: reduce)'), snd = (n, o) => root.Sound && root.Sound.play(n, o);
+const { THREE: T, Ink: I, Land: L, Ui: U, Game: G, Folk, Town } = root, F = G.flags, w = I.weather, calm = root.Game.calm, snd = (n, o) => root.Sound && root.Sound.play(n, o);
 const sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); }, H = (a, b) => L.hash(a * 3 + 11, b * 7 + 5);
 
 /* ---------- what each day brings: showers as [begins, ends], in hours counted from that day's midnight ---------- */

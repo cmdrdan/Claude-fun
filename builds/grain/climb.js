@@ -121,7 +121,7 @@ function simulate(you, L, player = {}) {
 }
 const api = { lines, roofLine, limits, Climber, route, crux, simulate, KIND, roofAt, forgeRoof, shedRoof, rackRoof, dist }; root.Climb = api; if (typeof module !== 'undefined' && module.exports) module.exports = api;
 if (!root.THREE || !root.Game) return;
-const T = root.THREE, { Ink: I, Yard: Y, Hands: H, Ui: U, Clay: C, Game: G } = root, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), calm = matchMedia('(prefers-reduced-motion: reduce)'), snd = (n, o) => root.Sound && root.Sound.play && root.Sound.play(n, o);
+const T = root.THREE, { Ink: I, Yard: Y, Hands: H, Ui: U, Clay: C, Game: G } = root, V = (x, y, z) => new T.Vector3(x, y, z), UP = V(0, 1, 0), calm = root.Game.calm, snd = (n, o) => root.Sound && root.Sound.play && root.Sound.play(n, o);
 const me = G.me, PALE_STONE = '#fbf3de', IRON = '#aab0b3', BRASS = '#c18a3a', kept = { n: {}, help: 0, said: {}, gate: 6, table: 0, brought: 0, t: 0 }; let world = null;
 Object.assign(C.POSE, {
   hook: { bend: [[.5, 1, .62], [.46, 1.05, .66], [.5, 1.02, .64], [.58, .95, .6]], fan: [.1, .03, -.04, -.13], thumb: [.62, .5, .35, .3] },
@@ -309,7 +309,7 @@ const mode = {
     for (const s of [1, -1]) { const go = P.aim >= 0 && (c.state === 'hang' || c.state === 'stand') && c.by(P.aim) === s && c.gap(P.aim).ok ? 1 : 0; P.ready[s] += (go - P.ready[s]) * Math.min(1, dt * 9); }
     me.x = P.eye.x; me.z = P.eye.z; me.y = P.eye.y - me.eye; mark(); rings();
   },
-  camera(cam) { if (!P) return false; /* a tall narrow window sees too little wall from here, so it is let see a little more */ if (cam.aspect < .7) { const f = mix(78, 92, P.perch || P.hop ? 0 : ease(Math.min(1, P.t / .8))); if (Math.abs(cam.fov - f) > .05) { cam.fov += (f - cam.fov) * .12; cam.updateProjectionMatrix(); P.wide = true; } } if (P.perch && !P.hop) { cam.position.copy(P.eye); if (!calm.matches) cam.position.y += Math.sin(P.t * 1.4) * .004; } else cam.position.copy(P.eye); cam.position.y -= me.dip || 0; cam.rotation.set(me.pitch, me.yaw, P.roll, 'YXZ'); return true; },
+  camera(cam) { if (!P) return false; /* a tall narrow window sees too little wall from here, so it is let see a little more */ if (cam.aspect < .7) { const f = mix(G.fov(), 92, P.perch || P.hop ? 0 : ease(Math.min(1, P.t / .8))); if (Math.abs(cam.fov - f) > .05) { cam.fov += (f - cam.fov) * .12; cam.updateProjectionMatrix(); P.wide = true; } } if (P.perch && !P.hop) { cam.position.copy(P.eye); if (!calm.matches) cam.position.y += Math.sin(P.t * 1.4) * .004; } else cam.position.copy(P.eye); cam.position.y -= me.dip || 0; cam.rotation.set(me.pitch, me.yaw, P.roll, 'YXZ'); return true; },
   pointer(kind, x, y, dx, dy, e) {
     if (!P) return; const locked = !!document.pointerLockElement, touch = e.pointerType === 'touch'; if (e.button === 2) return;
     if (locked) { if (kind === 'move') { P.by = 'look'; turn(dx, dy, 1); } if (kind === 'down') { if (P.perch) return hop(); P.by = 'look'; P.aim = pick(); grab(P.aim); } return; }
@@ -322,8 +322,9 @@ const mode = {
     const d = { ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1], ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0] }[code]; if (d) { step(...d); return true; } if (go) { grab(P.by === 'key' ? P.key : P.aim); return true; } return false;
   },
   act() { if (P && P.perch) hop(); else letGo(); },
+  look(dx, dy) { if (P) turn(dx * .7, dy * .7, 0); },
   resize() {},
-  end() { const p = P; P = null; rigDown(); if (p && p.wide && G.cam.aspect < .7) { G.cam.fov = 78; G.cam.updateProjectionMatrix(); } marked(null); document.body.classList.remove('climbing'); unpad(); U.$('#actB').hidden = true; if (p && !p.done) { const f = p.L.roof ? p.L.foot : p.eye; G.put(f.x, Math.max(p.L.floor, p.eye.y - me.eye), f.z, me.yaw, 0); if (p.eye.y - me.eye > p.L.floor + .2) { drop = 1; snd('climb.scrape', { x: me.x, y: me.y + 1, z: me.z, on: 'stone', v: .6 }); } p.o.onBack && p.o.onBack(); } },
+  end() { const p = P; P = null; rigDown(); if (p && p.wide && G.cam.aspect < .7) { G.cam.fov = G.fov(); G.cam.updateProjectionMatrix(); } marked(null); document.body.classList.remove('climbing'); unpad(); U.$('#actB').hidden = true; if (p && !p.done) { const f = p.L.roof ? p.L.foot : p.eye; G.put(f.x, Math.max(p.L.floor, p.eye.y - me.eye), f.z, me.yaw, 0); if (p.eye.y - me.eye > p.L.floor + .2) { drop = 1; snd('climb.scrape', { x: me.x, y: me.y + 1, z: me.z, on: 'stone', v: .6 }); } p.o.onBack && p.o.onBack(); } },
 };
 function turn(dx, dy, hard) { if (Math.abs(dx) + Math.abs(dy) > 340) return; /* some browsers send one wild jump when the pointer is caught */ const k = .0023 * G.look.speed; if (hard || P.perch) { me.yaw -= dx * k; me.pitch = clamp(me.pitch - dy * k * (G.look.invert ? -1 : 1), -1.45, 1.45); } else { P.lookY = clamp(P.lookY - dx * k, -1.6, 1.6); P.lookP = clamp(P.lookP - dy * k * (G.look.invert ? -1 : 1), -1.3, 1.3); } }
 function letGo() { G.leave(); }
