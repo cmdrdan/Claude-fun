@@ -192,7 +192,7 @@ G.on('scope', { label: () => (me.load ? null : 'Look through the glass'), act: (
 /* ================= Mr Vale's evening =================
    From seven he is on the roof, beside the glass. At half past nine he comes down the ladder, and somebody may be in his room */
 const PERCH = [.74, 4.3], TRAP = [4.05, -3.3], OVER = [[4.32, -2.4], [4.35, 2.4], [4.0, 4.1], [3.5, 4.25], [2.3, 3.95], [1.25, 3.95]]; let was = null, due = 0, capped = -1; const spot3 = (a, b) => [K.x + a, K.z + b];
-function stand(v, a, b, y, yaw) { v.led = true; v.abed = false; v.watches = false; v.path = null; v.arrived = true; v.what = ''; v.py = K.y + y; root.People.place(v, ...spot3(a, b), yaw); v.solid.on = true; }
+function stand(v, a, b, y, yaw) { v.led = true; v.abed = false; v.watches = false; v.path = null; v.arrived = true; v.what = ''; v.py = K.y + y; root.People.place(v, ...spot3(a, b), yaw); v.solid.on = v.g.visible = true; }
 function indoors(v) { v.led = false; v.path = null; v.at2 = null; const g = v.day[v.k === undefined ? v.day.length - 1 : v.k][1](); v.py = undefined; root.People.place(v, g.x, g.z, g.yaw); v.goal = g; v.arrived = true; v.k = v.day.length - 1; v.abed = true; v.g.visible = v.solid.on = false; v.place.off = true; }
 function evening(up, inside) {
   const v = W().vale; if (!v || v.x === undefined || F.training || (root.Dance && root.Dance.on)) return; const h = hour(), in2 = v.abed && !v.at2, dry = I.weather.rain < .25, now = home(), came = was === false && now; was = now;

@@ -232,5 +232,5 @@ const inInn = [['hob', 1], ['jory', 4], ['wat', 2], ['anna', 4], ['marl', 7], ['
 G.every(dt => {
   G.bustle = false; if (queue.length && (wait -= dt) <= 0) { const c = queue.shift(); born(c, CAST.indexOf(c)); wait = G.started ? .12 : 0; } const hour = G.started ? G.hourNow() % 24 : 9.5; for (const p of list) live(p, dt, hour); for (const [k, i] of inInn) if (W[k] && W[k].arrived) W[k].what = W[k].k === i ? 'drink' : W[k].what === 'drink' ? '' : W[k].what; if (W.pell) W.pell.what = 'wipe'; for (const b of beasts) roam(b, dt); for (const b of brass) march(b, dt); if ((bankT -= dt) < 0) { bankT = 1.5; bankV = bank(); yours(); } });
 G.begun && G.begun(() => { for (const p of list) p.k = undefined; });
-root.People = { W, chorus, passed, walked, get list() { return list; }, CAST, way, send, place, nodes, bank: () => bankV, bankOpen, beasts, brass, ready, born, at, under, get queue() { return queue; }, dust };
+root.People = { W, chorus, passed, walked, get list() { return list; }, CAST, way, send, place, nodes, bank: () => bankV, bankOpen, beasts, brass, ready, born, live, at, under, get queue() { return queue; }, dust };
 })(typeof globalThis !== 'undefined' ? globalThis : this);

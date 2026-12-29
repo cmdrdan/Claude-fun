@@ -526,7 +526,7 @@ function loop(name, o = {}, mild) {
 }
 const Sound = {
   /* how many beats into the fiddle's tune it is just now; null if nobody can hear it. For whoever is dancing */
-  airBeat() { if (!E || !on || E.ctx.state !== 'running') return null; const L = E.loops.find(l => l.kind === 'fiddle'); if (!L || !L.notes || !(L.o.v > .01)) return null; const t = E.ctx.currentTime; let n = null; for (const q of L.notes) if (q.at <= t) n = q; return n ? n.b + Math.min(n.d, (t - n.at) / n.beat) : null; },
+  airBeat() { if (!E || !on || E.ctx.state !== 'running') return null; const L = E.loops.find(l => l.kind === 'fiddle' && l.notes && l.o.v > .01); if (!L) return null; const t = E.ctx.currentTime; let n = null; for (const q of L.notes) if (q.at <= t) n = q; return n ? n.b + Math.min(n.d, (t - n.at) / n.beat) : null; },
   start, loop, missing, names: Object.keys(D), loops: Object.keys(LOOPS), fault: null,
   play(name, o) { if (!D[name] || D[name].bed) { miss(name); return null; } if (root.Pad) root.Pad.felt(name, o); if (!E || !on || E.ctx.state === 'suspended' && E.t > 0) return null; try { return E.play(name, o); } catch (e) { Sound.fault = String(e && e.stack || e); return null; } },
   on(v) { on = !!v; if (!E) { if (on && root.Game && root.Game.started) start(); return; } const g = E.master.gain, t = E.ctx.currentTime; g.cancelScheduledValues(t); g.setTargetAtTime(on ? allOf : 0, t, .05); if (on) wakeUp(); else setTimeout(() => { if (!on) E.ctx.suspend(); }, 350); },
