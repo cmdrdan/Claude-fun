@@ -19,7 +19,7 @@ const api = {
   free(yes) { freeMouse = yes; if (!yes && again) { again = false; lock(); } if (yes) { if (document.pointerLockElement) { again = true; gave = true; document.exitPointerLock(); } for (const k in keys) keys[k] = false; stick.x = stick.y = 0; } },
   /* turn to look at a point, smoothly: returns nothing, runs over `secs` */
   face(x, y, z, secs = .45, soft) { const dx = x - me.x, dz = z - me.z, yaw = Math.atan2(-dx, -dz), pitch = Math.atan2(y - (me.y + me.eye), Math.hypot(dx, dz)); turn = { y0: me.yaw, y1: me.yaw + Math.atan2(Math.sin(yaw - me.yaw), Math.cos(yaw - me.yaw)), p0: me.pitch, p1: pitch, t: 0, secs, soft }; },
-  put(x, y, z, yaw, zone) { if (y === undefined || y === null) y = L.h(x, z); me.x = x; me.y = y; me.z = z; me.vy = 0; if (yaw !== undefined) me.yaw = yaw; if (zone !== undefined) me.zone = zone; }, save, wipe, hour: h => { shadeAt = -1; you.t += ((h - hourNow()) % 24 + 24) % 24; }, start, resize, shade: () => (shadeAt = -1),
+  put(x, y, z, yaw, zone) { if (y === undefined || y === null) y = L.h(x, z); me.x = x; me.y = y; me.z = z; me.vy = 0; if (yaw !== undefined) me.yaw = yaw; if (zone !== undefined) me.zone = zone; }, save, wipe, hour: h => { shadeAt = -1; you.t += ((h - hourNow()) % 24 + 24) % 24; }, start, resize, shade: () => { shadeAt = -1; api.shades++; },
   /* a meaningful use, with everything that follows from it. Practices call this and nothing else */
   use(event, target, rating) { const r = you.use(event, target, rating); for (const f of used) f(event, r, target); return r; }, used: f => used.push(f),
 };
@@ -98,7 +98,7 @@ function advance(dt) {
 }
 api.advance = advance;
 /* hours go by at once: practices settle, grass grows back, and everybody else's feet go on */
-api.sleep = hours => { you.pass(hours); L.heal(hours); if (root.People) root.People.passed(hours); shadeAt = -1; };
+api.shades = 0; api.sleep = hours => { you.pass(hours); L.heal(hours); if (root.People) root.People.passed(hours); shadeAt = -1; };
 /* look and press, as a player would: says what was offered, and takes it */
 api.says = p => (on[p.kind] ? on[p.kind].label(p) : null); Object.defineProperty(api, 'near', { get: () => near, configurable: true });
 api.press = (take = true) => { cam.position.set(me.x, me.y + me.eye, me.z); cam.rotation.set(me.pitch, me.yaw, 0, 'YXZ'); cam.updateMatrixWorld(); seek(); const t = near ? near.text : null; if (take && near) act(); return t; };
@@ -113,7 +113,7 @@ function frame(now) {
   const bob = calm.matches ? 0 : 1, w = 1 + .5 * you.axes.Frame; if (!started) { const c = api.coverAt; cam.position.set(c.x, c.y, c.z); cam.rotation.set(c.pitch, c.yaw + (calm.matches ? 0 : Math.sin(now / 9000) * .03), 0, 'YXZ'); } else if (!(mode && mode.camera && mode.camera(cam, dt))) { cam.position.set(me.x, me.y + me.eye - (me.dip || 0) - Math.abs(Math.sin(me.phase)) * .028 * me.speed * w * bob, me.z); cam.rotation.set(me.pitch, me.yaw, me.lean + Math.sin(me.phase) * .0035 * me.speed * w * bob, 'YXZ'); } cam.updateMatrixWorld();
   const h = started ? hourNow() : api.coverHour, P = cam.position; I.hour(h); const lantern = (1 - I.light.day) * (me.dark || 1); I.lamp(0, P.x - .2, P.y - .35, P.z, 3.2, started ? (.10 + .62 * lantern) * (1 - I.light.day) : 0); I.U.uIn.value += (((me.zone || (parts.roofed && parts.roofed())) ? 1 : 0) - I.U.uIn.value) * Math.min(1, dt * 3); parts.lamps && parts.lamps(h);
   /* the picture of the shadows is taken again when you have gone some way, when the sun has moved, and when somebody walks near you */
-  cam.getWorldDirection(ahead); const GL = api.glass, PX = GL ? GL.x : P.x, PZ = GL ? GL.z : P.z, sx = GL ? GL.x : P.x + ahead.x * 11, sz = GL ? GL.z : P.z + ahead.z * 11, s = Math.floor(h * 8), wide = s !== shadeAt || Math.hypot(PX - wideX, PZ - wideZ) > (GL ? 14 : 30); tick++; if (wide || Math.hypot(sx - shadeX, sz - shadeZ) > 3 || ((parts.moving || api.bustle) && tick % 3 === 0)) { shadeAt = s; shadeX = sx; shadeZ = sz; if (wide) { wideX = PX; wideZ = PZ; } L.lod(PX, PZ, lodK); I.shadows(R, scene, { x: sx, y: L.h(sx, sz), z: sz }, wide, small ? 1536 : 2048); } L.upload(R);
+  cam.getWorldDirection(ahead); const GL = api.glass, PX = GL ? GL.x : P.x, PZ = GL ? GL.z : P.z, sx = GL ? GL.x : P.x + ahead.x * 11, sz = GL ? GL.z : P.z + ahead.z * 11, s = Math.floor(h * 8), wide = s !== shadeAt || Math.hypot(PX - wideX, PZ - wideZ) > (GL ? 14 : 30); tick++; if (wide || Math.hypot(sx - shadeX, sz - shadeZ) > 3 || ((parts.moving || api.bustle) && tick % 3 === 0)) { shadeAt = s; shadeX = sx; shadeZ = sz; if (wide) { wideX = PX; wideZ = PZ; } L.lod(PX, PZ, lodK); I.shadows(R, scene, { x: sx, y: L.h(sx, sz), z: sz }, wide, small ? 1536 : 2048); } if (root.Snow) root.Snow.look(R, scene, P); L.upload(R);
   H.update(dt, cam, you.axes, best(), me); if (started) seek(); R.clear(); R.render(scene, cam); if (started && !(mode && mode.noHands)) { R.clearDepth(); R.render(H.scene, cam); }
 }
 

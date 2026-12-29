@@ -13,7 +13,7 @@ function at(t) {
   const o = { cloud: 0, rain: 0, wet: 0, mist: 0, bow: 0 }, n = Math.floor(t / 24); for (const d of [n - 1, n]) for (const [a, b] of showers(d)) { const x = t - d * 24, c = sm(a - 1.5, a - .1, x) * (1 - sm(b - .35, b + .7, x)), r = sm(a, a + .4, x) * (1 - sm(b - .3, b + .12, x)); o.cloud = Math.max(o.cloud, c); o.rain = Math.max(o.rain, r); o.wet = Math.max(o.wet, sm(a, a + .55, x) * (1 - sm(b + .5, b + 4.6, x))); o.bow = Math.max(o.bow, sm(b - .25, b + .2, x) * (1 - sm(b + .8, b + 1.7, x))); }
   const h = t - n * 24; o.mist = Math.max(mist(n) * sm(3.6, 5.6, h) * (1 - sm(7.4, 10.4, h)), mist(n + 1) * .35 * sm(21.5, 24, h), mist(n) * .35 * (1 - sm(1.5, 3.8, h))); o.mist = Math.max(o.mist, .22 * o.wet * (1 - o.rain)); return o;
 }
-let force = null; const now = () => (G.started ? force || at(9 + G.you.t) : { cloud: 0, rain: 0, wet: 0, mist: 0, bow: 0 });
+let force = null; const CLEAR = { cloud: 0, rain: 0, wet: 0, mist: 0, bow: 0, snow: 0, flakes: 0 }, now = () => { if (!G.started) return CLEAR; if (force) return force; const t = 9 + G.you.t, o = { ...CLEAR, ...at(t) }; return root.Snow ? root.Snow.over(o, t) : o; };
 
 /* ---------- rain that can be seen ---------- */
 let mesh = null; const roof = { value: 0 }; let under = 0;
@@ -26,8 +26,8 @@ function build(scene) {
   mesh.frustumCulled = false; mesh.userData.noShade = true; mesh.renderOrder = 6; mesh.name = 'rain'; mesh.visible = false; scene.add(mesh);
 }
 /* dew: from three in the morning, under a clear sky; by half past ten the sun has had it */
-let dewDay = null; function dewy() { const h = G.hourNow() % 24, d = G.started ? Math.floor((G.you.t + 9 - 3) / 24) : 0; if (dewDay !== d) { if (dewDay !== null) L.dew.fall(); dewDay = d; } I.U.uDew.value = sm(3, 5.4, h) * (1 - sm(8, 10.6, h)) * (1 - w.wet) * (1 - .75 * w.cloud); }
-const key = ['cloud', 'rain', 'wet', 'mist', 'bow']; function follow() { const o = now(); for (const k of key) w[k] = o[k]; }
+let dewDay = null; function dewy() { const h = G.hourNow() % 24, d = G.started ? Math.floor((G.you.t + 9 - 3) / 24) : 0; if (dewDay !== d) { if (dewDay !== null && w.snow < .05) L.dew.fall(); dewDay = d; } I.U.uDew.value = sm(3, 5.4, h) * (1 - sm(8, 10.6, h)) * (1 - w.wet) * (1 - .75 * w.cloud) * (1 - Math.min(1, w.snow * 12)); }
+const key = ['cloud', 'rain', 'wet', 'mist', 'bow', 'snow', 'flakes']; function follow() { if (root.Snow && !force) root.Snow.plan(); const o = now(); for (const k of key) w[k] = o[k]; if (root.Snow) root.Snow.ground(); }
 let wasRain = 0, said = 0; /* coming back into rain is not the same as rain beginning */ G.begun(() => { wasRain = 1; said = 8; });
 function each(dt) {
   follow(); const me = G.me, in0 = me.zone || (G.parts.roofed && G.parts.roofed()); under += ((in0 ? 1 : 0) - under) * Math.min(1, dt * 7); roof.value = under; if (mesh) { mesh.visible = w.rain > .02 && under < .98; mesh.geometry.instanceCount = Math.round(mesh.geometry.userData.all * (.3 + .7 * w.rain) * (I.U.uLite.value ? .6 : 1) * (calm.matches ? .5 : 1)); }
@@ -55,6 +55,6 @@ G.ready.push(() => {
   rain('marl', 'More water, more wheel. More wheel, more flour.', 'Nobody has ever thanked the rain for a loaf.');
   rain('midwife', 'They always come in the rain. I do not know why. Perhaps they hear it, and want to see.');
 });
-root.Weather = { at, showers, mist, follow, get force() { return force; }, set force(o) { force = o ? { cloud: 0, rain: 0, wet: 0, mist: 0, bow: 0, ...o } : null; follow(); G.shade(); } };
+root.Weather = { at, showers, mist, follow, get force() { return force; }, set force(o) { force = o ? { ...CLEAR, ...o } : null; follow(); G.shade(); } };
 void Town;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

@@ -2,7 +2,7 @@
 (function (root) {
 'use strict';
 const T = root.THREE, V2 = (x, y) => new T.Vector2(x, y); T.ColorManagement.enabled = false; /* before the first colour is made: the shaders do the squaring themselves */
-const WOOD = 0, RINGS = 1, STONE = 2, CLOTH = 3, METAL = 4, GROUND = 5, WALL = 6, SHINGLE = 7, LEAF = 8, FLAG = 9, THATCH = 10, GLASS = 11, BARK = 12, ROCK = 13, LAMPS = 8;
+const WOOD = 0, RINGS = 1, STONE = 2, CLOTH = 3, METAL = 4, GROUND = 5, WALL = 6, SHINGLE = 7, LEAF = 8, FLAG = 9, THATCH = 10, GLASS = 11, BARK = 12, ROCK = 13, LAMPS = 8, WIDE = 240, DEEP = 170;
 
 /* ---------- noise that repeats without a seam: r soft clouds, g fine streaks, b pebbles, a broad patches ---------- */
 function noiseTile(N = 512) {
@@ -19,10 +19,10 @@ const U = {
   uShade: { value: null }, uShadeM: { value: new T.Matrix4() }, uShade2: { value: null }, uShadeM2: { value: new T.Matrix4() }, uShadeOn: { value: 0 },
   uFog: { value: new T.Vector3(.8, .88, .94) }, uFogK: { value: .0024 }, uSpy: { value: new T.Vector3(0, 0, 0) }, uFlash: { value: 0 }, uLite: { value: 0 }, uIn: { value: 0 }, uMist: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uHour: { value: 24 }, uNoise: { value: noiseTile() }, uLeaf: { value: flat([90, 130, 60, 255]) },
   /* the land: how high, what kind, how worn; one box for all three */
-  uHigh: { value: flat([0], T.RedFormat) }, uLand: { value: flat([0, 0, 0, 255]) }, uWear: { value: flat([0], T.RedFormat) }, uTrod: { value: flat([0], T.RedFormat) }, uDew: { value: 0 }, uBox: { value: new T.Vector4(-204.8, -204.8, 409.6, 409.6) }, uWind: { value: V2(.8, .35) },
+  uHigh: { value: flat([0], T.RedFormat) }, uLand: { value: flat([0, 0, 0, 255]) }, uWear: { value: flat([0], T.RedFormat) }, uTrod: { value: flat([0], T.RedFormat) }, uDew: { value: 0 }, /* snow: how much of it lies, and what the valley looks like from straight above, so that none lies under a roof. uAboveAt: a corner, how wide, and the height it was seen from */ uSnow: { value: 0 }, uAbove: { value: flat([0], T.RedFormat) }, uAboveAt: { value: new T.Vector4(0, 0, 0, 0) }, uBox: { value: new T.Vector4(-204.8, -204.8, 409.6, 409.6) }, uWind: { value: V2(.8, .35) },
 };
 const COMMON = `
-uniform vec3 uSpy; uniform float uTime,uSunI,uAmb,uDay,uDusk,uFogK,uFlash,uLite,uIn,uMist,uCloud,uRain,uWet; uniform vec3 uSun,uFog; uniform sampler2D uNoise;
+uniform vec3 uSpy; uniform float uTime,uSunI,uAmb,uDay,uDusk,uFogK,uFlash,uLite,uIn,uMist,uCloud,uRain,uWet,uSnow; uniform vec3 uSun,uFog; uniform sampler2D uNoise;
 float h1(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 float sn(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 vec2 h2(vec2 p){ return vec2(h1(p),h1(p+17.17)); }
@@ -54,13 +54,15 @@ float tap(sampler2D m,vec3 p,float b){ vec2 z=vec2(textureSize(m,0)), u=p.xy*z-.
 float shade(){ if(uShadeOn<.5) return 1.; vec3 p=vS.xyz*.5+.5; vec2 e=min(p.xy,1.-p.xy); float in1=smoothstep(.0,.06,min(e.x,e.y)); float far=1.; if(in1<1.){ vec3 q=vS2.xyz*.5+.5; vec2 e2=min(q.xy,1.-q.xy); if(min(e2.x,e2.y)>0.&&q.z<1.) far=mix(1.,tap(uShade2,q,.0012),smoothstep(0.,.05,min(e2.x,e2.y))); } if(in1<=0.||p.z>1.) return far; return mix(far,tap(uShade,p,.00042),in1); }
 vec3 light(vec3 n,vec3 V,float ao,float wrap,float fill,out float sh){
   sh=uSunI>.01?shade():0.; vec3 sc=sunCol(); float nd=dot(n,uSun), nl=max((nd+wrap)/(1.+wrap),0.);
-  vec3 sky=mix(vec3(.13,.20,.44),mix(vec3(.36,.54,.92),vec3(.66,.55,.84),uDusk),max(uDay,uDusk*.8)); sky=mix(sky,vec3(dot(sky,vec3(.30,.45,.25)))*vec3(.96,1.,1.07),uCloud*.75); vec3 bounce=mix(vec3(.05,.07,.12),vec3(.40,.38,.22),max(uDay,uDusk*.7));
+  vec3 sky=mix(vec3(.13,.20,.44),mix(vec3(.36,.54,.92),vec3(.66,.55,.84),uDusk),max(uDay,uDusk*.8)); sky=mix(sky,vec3(dot(sky,vec3(.30,.45,.25)))*vec3(.96,1.,1.07),uCloud*.75); vec3 bounce=mix(vec3(.05,.07,.12),vec3(.40,.38,.22),max(uDay,uDusk*.7)); if(uSnow>.004) bounce=mix(bounce,sky*.82+sc*uSunI*.16,min(1.,uSnow*1.2)*(1.-.7*uIn)); /* white ground lights everything from below */
   vec3 c=mix(bounce,sky,n.y*.5+.5)*uAmb*1.75*ao+sc*uSunI*nl*sh*2.15+fill*uAmb*vec3(1.,.95,.88)*(.35+.65*max(dot(n,V),0.))*1.2;
   for(int i=0;i<${LAMPS};i++){ if(uPI[i]<.004) continue; vec3 d=uP[i].xyz-vW; float r=length(d), a=uPI[i]*(1./(1.+r*r/(uP[i].w*uP[i].w)))*(.3+.7*max(dot(n,d/r),0.))*smoothstep(uP[i].w*7.,uP[i].w*2.,r); c+=vec3(1.,.64,.33)*a*2.0*mix(1.,ao,.6); }
   return c; }`;
 const FRAG = `
 ${COMMON}${LIGHT}
-varying vec3 vG; varying vec3 vC; varying vec4 vK; uniform float uFill,uGlow,uOut,uGold; uniform vec3 uTint; uniform vec4 uRub[4]; uniform float uHour,uDew; uniform sampler2D uLand,uWear,uLeaf,uTrod;
+varying vec3 vG; varying vec3 vC; varying vec4 vK; uniform float uFill,uGlow,uOut,uGold; uniform vec3 uTint; uniform vec4 uRub[4]; uniform float uHour,uDew; uniform sampler2D uLand,uWear,uLeaf,uTrod,uAbove; uniform vec4 uAboveAt;
+/* is there nothing over this place? what is higher than anything seen from above has come since, and walks about: no snow on that */
+float open(vec2 a,float y,float ny){ float e=.6/1024., s=0., t=.26+.34*(1.-ny); for(int j=0;j<2;j++) for(int i=0;i<2;i++){ float d=y-(uAboveAt.w-texture2D(uAbove,vec2(a.x,1.-a.y)+vec2(float(i)-.5,float(j)-.5)*2.*e).r*${DEEP.toFixed(1)}); s+=step(-t,d)*step(d,.34); } return s*.25; }
 /*decl*/
 /* turns a painted height into a leaning surface, without needing any directions stored in the mesh */
 /* close to the eye the slope is measured dot by dot: the quick way works in blocks of four dots, and folds a hand away show it as steps */
@@ -72,7 +74,7 @@ float fold(vec2 g,float k){ return soft(vec2(g.y*3.4+g.x*.35,g.x*.55))*.62+soft(
 vec3 bump(vec3 n,float h,float s){ vec3 dx=dFdx(vW),dy=dFdy(vW); float hx=dFdx(h),hy=dFdy(h); vec3 r1=cross(dy,n),r2=cross(n,dx); float det=dot(dx,r1); vec3 gr=s*sign(det)*(hx*r1+hy*r2); float a=abs(det), l=length(gr), m=a*1.15; if(l>m) gr*=m/l; /* a relief may lean, but never stand on end: that drew chains of black dots */ return normalize(a*n-gr); }
 void main(){
   float ty=floor(vK.x+.5), wear=vK.y, gloss=ty>3.5&&ty<4.5?vK.z:0., emit=vK.w; vec3 gg=vG; /*warp*/
-  vec3 n=normalize(vN); if(!gl_FrontFacing&&ty!=8.) n=-n; vec3 V=normalize(cameraPosition-vW), alb=vC*uTint; alb*=alb; vec2 q=gg.xy; float s=gg.z, S=floor(gg.z*128.+.5)/128., ao=1., wrap=0., spec=.03, shin=18., thru=0., sm=0.; vec3 add=vec3(0.);
+  vec3 n=normalize(vN); if(!gl_FrontFacing&&ty!=8.) n=-n; vec3 n0=n; vec3 V=normalize(cameraPosition-vW), alb=vC*uTint; alb*=alb; vec2 q=gg.xy; float s=gg.z, S=floor(gg.z*128.+.5)/128., ao=1., wrap=0., spec=.03, shin=18., thru=0., sm=0.; vec3 add=vec3(0.);
   float px=length(vec2(length(dFdx(vW)),length(dFdy(vW)))), near=smoothstep(.05,.008,px); vec2 at=(vW.xz-uBox.xy)/uBox.zw; float up=vW.y-high(vW.xz); if(ty!=5.&&ty!=8.&&up>-.4) ao*=mix(.52,1.,smoothstep(-.05,.75,up));
   if(uOut>0.){ gl_FragColor=vec4(min(uTint*.09,1.),1.); return; }
   float rub=0.; if(ty<2.5||ty>3.5&&ty<4.5||ty>5.5&&ty<7.5||ty>11.5) for(int i=0;i<4;i++) if(uRub[i].w>0.) rub=max(rub,uRub[i].w*smoothstep(.46,.05,length((vW-uRub[i].xyz)*vec3(1.,.8,1.)))); wear=max(wear,rub);
@@ -135,6 +137,17 @@ void main(){
     float mo=smoothstep(.42,.95,vN.y*.75+(w1-.5)*1.1+(.4-up*.12)*.30+(n2-.5)*.5); alb=mix(alb,vec3(.15,.20,.05)*(.55+.6*hg),mo*.72); n=bump(n,hg,.020*fine*(1.-.4*mo)); }
   if(uWet>.01&&(ty>5.5&&ty<7.5||ty>9.5&&ty<10.5||ty>11.5)){ float k=uWet*mix(.35,1.,smoothstep(-.1,.45,n.y)); alb*=1.-.34*k; spec=mix(spec,.13,k); shin=mix(shin,34.,k); }
   if(rub>.01){ /* where hands go: smooth, pale and shining */ float rb=rub*smoothstep(.05,.6,texture2D(uNoise,gg.xy*.9+gg.z).g+rub*.5); alb=mix(alb,alb*vec3(1.85,1.55,1.15)+vec3(.03,.021,.009),rb*.85); spec=mix(spec,.17,rb); shin=mix(shin,46.,rb); }
+  if(uSnow>.004&&n0.y>-.1&&(ty<8.5||ty>9.5)&&(ty<10.5||ty>11.5)){ /* snow, on whatever looks up at the sky */
+    vec2 w=vW.xz; bool gr=ty>4.5&&ty<5.5, lf=ty>7.5&&ty<8.5; float far=length(cameraPosition-vW); vec4 a1=texture2D(uNoise,w*.061), a2=texture2D(uNoise,w*.53), a3=texture2D(uNoise,w*2.7); float op=1.;
+    vec2 ab=(w+(a2.rg-.5)*.36-uAboveAt.xy)/max(uAboveAt.z,1.), e=min(ab,1.-ab); if(lf){ /* what climbs a wall is dry under the eaves */ if(uAboveAt.z>0.&&min(e.x,e.y)>.002) op=1.-.93*step(vW.y+.12,uAboveAt.w-texture2D(uAbove,vec2(ab.x,1.-ab.y)).r*${DEEP.toFixed(1)}); } else { if(uAboveAt.z>0.&&min(e.x,e.y)>.002) op=open(ab,vW.y,n0.y); else if(!gr&&!(ty>6.5&&ty<7.5)&&!(ty>9.5&&ty<10.5)) op=.8*step(60.,far); }
+    op*=smoothstep(2.7,3.5,distance(w,vec2(-127.6,78.2))); /* Sib's mound is warm */
+    if(ty<.5&&uIn>.01&&vW.y>cameraPosition.y) op*=1.-uIn*step(far,10.); /* the boards under a roof, seen from the room */
+    float tilt=lf?smoothstep(.10,.70,n0.y+(a2.r-.5)*.70+(a3.r-.5)*.12):gr?smoothstep(mix(.58,.46,smoothstep(40.,160.,far)),mix(.80,.70,smoothstep(40.,160.,far)),n0.y+(a2.g-.5)*.16+(a3.r-.5)*.08):ty>6.5&&ty<7.5||ty>9.5&&ty<10.5?smoothstep(.18,.52,n0.y+(a2.g-.5)*.24+(a3.r-.5)*.12):smoothstep(.40,.70,n0.y+(a2.g-.5)*.20+(a3.r-.5)*.10), ww=0., tr=0., sh0=0.; vec3 up1=lf?n0:normalize(n0+vec3(0.,.8,0.)); vec2 slope=vec2(0.);
+    if(gr){ float il=1.-smoothstep(.5,.535,max(abs(at.x-.5),abs(at.y-.5))); vec4 l=texture2D(uLand,at)*il; ww=max(texture2D(uWear,at).r,l.r*.75)*il; tr=texture2D(uTrod,at).r*il; sh0=l.a; if(far<70.&&il>.5){ float e=.34/uBox.z, a=texture2D(uTrod,at+vec2(e,0.)).r, b=texture2D(uTrod,at-vec2(e,0.)).r, c=texture2D(uTrod,at+vec2(0.,e)).r, d=texture2D(uTrod,at-vec2(0.,e)).r; slope=vec2(a-b,c-d); tr=min(1.,(tr*1.5+a+b+c+d)*.2); } }
+    float need=.06+.40*(a1.r*.45+a2.r*.40+a3.g*.15)+.24*ww+.15*max(dot(n0,uSun),0.)*uDay-.12*sh0, lie=tilt*op*smoothstep(need-.10,need+.07,uSnow*.96);
+    if(lie>.004){ float k=tr+((a3.r-.5)*.34+(a2.b-.5)*.42)*(1.-abs(2.*tr-1.)), pressed=smoothstep(.05,.36,k), slush=smoothstep(.44,.84,k); vec3 s0=mix(vec3(.560,.615,.725),vec3(.665,.700,.775),a1.g*.5+a2.b*.5); s0=mix(s0,s0*vec3(.60,.68,.80)*(.74+.52*a3.g),pressed); s0=mix(s0,mix(s0*.62,alb*1.15+.03,.55),slush); lie*=1.-smoothstep(.90,1.,tr+(a3.g-.5)*.16);
+      vec3 sn1=normalize(up1+vec3(slope.x,0.,slope.y)*.62*(1.-.4*slush)); sn1=bump(sn1,a1.r*.55+a2.r*.060+a3.r*(.006+.010*pressed),smoothstep(.06,.004,px)*(lf?0.:1.)); alb=mix(alb,s0,lie); n=normalize(mix(n,sn1,lie)); ao=mix(ao,mix(ao,1.,.65),lie); add*=1.-lie; spec=mix(spec,.05,lie); shin=mix(shin,12.,lie); sm*=1.-lie; thru*=1.-.75*lie; wrap=mix(wrap,.16,lie);
+      if(far<11.&&pressed<.6){ vec2 gi=mod(floor(w*120.),613.); float g=step(.9948,h1(vec2(h1(gi+.37)*71.3+floor((V.x+V.y)*13.)*.17,h1(gi.yx*1.31+5.1)*53.9+floor((V.z-V.y)*13.)*.23))); spec=mix(spec,11.,g*lie*smoothstep(11.,2.5,far)); shin=mix(shin,3.,g*lie); } } }
   /*late*/
   float sh; vec3 li=light(n,V,ao,wrap,uFill,sh), c=alb*li+add; vec3 sc=sunCol()*uSunI;
   if(thru>0.){ float bk=max(dot(-n,uSun),0.); c+=alb*sc*bk*thru*sh*2.2*(ty>7.5&&ty<8.5?vec3(.95,1.02,.36):ty<3.5?vec3(1.3,.5,.35):vec3(1.)); }
@@ -184,7 +197,7 @@ sky.frustumCulled = false; sky.renderOrder = 9; /* last of the solid things, so 
 
 /* the hour of the day (0 to 24) sets sun, moon, sky and night; the weather (weather.js) draws clouds over them */
 const C = h => new T.Color(h), mixc = (a, b, x) => a.clone().lerp(b, x), sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
-const SK = { day: [C('#4a8bd6'), C('#d3e5ec'), C('#97c4e8')], dusk: [C('#4a72c8'), C('#ffb766'), C('#fbc09a')], night: [C('#2a4180'), C('#56779f'), C('#3b5894')], grey: [C('#61738a'), C('#b4bfc4'), C('#8a9aa8')], greyn: [C('#1c2740'), C('#3a4b63'), C('#2b3a55')] }, weather = { cloud: 0, rain: 0, wet: 0, mist: 0, bow: 0 };
+const SK = { day: [C('#4a8bd6'), C('#d3e5ec'), C('#97c4e8')], dusk: [C('#4a72c8'), C('#ffb766'), C('#fbc09a')], night: [C('#2a4180'), C('#56779f'), C('#3b5894')], grey: [C('#61738a'), C('#b4bfc4'), C('#8a9aa8')], greyn: [C('#1c2740'), C('#3a4b63'), C('#2b3a55')] }, weather = { cloud: 0, rain: 0, wet: 0, mist: 0, bow: 0, snow: 0, flakes: 0 };
 const light = { hour: 9, day: 1, dusk: 0 }, mix1 = (a, b, x) => a + (b - a) * x;
 function hour(h) {
   h = ((h % 24) + 24) % 24; light.hour = h; U.uHour.value = h < 12 ? h + 24 : h; const up = sm(5, 7.2, h) * (1 - sm(18, 20.4, h)), dusk = Math.max(sm(4.6, 6.0, h) * (1 - sm(6.2, 8.2, h)), sm(16.6, 18.8, h) * (1 - sm(19.2, 20.8, h))); light.day = up; light.dusk = dusk;
@@ -206,6 +219,15 @@ function shoot(R, scene, cam, rt, M, x, y, z, half, big) {
 function shadows(R, scene, at = { x: 0, y: 0, z: 0 }, wide = true, size = 2048) {
   if (!rtA) { rtA = target(size); rtB = target(size); } const a = U.uShade.value, b = U.uShade2.value; U.uShade.value = U.uShade2.value = null; const f = U.uSun.value;
   shoot(R, scene, camA, rtA, U.uShadeM.value, at.x, at.y, at.z, NEARR, false); if (wide || !b) shoot(R, scene, camB, rtB, U.uShadeM2.value, Math.round(at.x / 20) * 20, 0, Math.round(at.z / 20) * 20, FARR, true); U.uShade.value = rtA.depthTexture; U.uShade2.value = rtB.depthTexture; U.uShadeOn.value = 1; void f;
+}
+
+/* ---------- the valley from straight above: under what is there a roof? Made only while snow lies ---------- */
+const camC = new T.OrthographicCamera(-WIDE / 2, WIDE / 2, WIDE / 2, -WIDE / 2, 1, 1 + DEEP); let rtC = null;
+function above(R, scene, x, z, without = []) {
+  if (!rtC) rtC = target(1024); const s = WIDE / 1024, top = 150; x = Math.round(x / s) * s; z = Math.round(z / s) * s; const old = U.uShade.value, old2 = U.uShade2.value; U.uShade.value = U.uShade2.value = null; U.uAbove.value = null;
+  camC.position.set(x, top + 1, z); camC.up.set(0, 0, -1); camC.lookAt(x, 0, z); camC.updateMatrixWorld(); const hid = [], swap = [], gone = without.filter(g => g && g.visible); gone.forEach(g => (g.visible = false));
+  scene.traverseVisible(o => { if (!o.isMesh) return; if (o.userData.noShade || o.userData.small || o.userData.wide || (o.material.userData && o.material.userData.shade)) hid.push(o); else { swap.push([o, o.material]); o.material = plain; } }); hid.forEach(o => { o.userData.lm = o.layers.mask; o.layers.mask = 0; }); R.setRenderTarget(rtC); R.clear(); R.render(scene, camC); R.setRenderTarget(null); swap.forEach(([o, m]) => (o.material = m)); hid.forEach(o => (o.layers.mask = o.userData.lm)); gone.forEach(g => (g.visible = true));
+  U.uShade.value = old; U.uShade2.value = old2; U.uAbove.value = rtC.depthTexture; /* the picture's upper edge is north: turned over, so that a corner and a width are enough */ U.uAboveAt.value.set(x - WIDE / 2, z - WIDE / 2, WIDE, top);
 }
 
 /* ---------- building shapes: collects pieces into one geometry ---------- */
@@ -260,6 +282,6 @@ class Block {
 /* point lights: Ink.lamp(i, x, y, z, reach, strength) */
 const lamp = (i, x, y, z, reach, strength) => { U.uP.value[i].set(x, y, z, reach); U.uPI.value[i] = strength; };
 const freeLamps = () => ({ uP: { value: Array.from({ length: LAMPS }, () => new T.Vector4(0, -50, 0, 1)) }, uPI: { value: Array(LAMPS).fill(0) } });
-const api = { WOOD, RINGS, STONE, CLOTH, METAL, GROUND, WALL, SHINGLE, LEAF, FLAG, THATCH, GLASS, BARK, ROCK, LAMPS, U, COMMON, LIGHT, material, main, leafy, leafShade, sky, hour, light, weather, shadows, Block, lamp, freeLamps, rnd, reseed: s => (seed = s), /* build something more without moving anything that comes after it */ keep: f => { const s = seed; const r = f(); seed = s; return r; }, color: C };
+const api = { WOOD, RINGS, STONE, CLOTH, METAL, GROUND, WALL, SHINGLE, LEAF, FLAG, THATCH, GLASS, BARK, ROCK, LAMPS, U, COMMON, LIGHT, material, main, leafy, leafShade, sky, hour, light, weather, shadows, above, DEEP, Block, lamp, freeLamps, rnd, reseed: s => (seed = s), /* build something more without moving anything that comes after it */ keep: f => { const s = seed; const r = f(); seed = s; return r; }, color: C };
 root.Ink = root.Paint = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
