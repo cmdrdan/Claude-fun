@@ -17,17 +17,17 @@ const U = {
   uTime: { value: 0 }, uRub: { value: [0, 1, 2, 3].map(() => new T.Vector4(0, -99, 0, 0)) }, uSun: { value: new T.Vector3(.5, .7, .4) }, uSunI: { value: 1 }, uAmb: { value: .42 }, uDay: { value: 1 }, uDusk: { value: 0 },
   uP: { value: Array.from({ length: LAMPS }, () => new T.Vector4(0, -50, 0, 1)) }, uPI: { value: Array(LAMPS).fill(0) },
   uShade: { value: null }, uShadeM: { value: new T.Matrix4() }, uShade2: { value: null }, uShadeM2: { value: new T.Matrix4() }, uShadeOn: { value: 0 },
-  uFog: { value: new T.Vector3(.8, .88, .94) }, uFogK: { value: .0024 }, uFlash: { value: 0 }, uLite: { value: 0 }, uIn: { value: 0 }, uMist: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uHour: { value: 24 }, uNoise: { value: noiseTile() }, uLeaf: { value: flat([90, 130, 60, 255]) },
+  uFog: { value: new T.Vector3(.8, .88, .94) }, uFogK: { value: .0024 }, uSpy: { value: new T.Vector3(0, 0, 0) }, uFlash: { value: 0 }, uLite: { value: 0 }, uIn: { value: 0 }, uMist: { value: 0 }, uCloud: { value: 0 }, uRain: { value: 0 }, uWet: { value: 0 }, uBow: { value: 0 }, uHour: { value: 24 }, uNoise: { value: noiseTile() }, uLeaf: { value: flat([90, 130, 60, 255]) },
   /* the land: how high, what kind, how worn; one box for all three */
   uHigh: { value: flat([0], T.RedFormat) }, uLand: { value: flat([0, 0, 0, 255]) }, uWear: { value: flat([0], T.RedFormat) }, uTrod: { value: flat([0], T.RedFormat) }, uDew: { value: 0 }, uBox: { value: new T.Vector4(-204.8, -204.8, 409.6, 409.6) }, uWind: { value: V2(.8, .35) },
 };
 const COMMON = `
-uniform float uTime,uSunI,uAmb,uDay,uDusk,uFogK,uFlash,uLite,uIn,uMist,uCloud,uRain,uWet; uniform vec3 uSun,uFog; uniform sampler2D uNoise;
+uniform vec3 uSpy; uniform float uTime,uSunI,uAmb,uDay,uDusk,uFogK,uFlash,uLite,uIn,uMist,uCloud,uRain,uWet; uniform vec3 uSun,uFog; uniform sampler2D uNoise;
 float h1(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 float sn(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 vec2 h2(vec2 p){ return vec2(h1(p),h1(p+17.17)); }
 vec3 sunCol(){ vec3 c=mix(vec3(1.,.90,.70),vec3(1.22,.64,.29),uDusk); return mix(vec3(.34,.50,.92),c,smoothstep(.0,.35,uDay+uDusk*.6)); }
-vec3 haze(vec3 c,vec3 p,vec3 V){ float d=length(p-cameraPosition); float f=1.-exp(-pow(d*uFogK,1.25)); f*=mix(1.,.72,smoothstep(0.,70.,p.y)); vec3 fc=uFog*uFog; float s=max(dot(-V,uSun),0.); fc=mix(fc,sunCol()*(.5+.7*uDay),.38*pow(s,6.)*max(uDay,uDusk)*(1.-uCloud)); c=mix(c,fc,clamp(f,0.,.97));
+vec3 haze(vec3 c,vec3 p,vec3 V){ float d=length(p-cameraPosition); float f=1.-exp(-pow(d*uFogK*(1.-.60*uSpy.z),1.25)); f*=mix(1.,.72,smoothstep(0.,70.,p.y)); vec3 fc=uFog*uFog; float s=max(dot(-V,uSun),0.); fc=mix(fc,sunCol()*(.5+.7*uDay),.38*pow(s,6.)*max(uDay,uDusk)*(1.-uCloud)); c=mix(c,fc,clamp(f,0.,.97));
   if(uMist>.004){ float dy=(p.y-cameraPosition.y)/6., k=abs(dy)<.02?1.:(1.-exp(-max(dy,-4.)))/dy; float o=uMist*.020*d*exp(-max(cameraPosition.y,-3.)/6.)*max(k,0.); o*=.72+.56*texture2D(uNoise,p.xz*.011+vec2(uTime*.0024,uTime*.0011)).r; c=mix(c,fc*1.04,1.-exp(-o)); } return c; }
 /* drops on still water: rings that open and are gone */
 vec2 drops(vec2 w){ vec2 g=vec2(0.); for(int i=0;i<2;i++){ vec2 p=w*(i==0?2.6:3.7)+float(i)*7.3, id=floor(p); float k=h1(id+float(i)), t=fract(uTime*(.8+.5*k)+k*7.); vec2 f=fract(p)-.5-(h2(id+floor(uTime*(.8+.5*k)+k*7.))-.5)*.4; float r=length(f)+.0001, q=(r-t*.42)*22.; g+=f/r*sin(q*1.6)*exp(-q*q*.5)*(1.-t)*(1.-t); } return g*uRain; }

@@ -536,7 +536,7 @@ const Sound = {
   bare(name, o = {}, rate = 48000, s) { if (s !== undefined) seed = s >>> 0; const d = D[name]; o = { v: 1, zone: 0, ...o }; S = rate; if (d.prep) d.prep(o); const x = finish(d.make(o), d.lv, d.bed, d.low); if (E) S = E.S; return x; },
   score, tune: { TUNE, UNDER, hz, LEFT }, get ear() { return E; }, get playing() { return E ? E.voices.length : 0; },
 };
-root.Sound = Sound;
+Sound.AIR = AIR; Sound.hz = hz; root.Sound = Sound;
 
 /* ---------- joined to the game ---------- */
 const G = root.Game; if (G && G.parts) {
