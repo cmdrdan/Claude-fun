@@ -198,7 +198,7 @@ function updateShadows(now, hour, position) {
   }
   if (L.grassDetail) L.grassDetail(focus.x, focus.z, ease > 1);
 }
-function frame(now) { requestAnimationFrame(frame); picture(now); }
+function frame(now) { if (coverLost) return; requestAnimationFrame(frame); picture(now); }
 /* one picture. The very first one is made for its own sake, before anybody looks */
 function picture(now, only) {
   const raw = (now - last) / 1000;
@@ -222,19 +222,31 @@ function picture(now, only) {
 }
 
 /* ---------- beginning ---------- */
-function start(fresh) { if (started) return; $('#cover').hidden = true; document.body.classList.remove('outside'); started = true; if (!me.zone && !(me.y > L.h(me.x, me.z) - 3)) me.y = L.h(me.x, me.z); for (const f of begun) f(fresh); view.focus({ preventScroll: true }); save(); }
+function start(fresh) { if (started || coverLost) return; $('#cover').hidden = true; document.body.classList.remove('outside'); started = true; if (!me.zone && !(me.y > L.h(me.x, me.z) - 3)) me.y = L.h(me.x, me.z); for (const f of begun) f(fresh); view.focus({ preventScroll: true }); save(); }
 const begun = []; api.begun = f => begun.push(f); api.coverHour = 17.6;
 /* The card is asked for all the programs that it will draw with at once, those of the first picture before the others: it can make them side by side, where the browser knows how. Asked for one by one, each of them would be waited for in the middle of a picture. The page is shown when the first picture is ready */
 function progress(value, label) {
+  if (coverLost) return;
   $('#progress').value = value;
   if (label) $('#stage').textContent = label;
 }
 
 // Give the browser a chance to paint between synchronous world builders.
 async function stage(value, label) {
+  if (coverLost) return;
   progress(value, label);
   if (root.scheduler && root.scheduler.yield) await root.scheduler.yield();
   else await new Promise(resolve => setTimeout(resolve, 0));
+}
+
+let coverLost = false;
+function lostCover() {
+  if (started || coverLost) return;
+  coverLost = true;
+  for (const id of ['#begin', '#skipB', '#setB', '#tones', '#progress']) $(id).hidden = true;
+  $('#loading').hidden = false;
+  $('#stage').textContent = 'The browser lost its graphics connection. Reload to try again.';
+  $('#loading').append(U.button('Reload', () => location.reload(), 'btn'));
 }
 
 function prepare(done) {
@@ -245,6 +257,7 @@ function prepare(done) {
 async function boot() {
   await stage(5, 'Preparing the canvas');
   if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch'); try { R = new T.WebGLRenderer({ canvas: view, antialias: true, powerPreference: 'high-performance' }); if (!R.capabilities.isWebGL2) { $('#progress').hidden = true; $('#stage').textContent = 'This browser is too old to paint the valley (it has no WebGL 2), so the game cannot start.'; $('#begin').hidden = true; return; } } catch (e) { $('#progress').hidden = true; $('#stage').textContent = 'This browser cannot draw 3D pictures (WebGL is off), so the game cannot start.'; $('#begin').hidden = true; return; }
+  view.addEventListener('webglcontextlost', lostCover);
   R.outputColorSpace = T.LinearSRGBColorSpace; R.autoClear = false; scene = new T.Scene(); cam = new T.PerspectiveCamera(62, 1, .05, 1700); small = matchMedia('(pointer: coarse)').matches || Math.min(innerWidth, innerHeight) < 560; lodK = small ? .7 : 1; if (small) I.U.uLite.value = 1;
   await stage(10, 'Shaping the valley');
   L.shape();
@@ -269,7 +282,9 @@ async function boot() {
   inputs();
   await stage(65, 'Painting the valley');
   const visit = root.Visit && root.Visit.here; if (visit) root.Visit.set();
-  const go = data => { const o = data && data.v === 2 ? data : read(), had = (() => { try { return unpack(o); } catch (e) { return false; } })(); if (had) $('#begin').textContent = 'Back into the valley'; if (visit) { $('#begin').textContent = 'Go there'; $('#cover .title p').textContent = visit.name; } const tb = $('#tones'); tb.textContent = ''; const lab = U.el('span', '', had ? '' : 'Your hands:'); if (!had && !visit) { tb.append(lab); H.TONES.forEach((c, i) => { const b = U.button('', () => { H.tone(c); [...tb.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b)); }, ''); b.style.background = c; b.setAttribute('aria-label', 'Skin tone ' + (i + 1) + ' of ' + H.TONES.length); b.setAttribute('aria-pressed', c === H.st.tone); tb.append(b); }); } for (const id of ['#begin', '#skipB', '#setB']) $(id).hidden = true; if (!had && !visit) { me.x = 2.8; me.z = 9.5; me.yaw = .5; } const skipB = $('#skipB'); skipB.addEventListener('click', () => { flags.skipped = 1; start(true); lock(); }); $('#begin').addEventListener('click', () => { start(!had && !visit); lock(); }); const claude = root.claude; if (claude && claude.hot && claude.hot.snapshot) claude.hot.snapshot(pack); const on = data && data.v === 2 && data.on; if (on) start(false); const show = () => { progress(100); $('#loading').hidden = true; $('#begin').hidden = false; $('#setB').hidden = !root.Settings; if (root.Visit) root.Visit.door($('#guideA')); skipB.hidden = had || visit || !root.Train; last = performance.now(); requestAnimationFrame(frame); setInterval(save, 10000); }; if (on || new URLSearchParams(location.search).has('lab')) show(); else prepare(show); };
+  const go = data => { const o = data && data.v === 2 ? data : read(), had = (() => { try { return unpack(o); } catch (e) { return false; } })(); if (had) $('#begin').textContent = 'Back into the valley'; if (visit) { $('#begin').textContent = 'Go there'; $('#cover .title p').textContent = visit.name; } const tb = $('#tones'); tb.textContent = ''; const lab = U.el('span', '', had ? '' : 'Your hands:'); if (!had && !visit) { tb.append(lab); H.TONES.forEach((c, i) => { const b = U.button('', () => { H.tone(c); [...tb.querySelectorAll('button')].forEach(x => x.setAttribute('aria-pressed', x === b)); }, ''); b.style.background = c; b.setAttribute('aria-label', 'Skin tone ' + (i + 1) + ' of ' + H.TONES.length); b.setAttribute('aria-pressed', c === H.st.tone); tb.append(b); }); } for (const id of ['#begin', '#skipB', '#setB']) $(id).hidden = true; if (!had && !visit) { me.x = 2.8; me.z = 9.5; me.yaw = .5; } const skipB = $('#skipB'); skipB.addEventListener('click', () => { flags.skipped = 1; start(true); lock(); }); $('#begin').addEventListener('click', () => { start(!had && !visit); lock(); }); const claude = root.claude; if (claude && claude.hot && claude.hot.snapshot) claude.hot.snapshot(pack); const on = data && data.v === 2 && data.on; if (on) start(false); const show = () => {
+    if (coverLost || R.getContext().isContextLost()) return lostCover();
+    progress(100); $('#loading').hidden = true; $('#begin').hidden = false; $('#setB').hidden = !root.Settings; if (root.Visit) root.Visit.door($('#guideA')); skipB.hidden = had || visit || !root.Train; last = performance.now(); requestAnimationFrame(frame); setInterval(save, 10000); }; if (on || new URLSearchParams(location.search).has('lab')) show(); else prepare(show); };
   const lab = new URLSearchParams(location.search); if (lab.has('lab')) { /* a way to begin anywhere, for making and testing: ?lab&at=x,z,yaw,pitch,y&zone=0&h=14&skill=Lockwork:20&axis=Hands:.6 */
     go(null); const n = (k, f) => (lab.get(k) || '').split(',').filter(Boolean).forEach(q => { const [a, b] = q.split(':'); f(a, +b); }); n('skill', (a, b) => { you.skills[a] = b; you.peak[a] = b; }); n('axis', (a, b) => (you.axes[a] = b)); flags.lab = true; start(false); if (lab.has('h')) api.hour(+lab.get('h')); if (lab.has('at')) { const [x, z, yaw = 0, pitch = 0, y] = lab.get('at').split(',').map(Number); api.put(x, y, z, yaw, +(lab.get('zone') || 0)); me.pitch = pitch; } return; }
   const c = root.claude; if (c && c.hot && c.hot.ready) c.hot.ready(go); else go(c && c.hot && c.hot.data);
