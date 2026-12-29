@@ -224,7 +224,7 @@ function enter(L, o = {}) {
   const c = new Climber(L, G.you, wornOf(L)); P = { L, c, o, eye: G.cam.position.clone(), vel: V(0, 0, 0), aim: -1, by: '', ptr: null, key: -1, roll: 0, lookY: 0, lookP: 0, t: 0, sag: 0, ready: { 1: 0, [-1]: 0 }, from: G.cam.position.clone(), yaw: L.foot.yaw, tilt: 0, told: -1, drag: null, moved: 0, path: null, pathAt: -9 };
   rigUp(); H.st.shake = 0; document.body.classList.add('climbing'); G.enter(mode); const b = U.$('#actB'); if (U.touch()) { b.textContent = 'Let go'; b.hidden = false; } if (kept.help < 4) { kept.help++; say1(); } return P;
 }
-function say1() { U.help(U.touch() ? 'Tap a hold within reach. Drag to look.' : document.pointerLockElement ? 'Look at a hold and click. Keep moving.' : 'Click a hold, or use the arrows and Space. Keep moving.'); }
+function say1() { U.help(U.touch() ? 'Tap a hold within reach. Drag to look.' : document.pointerLockElement ? 'Look at a hold and click, or W and E. Keep moving.' : 'Click a hold, or use the arrows and Space. Keep moving.'); }
 const lineSaid = (key, text, secs) => { if (kept.said[key]) return false; kept.said[key] = 1; U.say(text, '', secs); return true; };
 
 /* which hold is meant: by the middle of the view, by the pointer, or by the arrow keys */
