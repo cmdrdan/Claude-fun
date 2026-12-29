@@ -2,7 +2,7 @@
 (function (root) {
 'use strict';
 const T = root.THREE, I = root.Ink, C = root.Clay, V = (x, y, z) => new T.Vector3(x, y, z), TONES = ['#f0c8a4', '#dba67b', '#b97f56', '#8a5a3c', '#5f3f2d'];
-const scene = new T.Scene(), rig = new T.Group(); scene.add(rig); const mat = I.material({ gold: 0, fill: .34 }), shell = I.material({ out: .0011 }), sleeveMat = I.material();
+const scene = new T.Scene(), rig = new T.Group(); scene.add(rig); const mat = I.material({ gold: 0, fill: .34 }), shell = I.material({ out: .0011 }), sleeveMat = I.material(), warm = m => { m.uniforms.uSnow = { value: 0 }; return m; }; /* no snow lies on a hand */ [mat, shell, sleeveMat].forEach(warm);
 const st = { tone: TONES[1], heavy: 0, soot: 0, t: 0, held: 'none', shake: 0, seen: 1 };
 /* where a hand rests for each thing it holds: position, turn (x,y,z), pose; camera space, right hand (the left is mirrored) */
 const REST = { none: /* empty hands hang where you cannot see them */ { R: [[.27, -.47, -.42], [.25, .28, .1], 'rest'], L: [[.27, -.49, -.42], [.25, .28, .1], 'rest'] }, away: { R: [[.27, -.7, -.3], [.3, .3, .1], 'rest'], L: [[.27, -.7, -.3], [.3, .3, .1], 'rest'] } };
@@ -29,7 +29,7 @@ class Hand {
 }
 /* somebody else's hand in yours: palm to palm, their fingers hooked into your fingers. It is the same hand in another colour, and it comes in from its own side */
 class Guest {
-  constructor(h) { this.h = h; this.k = 0; this.who = null; const g = this.g = new T.Group(); g.visible = false; g.scale.x = -1; h.in.add(g); this.skin = I.material({ gold: 0, fill: .34 }); this.edge = I.material({ out: .0011 }); this.hand = new T.Mesh(undefined, this.skin); this.line = new T.Mesh(undefined, this.edge); this.arm = new T.Mesh(undefined, sleeveMat); this.arm.rotation.x = Math.PI / 2; this.arm.position.z = .075; g.add(this.hand, this.line, this.arm); }
+  constructor(h) { this.h = h; this.k = 0; this.who = null; const g = this.g = new T.Group(); g.visible = false; g.scale.x = -1; h.in.add(g); this.skin = warm(I.material({ gold: 0, fill: .34 })); this.edge = warm(I.material({ out: .0011 })); this.hand = new T.Mesh(undefined, this.skin); this.line = new T.Mesh(undefined, this.edge); this.arm = new T.Mesh(undefined, sleeveMat); this.arm.rotation.x = Math.PI / 2; this.arm.position.z = .075; g.add(this.hand, this.line, this.arm); }
   /* look: how they are dressed (skin, coat, sleeveCol, cuff, trim); null lets go */
   take(look, bend = 0, lift = 0) { this.want = look || null; this.bend = bend; this.lift = lift; }
   step(dt) { const a = this.want, on = a && a === this.who; if (!on && this.k < .02) { this.who = a; if (a) { const s = I.color(a.skin), t = I.color(st.tone); this.skin.uniforms.uTint.value.setRGB(s.r / t.r, s.g / t.g, s.b / t.b); const c = a.sleeveCol || a.coat || '#7f8f8a', e = a.cuff || a.trim || c; this.arm.geometry = sleeve(c, e, e); this.hand.geometry = this.line.geometry = C.hand('grip', st.tone); } } this.k += ((on ? 1 : 0) - this.k) * (1 - Math.exp(-dt * (on ? 9 : 16))); const g = this.g, o = 1 - this.k; g.visible = !!this.who && this.k > .02; if (g.visible) { const up = this.lift || 0; g.position.set(0, -.050 - .02 * up - .16 * o, -.120 - .42 * o); g.rotation.set(Math.PI - .24 - .3 * up, -(this.bend || 0), 0, 'YXZ'); } }

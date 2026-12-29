@@ -154,6 +154,8 @@ const been = id => !!(F.been && F.been[id]), merry = () => F.ending === 'back' |
   [() => merry() && F.danced, () => F.rung, 'On the evening after a dance there is a light in the church tower. Seven people, and eight ropes.'],
   [() => F.snows, () => F.snowmen, 'It has snowed on the green, and nobody has made anything of it yet.'],
   [() => 1, () => F.beacon, 'There is a heap of wood on the hill beyond the orchard. Somebody has sat beside it every evening for twenty-eight years.'],
+  [() => !F.boat, () => 0, 'There is a boat under a willow, down the river from the bridge. It is upside down, and it has been for as long as there has been a bridge.'],
+  [() => F.boat === 2, () => F.ferry, 'The boat holds. There is an iron on every stage along the river, for people who want to be fetched.'],
   [() => 1, () => been('bones'), 'Something very large lies down in the west wood, and has for a long time.'],
   [() => 1, () => been('mound'), 'Sib has a charcoal mound in the wood beyond the river, and has not slept since it was lit.'],
   [() => 1, () => F.horse2, 'There is something white under the grass, high up on the hill. It wants somebody with time.'],
