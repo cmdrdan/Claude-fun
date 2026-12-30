@@ -7,7 +7,7 @@ const { Game: G, Ui: U } = root, view = U.$('#view'), body = document.body, abs 
 const KEYS = { 0: 'Space', 1: 'KeyQ', 2: 'KeyE', 3: 'KeyR', 4: 'KeyH', 5: 'KeyN', 7: 'Space', 8: 'KeyM', 9: 'Escape', 12: 'ArrowUp', 13: 'ArrowDown', 14: 'ArrowLeft', 15: 'ArrowRight' };
 const NAMES = { xbox: ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT'], sony: ['Cross', 'Circle', 'Square', 'Triangle', 'L1', 'R1', 'L2', 'R2'], switch: ['B', 'A', 'Y', 'X', 'L', 'R', 'ZL', 'ZR'] };
 const kind = id => (/054c|playstation|dualshock|dualsense|^wireless controller/i.test(id) ? 'sony' : /057e|nintendo|joy-con|switch/i.test(id) ? 'switch' : 'xbox');
-let on = false, pad = null, type = 'xbox', wasTouch = false, rest = null, prev = [], held = {}, aimed = '', again = 0, slide = 0;
+let on = false, pad = null, type = 'xbox', wasTouch = false, rest = null, held = {}, aimed = '', again = 0, slide = 0;
 
 /* ---------- words ---------- */
 const OF = { KeyE: 2, KeyQ: 1, Space: 0, KeyR: 3, KeyH: 4, KeyN: 5, Esc: 1 }, name = i => NAMES[type][i];
@@ -16,6 +16,10 @@ const own = k => { const p = G.mode && G.mode.pads; return p && p[k] !== undefin
 /* the name on a small key beside a button: 'E' is the left button here */
 const keyName = k => { if (!on) return k; const i = own(k) !== undefined ? own(k) : own('Key' + k); return i !== undefined ? name(i) : { W: 'Up', S: 'Down', A: 'Left', D: 'Right', M: 'Map' }[k] || k; };
 const HINTS = [
+  ['Walk with W, A, S and D.', 'Walk with the left stick.'],
+  ['Press 1 or 2 to answer, or click an answer.', 'Choose with the D-pad and press {0} to answer.'],
+  ['Press M to open the map, and M again to fold it up.', 'The small button on the left opens and folds the map.'],
+  ['Press Escape for the menu, and read How things stand.', 'Press the small button on the right and read How things stand.'],
   ['point and click, or arrows and Space', 'the left stick points, {0} strikes'], ['Look at a hold and click, or W and E.', 'The left stick chooses a hold, {0} climbs to it.'], ['Click a hold, or use the arrows and Space.', 'The left stick chooses a hold, {0} climbs to it.'],
   ['Click or press Space to hop down.', '{0} hops down.'], ['Click or press Space to strike.', '{0} strikes.'], ['Move the mouse to look round. Q lets go.', 'The right stick looks round. {1} lets go.'], ['Move the mouse to look round.', 'Look round with the right stick.'],
   ['Drag with the mouse to look round, or use J and L.', 'Look round with the right stick.'], ['Drag with the mouse to look round. J and L turn you as well.', 'Look round with the right stick.'], ['W A S D to walk, mouse to look round.', 'Walk with the left stick, look round with the right one.'], ['W A S D to walk. Drag with the mouse to look round.', 'Walk with the left stick, look round with the right one.'],
@@ -26,20 +30,57 @@ const HINTS = [
 ];
 const RUN = { once: 'Press Shift once to run', always: 'You run without being asked. Hold Shift to walk' };
 function words(t) { if (!t) return t; if (!on) return RUN[G.look.run] ? t.replace('Hold Shift to run', RUN[G.look.run]) : t; for (const [a, b] of HINTS) t = t.replace(a, b); return t.replace(/\{(\d)\}/g, (m, i) => name(i)); }
-const MENU = () => words('The left stick walks, and runs when it is pushed all the way. The right stick looks round. {2} uses what you look at, {0} moves speech on, {1} leaves what you are doing. The small button on the left opens the map, the small one on the right this page.');
+const MENU = () => words('The left stick walks, and runs when it is pushed all the way. The right stick looks round. {2} uses what you look at, {0} moves speech on, {1} leaves what you are doing. The small button on the left opens the map, the one on the right opens this page. Use the D-pad to choose, {0} to confirm, {1} to go back and the right stick to scroll.');
 
 /* ---------- in use, or not ---------- */
-function wake(yes, touched) { if (yes === on) return; on = yes; if (yes) { wasTouch = U.touch(); body.classList.remove('touch'); } else { release(); G.lean.x = G.lean.y = 0; if (touched && wasTouch) body.classList.add('touch'); } body.classList.toggle('pad', yes); for (const k of document.querySelectorAll('kbd[data-k]')) k.textContent = keyName(k.dataset.k); U.fresh(); if (yes) aimAt(); }
+function refresh() {
+  U.$('#padHint').textContent = on ? words('D-pad to choose · {0} to select') : 'Controller? Press any button.';
+  for (const k of document.querySelectorAll('kbd[data-k]')) k.textContent = keyName(k.dataset.k);
+  U.fresh();
+}
+function wake(yes, touched) {
+  if (yes === on) return;
+  on = yes;
+  if (yes) {
+    wasTouch = U.touch();
+    body.classList.remove('touch');
+  } else {
+    release();
+    if (touched && wasTouch) body.classList.add('touch');
+  }
+  body.classList.toggle('pad', yes);
+  refresh();
+  if (yes) aimAt();
+}
 let nudge = 0; addEventListener('keydown', e => { if (e.isTrusted) wake(false); }, true); addEventListener('pointerdown', e => { if (e.isTrusted) wake(false, e.pointerType === 'touch'); }, true); addEventListener('pointermove', e => { if (!on || !e.isTrusted) return; nudge += hypot(e.movementX || 0, e.movementY || 0); if (nudge > 40) wake(false); }, true);
-addEventListener('gamepaddisconnected', () => { if (!list().length) { wake(false); pad = null; } }); addEventListener('blur', () => release());
+const states = new Map();
+function disconnect(index) {
+  states.delete(index);
+  if (pad && index === pad.index) {
+    wake(false, true);
+    pad = null;
+  }
+}
+addEventListener('gamepaddisconnected', e => disconnect(e.gamepad.index));
+addEventListener('blur', release);
 function list() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected !== false && p.axes.length >= 2); } catch (e) { return []; } }
-const down = b => !!b && (b.pressed || b.value > .5), axis = i => { const v = +pad.axes[i] || 0; return rest && abs(rest[i]) > .5 ? 0 : v; };
+const down = b => !!b && (b.pressed || b.value > .5);
+const axis = (p, mask, i) => mask && abs(mask[i]) > .5 ? 0 : +p.axes[i] || 0;
+const strength = m => Math.max(0, Math.min(1, (m - .17) / .77));
+const activeStick = (p, mask, i) => strength(hypot(axis(p, mask, i), axis(p, mask, i + 1))) >= .4;
 /* a stick: nothing in the middle, then evenly up to the edge */
-const stick = (a, b) => { const x = axis(a), y = axis(b), m = hypot(x, y); if (m < .17) return [0, 0, 0]; const k = Math.min(1, (m - .17) / .77); return [x / m * k, y / m * k, k]; };
+function stick(a, b) {
+  const x = axis(pad, rest, a), y = axis(pad, rest, b), m = hypot(x, y), k = strength(m);
+  return k ? [x / m * k, y / m * k, k] : [0, 0, 0];
+}
 
 /* ---------- pressing keys ---------- */
 const key = (code, isDown) => view.dispatchEvent(new KeyboardEvent(isDown ? 'keydown' : 'keyup', { code, key: code === 'Space' ? ' ' : code.replace(/^Key/, '').toLowerCase(), bubbles: true, cancelable: true }));
-function press(i, code) { let_go(i); held[i] = code; key(code, true); } function let_go(i) { const c = held[i]; if (c === undefined) return; delete held[i]; key(c, false); } function release() { for (const i in held) let_go(i); aimed = ''; }
+function press(i, code) { let_go(i); held[i] = code; key(code, true); } function let_go(i) { const c = held[i]; if (c === undefined) return; delete held[i]; key(c, false); } function release() {
+  for (const i in held) let_go(i);
+  G.lean.x = G.lean.y = 0;
+  aimed = '';
+}
 /* one way at a time: the way the stick leans most, and it does not flicker between two */
 function way(x, y, m, was) { if (m < (was ? .3 : .45)) return ''; const up = was === 'ArrowUp' || was === 'ArrowDown', side = was === 'ArrowLeft' || was === 'ArrowRight', flat = abs(x) * (side ? 1.35 : 1) > abs(y) * (up ? 1.35 : 1); return flat ? (x > 0 ? 'ArrowRight' : 'ArrowLeft') : y > 0 ? 'ArrowDown' : 'ArrowUp'; }
 
@@ -55,20 +96,59 @@ function go(r, code) {
   if (best) { best.focus({ preventScroll: true }); (best.closest('.set') || best).scrollIntoView({ block: 'nearest' }); const b = boxOf(best), s = r.getBoundingClientRect(), last = r.querySelector('.stack.last'); if (last && !last.contains(best)) { const lim = last.getBoundingClientRect().top - 12; if (b.bottom > lim) r.scrollTop += b.bottom - lim; } if (b.top < s.top + 8) r.scrollTop -= s.top + 8 - b.top; } else if (dy) r.scrollTop += dy * 120;
 }
 function ui(r, dt, fresh) {
-  if (r !== page) { page = r; born = performance.now(); aimed = 'x'; slide = 0; aimAt(); } const [x, y, m] = stick(0, 1), dp = [12, 13, 14, 15].find(i => down(pad.buttons[i])), w = dp !== undefined ? KEYS[dp] : way(x, y, m, aimed); if (w !== aimed) { const first = aimed === 'x' && w; aimed = w; again = .38; if (w && !first) go(r, w); } else if (w && (again -= dt) <= 0) { again = .13; go(r, w); }
+  if (r !== page) { page = r; born = performance.now(); aimed = r.className === 'doors' ? '' : 'x'; slide = 0; aimAt(); } const [x, y, m] = stick(0, 1), dp = [12, 13, 14, 15].find(i => down(pad.buttons[i])), w = dp !== undefined ? KEYS[dp] : way(x, y, m, aimed); if (w !== aimed) { const first = aimed === 'x' && w; aimed = w; again = .38; if (w && !first) go(r, w); } else if (w && (again -= dt) <= 0) { again = .13; go(r, w); }
   if (r.id === 'asks' && !r.contains(document.activeElement && document.activeElement.closest('button'))) aimAt(); const [rx, ry] = stick(2, 3), box = r.querySelector('.mapbox') || r; if (rx || ry) { slide += dt; box.scrollLeft += Math.round(rx * abs(rx) * 1100 * dt); box.scrollTop += Math.round(ry * abs(ry) * 1100 * dt); }
-  const a = all(r), f = a.includes(document.activeElement) ? document.activeElement : null, soon = performance.now() - born < 450;
+  const a = all(r), f = a.includes(document.activeElement) ? document.activeElement : null;
+  // Guard against skipping speech straight into an answer, even on the first controller press.
+  const soon = r.id === 'asks' && performance.now() - born < 450;
   for (const i of fresh) { if ((i === 0 || i === 7 || i === 2) && !soon) { if (f) f.click(); else if (a.length === 1) a[0].click(); else if (a.length) (r.querySelector('.stack button') || a[0]).focus(); } else if (i === 1 || i === 9) { if (U.open()) key('Escape', true); else if (r.id === 'asks') { if (i === 1) U.letGo(); } else if (i === 9) U.$('#begin').click(); } else if (i === 8 && r.classList.contains('map')) key('KeyM', true); if (root_() !== r) break; }
 }
 
 /* ---------- each frame ---------- */
 const TURN = 2.7 / .0023, NOD = 1.7 / .0023;
 function tick(dt) {
-  const l = list(); if (!l.length) { if (on) wake(false); pad = null; return; }
-  /* whichever controller was touched last is the one in use */
-  for (const p of l) if (p !== pad && (!pad || p.index !== pad.index) && (!pad || p.buttons.some(down))) { pad = p; rest = p.mapping === 'standard' ? null : p.axes.slice(0, 4); prev = p.buttons.map(() => false); type = kind(p.id || ''); } pad = l.find(p => p.index === pad.index) || l[0];
-  const now = pad.buttons.map(down), fresh = []; now.forEach((d, i) => { if (d && !prev[i]) fresh.push(i); if (!d && prev[i]) let_go(i); }); prev = now;
-  const [x, y, m] = stick(0, 1), [rx, ry, rm] = stick(2, 3); if (!on) { if (!fresh.length && m < .4 && rm < .4) return; nudge = 0; wake(true); } nudge = Math.max(0, nudge - dt * 30);
+  const connected = list();
+  for (const index of states.keys()) {
+    if (!connected.some(p => p.index === index)) disconnect(index);
+  }
+  // Track edges on every pad so a held button cannot keep stealing control.
+  let next = null;
+  for (const p of connected) {
+    let state = states.get(p.index);
+    if (!state || state.id !== p.id) {
+      disconnect(p.index);
+      state = { id: p.id, buttons: [], moving: false, rest: p.mapping === 'standard' ? null : p.axes.slice(0, 4) };
+      states.set(p.index, state);
+    }
+    const buttons = p.buttons.map(down);
+    const pressed = buttons.some((d, i) => d && !state.buttons[i]);
+    // Only recalibrate movement. Unmapped triggers on look axes pass through zero in use.
+    if (state.rest) state.rest.forEach((v, i) => {
+      if (i < 2 && abs(v) > .5 && abs(p.axes[i]) < .17) state.rest[i] = 0;
+    });
+    const moving = activeStick(p, state.rest, 0) || activeStick(p, state.rest, 2);
+    if (pressed || (moving && !state.moving && !next)) next = p;
+    state.moving = moving;
+    state.previous = state.buttons;
+    state.buttons = buttons;
+  }
+  const current = next || connected.find(p => pad && p.index === pad.index) || connected[0];
+  if (!current) return;
+  const state = states.get(current.index);
+  const changed = !pad || pad.index !== current.index;
+  if (changed) release();
+  pad = current;
+  rest = state.rest;
+  if (changed) {
+    type = kind(pad.id || '');
+    if (on) refresh();
+  }
+  const fresh = [];
+  state.buttons.forEach((d, i) => {
+    if (d && !state.previous[i]) fresh.push(i);
+    if (!d && state.previous[i]) let_go(i);
+  });
+  const [x, y, m] = stick(0, 1), [rx, ry, rm] = stick(2, 3); if (!on) { if (!fresh.length && !state.moving) return; nudge = 0; wake(true); } nudge = Math.max(0, nudge - dt * 30);
   const r = root_(); if (r) { if (r !== page) release(); G.lean.x = G.lean.y = 0; return ui(r, dt, fresh); } if (page) { page = null; aimed = ''; }
   const mode = G.mode, free = !mode || !!mode.walk; G.lean.x = free ? x : 0; G.lean.y = free ? y : 0;
   if (rm) { const k = Math.pow(rm, .8), dx = rx * k * TURN * dt, dy = ry * k * NOD * dt; if (free) G.turnBy(dx, dy); else if (mode.look) mode.look(dx, dy); }
