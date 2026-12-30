@@ -7,7 +7,7 @@ const ABOUT = { plate: 'one clear pane', ribs: 'thin, with lines', star: 'fast a
 
 /* ---- kept between visits ---- */
 const KEY = 'letter-from-the-sky', fresh = () => ({ read: {}, box: [], daily: null, more: 0, now: null }); let store = fresh(); try { store = { ...fresh(), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; } catch (e) { /* no storage: everything still works */ }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) { /* full, or not allowed */ } };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ ...store, box: store.box.map(({ code, name }) => ({ code, name })) })); } catch (e) { /* full, or not allowed */ } };
 
 /* ---- a microscope: a round picture of a flake ---- */
 const spare = document.createElement('canvas');
@@ -82,8 +82,22 @@ function list() {
 
 /* ---- your box ---- */
 function keep(spots, pic, name) { const code = W.code(spots); store.box = store.box.filter(b => b.code !== code || b.name !== name); store.box.unshift({ code, pic, name }); store.box.length = Math.min(store.box.length, 24); save(); if (view === 'grow') box(); }
+const previews = [];
+function preview(f, image) {
+  if (f.pic) { image.src = f.pic; return; }
+  const plan = W.decode(f.code);
+  if (plan) previews.push({ f, image, plan });
+}
+function drawPreview() {
+  const job = previews[0];
+  job.fall ||= new W.Fall(job.plan.map(i => W.AIRS[i]), 96);
+  if (!job.fall.run(3)) return;
+  job.image.src = job.f.pic = picture(job.fall.flake);
+  previews.shift();
+}
 function box() {
-  const b = $('#boxG'); b.textContent = ''; b.append(make('h2', '', 'Your box')); if (!store.box.length) b.append(make('p', '', 'Flakes that you keep are laid here.')); const g = make('div', 'letters'); store.box.forEach(f => { const x = button('', 'env read', () => { sail(W.decode(f.code), f.name); $('#cg').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }), im = make('img'); im.src = f.pic; im.alt = ''; x.append(im, make('span', 'nm', f.name)); x.setAttribute('aria-label', `Grow ${f.name} again`); g.append(x); }); b.append(g);
+  previews.length = 0;
+  const b = $('#boxG'); b.textContent = ''; b.append(make('h2', '', 'Your box')); if (!store.box.length) b.append(make('p', '', 'Flakes that you keep are laid here.')); const g = make('div', 'letters'); store.box.forEach(f => { const x = button('', 'env read', () => { sail(W.decode(f.code), f.name); $('#cg').scrollIntoView({ block: 'nearest', behavior: calm.matches ? 'auto' : 'smooth' }); }), im = make('img'); preview(f, im); im.alt = ''; x.append(im, make('span', 'nm', f.name)); x.setAttribute('aria-label', `Grow ${f.name} again`); g.append(x); }); b.append(g);
   const l = make('label', '', 'A flake can be written down. Grow one from its code:'); l.htmlFor = 'code'; const i = make('input'); i.id = 'code'; i.type = 'text'; i.autocomplete = 'off'; i.spellcheck = false; i.maxLength = 60; const t = make('p', 'small'); t.setAttribute('role', 'status'); const row = make('div', 'row'); row.append(i, button('Grow it', 'plain', () => { const s = W.decode(i.value); if (s) sail(s, 'From a code'); else t.textContent = 'That is not the code of a flake. A code has at least two signs: letters, 2 to 9, - or _.'; })); b.append(l, row, t); if (G.spots.length && G.over) { i.value = W.code(G.spots); t.textContent = 'This is the code of the flake above.'; }
 }
 
@@ -145,6 +159,7 @@ for (const [id, s] of [['#fl', 0], ['#fm', 1]]) $(id).addEventListener('click', 
 let last = 0;
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; if (faces.length) drawFaces(10);
+  else if (view === 'grow' && previews.length && !G.on) drawPreview();
   if (view === 'read' && cur) {
     if (!target.fall.done) { if (target.fall.run(faces.length ? 6 : 15)) { landed(); paint(); note(); } }
     else if (falling) { const f = falling; f.t += dt; const was = f.fall.layer; if (f.fall.run(f.rush ? 30 : 13, f.rush ? 1e9 : f.t * 36)) judge(); else { mine.show(f.fall.flake, {}, true); if (f.fall.layer !== was) paint(); } if (f.t * 36 > f.fall.flake.size + 9) f.t = (f.fall.flake.size + 2) / 36; }

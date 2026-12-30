@@ -191,8 +191,9 @@
   $('chain').onclick = () => { G.chain = { t: still.matches ? 9 : 0, lines: S.chains(G.b, G.L) }; words(G.q.holes ? Works.CHAINED : Works.CHAIN); dirty = true; }; $('sound').onclick = e => { Sound.set(!Sound.on); e.currentTarget.setAttribute('aria-pressed', String(Sound.on)); e.currentTarget.textContent = Sound.on ? 'Sound is on' : 'Sound'; };
   let resize = 0; addEventListener('resize', () => { cancelAnimationFrame(resize); resize = requestAnimationFrame(() => { if (G.q) size(); }); });
   if (!chalk.ok) { body.dataset.phase = 'none'; $('name').textContent = 'Only stone'; words('This page draws with WebGL 2, and this browser does not offer that. A current version of Chrome, Edge, Firefox or Safari will do.'); $('foot').hidden = true; $('corner').hidden = true; return; }
+  $('book').addEventListener('close', () => { dirty = true; });
   chalk.again = () => { chalk.load(0, far); dirty = true; };
-  let then = 0; const tick = now => { requestAnimationFrame(tick); const dt = Math.min(0.05, (now - then) / 1000 || 0); then = now; if (document.hidden || !v) return; const talk = $('book').open; if (!talk) frame(dt); if (dirty) { draw(); dirty = false; } else if (still.matches) return; chalk.paint({ dpr, level: v.y, time: G.t, calm: still.matches }); };
+  let then = 0; const tick = now => { requestAnimationFrame(tick); const dt = Math.min(0.05, (now - then) / 1000 || 0); then = now; if (document.hidden || !v) return; const talk = $('book').open; if (!talk) frame(dt); if (dirty) { draw(); dirty = false; } else if (talk || still.matches) return; chalk.paint({ dpr, level: v.y, time: G.t, calm: still.matches }); };
   document.addEventListener('visibilitychange', () => { then = performance.now(); if (document.hidden) Sound.quiet(); });
   open(clamp(kept.at | 0, 0, LIST.length - 1)); if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => size()); requestAnimationFrame(tick);
   window.stonegame = { G, open, press, frame, draw, chalk, shape, set, size, kept, place, foot, list, view: () => v };

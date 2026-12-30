@@ -15,7 +15,7 @@
   const partsOf = w => w.parts.map(p => ({ ...copy(p), ...copy((w.from || {})[p.id] || {}) }));
   const go = i => { S.i = i; mem.last = i; save(); const w = i === OWN ? ownWall() : WALLS[i]; S.def = w; S.wall = { turn: w.turn || 4, beats: BEATS, floor: w.view[3], parts: i === OWN ? w.parts : partsOf(w) }; S.span = S.wall.turn * Walls.period(w) / BEATS; S.W = Roll.start(S.wall); S.solved = false; S.tune = null; S.held = null; S.glide = null; S.moved = false; S.hint = false; S.sel = null; S.fits = false; S.plan = { hits: [], ways: [] }; S.changed = 0; H = []; P = []; c.classList.remove('held'); d.swing.clear(); d.joy = -9; Object.assign(S, { need: Walls.judge(w, []).need }); $('name').textContent = w.name; look(); see(60); words(); fit(); };
   /* work out what the wall will play from now on, and whether that is what is wanted. It is done in small pieces, so that a full wall or a slow machine does not hold up the picture */
-  const look = () => { S.dirty = false; S.job = Roll.foretell({ ...S.wall, parts: copy(S.wall.parts) }, 3); };
+  const look = () => { S.partsById = new Map(S.wall.parts.map(p => [p.id, p])); S.dirty = false; S.job = Roll.foretell({ ...S.wall, parts: copy(S.wall.parts) }, 3); };
   const see = ms => { if (!S.job || !S.job.go(ms)) return false; const f = S.plan = S.job.get(), notes = new Map(S.wall.parts.map(p => [p.id, p.note])); S.job = null; f.hits.forEach(h => { h.note = notes.get(h.id); }); f.hits = f.hits.filter(h => h.note); const j = Walls.judge(S.def, f.hits); S.need = j.need; S.fits = j.fits; S.spare = j.all && !isOwn() ? j.more : 0; if (d.wall) paint(); tell(); return true; };
   const paint = () => { const solved = S.solved || (!isOwn() && mem.done.includes(S.def.id) && S.fits); d.parts(S.W.M, { ways: S.plan.ways, ruler: solved ? S.def.ruler : null, from: S.def.from }); };
   const changed = () => { Roll.edit(S.W); S.dirty = true; S.moved = true; S.changed = S.W.t; };
@@ -138,7 +138,13 @@
     slideTo(dt); const moved = S.dirty; if (moved) place(); if (moved && !S.job) look(); if (!see(6) && moved) paint(); // the part under your finger moves at once, even if the look ahead is not done yet
     if (S.tune) { const q = S.tune, a = q.t; q.t += dt; for (const n of q.list) if (n.t >= a && n.t < q.t) Tones.ring(n.note, 1.4, q.t - n.t); const beat = S.wall.turn / BEATS, k = Math.ceil(a / beat - 1e-9); if (k * beat < q.t && k <= BEATS) Tones.beat(k % 4 === 0, q.t - k * beat); if (q.t > S.wall.turn + 0.3) S.tune = null; d.frame(S.W, S.W.t); tape(q.t, true); return; }
     const W = S.W, B = S.wall.turn / BEATS, h0 = W.hits.length, k0 = W.knocks.length, b0 = Math.floor(W.t / B + 1e-6); slow += dt; while (slow >= Roll.DT) { slow -= Roll.DT; Roll.tick(W); }
-    for (const h of W.hits.slice(h0)) { const p = S.wall.parts.find(q => q.id === h.id); if (!p) continue; Tones.ring(p.note, h.v, W.t - h.t, p.kind === 'bar'); const m = W.marbles.find(q => q.id === h.m), l = m && m.on !== null ? W.M.solid[m.on].l.sgn : 1; d.ring(h.id, h.t, h.v, -l); } for (const k of W.knocks.slice(k0)) Tones.wood(k.v, W.t - k.t, k.glass); if (W.hits.length > 400) W.hits.splice(0, 300); if (W.knocks.length > 400) W.knocks.splice(0, 300);
+    for (let i = h0; i < W.hits.length; i++) {
+      const h = W.hits[i], p = S.partsById.get(h.id); if (!p) continue; Tones.ring(p.note, h.v, W.t - h.t, p.kind === 'bar'); const m = W.marbles.find(q => q.id === h.m), l = m && m.on !== null ? W.M.solid[m.on].l.sgn : 1; d.ring(h.id, h.t, h.v, -l); }
+    for (let i = k0; i < W.knocks.length; i++) {
+      const k = W.knocks[i];
+      Tones.wood(k.v, W.t - k.t, k.glass);
+    }
+    if (W.hits.length > 400) W.hits.splice(0, 300); if (W.knocks.length > 400) W.knocks.splice(0, 300);
     const b1 = Math.floor(W.t / B + 1e-6); if (b1 !== b0 && !S.solved) Tones.beat(b1 % 4 === 0, W.t - b1 * B); let v = 0, n = 0; for (const m of W.marbles) if (m.on !== null) { v += Math.abs(m.v); n++; } Tones.rolling(n ? v / n : 0, n);
     if (S.fits && !S.solved && !S.held && !S.glide && !S.dirty && !S.job && W.t - S.changed > S.span * 1.05 + 0.1) solved(); d.frame(W, W.t); tape(W.t, false);
   };

@@ -150,7 +150,7 @@
     if (walk) { stroll(dt); busy = true; }
     if (chunks.length) { flyChunks(dt); busy = true; }
     if (whittler) {
-      whittler.step(Math.max(10, Math.min(60, dt * 600))); $('weight').textContent = `Looking for wood it can lose. ${whittler.size} cells so far.`;
+      whittler.step(document.body.hasAttribute('data-turning') ? 2 : 6); $('weight').textContent = `Looking for wood it can lose. ${whittler.size} cells so far.`;
       if (whittler.done) { slim = whittler.cells(); whittler = null; peel(); }
       busy = true;
     }

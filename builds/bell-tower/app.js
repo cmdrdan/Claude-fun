@@ -135,15 +135,41 @@ function choices(st) {
   return stepsFor(W).map(sw => { const o = O.apply(here, sw), k = O.key(o), last = path.length === total && O.isRounds(o); let no = ''; if (home) no = 'home'; else if (seen.has(k) && !last) no = O.isRounds(o) ? 'too soon' : 'rung already'; else if (W.maxStay && !last) { const b = waits([...path, o], W.maxStay); if (b) no = `bell ${b} stays too long`; } else if (W.maxStay && last && O.longestStay(path) > W.maxStay) no = 'a bell stays too long'; return { sw, o, k, no, last, name: O.name(sw, W.n) }; });
 }
 let hinted = '';
+let hintJob = 0;
 function every(note) {
+  hintJob++;
   if (S.every === WALKS.length) return write();
   const st = walkState(S.every), { W, path, total, home } = st, opts = choices(st), open = new Set(opts.filter(c => !c.no).map(c => c.k)), here = path[path.length - 1];
   map.set(W.n); layout(() => [path, home ? new Set() : open, home]); ring.onEnd = null; onFrame = null; ring.rowTime = rowTime(S.pace);
   const load = () => put({ n: W.n, orders: path, bare: !home }, W.n === 3 ? 6 : 8, { full: true, close: home, follow: 0, end: true }); load(); if (note && note.strike) { ring.anchor.beat = O.when(ring.piece.rows - 1, 0, W.n) - .5; ring.play(); }
   const step = c => { if (c.no) return; S.paths[S.every].push(c.name); hinted = ''; let line = ''; if (c.last) { S.won[S.every] = 1; line = W.won; } save(); keepScroll(() => every({ line, strike: true })); say(c.last ? W.won : spell(c.o)); };
   const undo = () => { S.paths[S.every].pop(); hinted = ''; save(); keepScroll(() => every()); };
-  const help = () => { const o = { steps: stepsFor(W), maxStay: W.maxStay, tries: 60000 }, r = O.finish(W.n, path, o); if (r.can) { const n = r.path[path.length] || r.path[0]; hinted = O.key(n); return keepScroll(() => every({ line: `Try ${spell(n)}. You can still finish from there.` })); }
-    let k = path.length - 1; while (k > 1 && !O.finish(W.n, path.slice(0, k), o).can) k--; keepScroll(() => every({ line: r.can === false ? `There is no way to finish from here. Go back to order ${k} (${spell(path[k - 1])}) and try something else.` : 'This one is hard to see from here. Try going back a few orders.', back: k })); };
+  const help = () => {
+    const id = ++hintJob;
+    const options = { steps: stepsFor(W), maxStay: W.maxStay, tries: 60000 };
+    let k = path.length, search = O.searchFinish(W.n, path, options);
+    say('Looking for a way home.');
+    function slice() {
+      if (id !== hintJob) return;
+      const until = performance.now() + 5;
+      let result;
+      do result = search.next(); while (!result.done && performance.now() < until);
+      if (!result.done) return requestAnimationFrame(slice);
+      const r = result.value;
+      if (r.can && k === path.length) {
+        const n = r.path[k] || r.path[0];
+        hinted = O.key(n);
+        return keepScroll(() => every({ line: `Try ${spell(n)}. You can still finish from there.` }));
+      }
+      if (r.can === null) return keepScroll(() => every({ line: 'This one is hard to see from here. Try going back a few orders.' }));
+      if (r.can || k <= 1) {
+        return keepScroll(() => every({ line: `There is no way to finish from here. Go back to order ${k} (${spell(path[k - 1])}) and try something else.`, back: k }));
+      }
+      search = O.searchFinish(W.n, path.slice(0, --k), options);
+      requestAnimationFrame(slice);
+    }
+    requestAnimationFrame(slice);
+  };
   const stuck = !home && !open.size, line = note && note.line || (home ? W.won : stuck ? 'Nowhere left to go. Undo some steps and try another way.' : '');
   show(h('h2', null, W.name), h('p', null, W.goal),
     h('p', { class: 'say' }, home ? `All ${total}, and home` : `${path.length} of ${total} rung`),
@@ -204,7 +230,7 @@ function call(note) {
 
 /* ================ tabs ================ */
 const TABS = { listen, rope: () => rope(), every: () => every(), call: () => call() };
-function tab(id) { ring.stop(); ring.onEnd = null; document.body.classList.remove('ringing'); S.tab = id; for (const b of $('tabs').children) { const on = b.id === 't-' + id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; } $('panel').setAttribute('aria-labelledby', 't-' + id); $('panel').scrollTop = 0; save(); TABS[id](); if (id === 'listen' && auto) { ring.play(); panel.sync(); } dirty = true; }
+function tab(id) { hintJob++; ring.stop(); ring.onEnd = null; document.body.classList.remove('ringing'); S.tab = id; for (const b of $('tabs').children) { const on = b.id === 't-' + id; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; } $('panel').setAttribute('aria-labelledby', 't-' + id); $('panel').scrollTop = 0; save(); TABS[id](); if (id === 'listen' && auto) { ring.play(); panel.sync(); } dirty = true; }
 for (const b of $('tabs').children) b.onclick = () => tab(b.id.slice(2));
 $('tabs').addEventListener('keydown', e => { const l = [...$('tabs').children], i = l.indexOf(document.activeElement), d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0; if (!d || i < 0) return; const x = l[(i + d + l.length) % l.length]; x.focus(); tab(x.id.slice(2)); });
 

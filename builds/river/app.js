@@ -43,11 +43,42 @@
   const HOW = ['Drag on the sand to use your hand. Hold it still to dig deeper or heap higher. Dig where a stone lies, and it comes out again.', 'In trays with a knob marked Tap, press the brass tap to open or shut it, or drag it to another place.', 'To come nearer, turn the mouse wheel or pinch with two fingers. To turn the tray, drag with the right mouse button or twist two fingers.', 'With keys: the arrows move your hand, the space bar uses it, plus and minus come nearer or go back, comma and full stop turn the tray. Where there is nothing to dig, the space bar opens and shuts the tap.'];
   const TRUE = ['The water is worked out from the real law of shallow flow over a rough bed, for 25,000 squares, a hundred and more times a second. Sand moves where the water pulls harder than a certain limit, more and more the harder it pulls. In a bend the water near the bed turns inwards, and takes sand with it. That is all. Valleys, bends, islands and deltas are not drawn by anybody.', 'Nothing gets lost: a test counts every litre of water and every spoon of sand that comes in, stays and leaves.', 'Made quicker: the water runs at its real pace, but the sand moves about 35 to 110 times faster than in a real tray, so one minute here is between half an hour and two hours of real work. The heights are drawn one and a half times too high, so that you see them better. The coloured layers only show how deep the water has cut.', 'Trays like this one are real. They are called stream tables, and people who study rivers learn from them.'];
   const list = () => { $('trays').replaceChildren(...SCENES.map((s, i) => el('li', {}, el('button', { type: 'button', 'aria-current': i === S.i ? 'true' : null, onclick: () => { $('list').close(); Sound.wake(); go(i); } }, el('span', {}, s.name), el('span', {}, mem.done.includes(s.id) ? 'done' : ''))))); $('list').showModal(); };
-  $('all').onclick = list; $('shut').onclick = () => $('list').close(); $('list').addEventListener('click', e => { if (e.target === $('list')) $('list').close(); }); $('again').onclick = () => { Sound.wake(); go(S.i); }; $('fast').onclick = () => { S.fast = !S.fast; $('fast').setAttribute('aria-pressed', String(S.fast)); }; $('sound').onclick = () => { Sound.wake(); Sound.set(!Sound.on); $('sound').textContent = Sound.on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', String(Sound.on)); }; $('how').append(...HOW.map(t => el('p', {}, t))); $('true').append(...TRUE.map(t => el('p', {}, t)));
+  $('all').onclick = list; $('shut').onclick = () => $('list').close(); $('list').addEventListener('click', e => { if (e.target === $('list')) $('list').close(); }); $('again').onclick = () => { Sound.wake(); go(S.i); }; $('fast').onclick = () => { S.fast = !S.fast; elapsed = simulated = 0; $('fast').textContent = 'Faster'; $('fast').setAttribute('aria-pressed', String(S.fast)); }; $('sound').onclick = () => { Sound.wake(); Sound.set(!Sound.on); $('sound').textContent = Sound.on ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', String(Sound.on)); }; $('how').append(...HOW.map(t => el('p', {}, t))); $('true').append(...TRUE.map(t => el('p', {}, t)));
 
   /* the clock: as many steps as the machine can do without stuttering */
+  let drawCost = 5, elapsed = 0, simulated = 0;
   const DT = 0.006; let last = 0, owe = 0, slow = 0, frames = 0; const advance = (dt, most, room = 11) => { for (const h of S.hands.values()) if (!h.tap) { /* the first finger waits a moment for a second one, so that turning and coming nearer leave no mark */ if (h.wait > 0 && Math.hypot(h.p.x - h.q.x, h.p.y - h.q.y) < 1.5) { h.wait -= dt; continue; } h.wait = 0; work(h, dt); } Sound.hand([...S.hands.values()].some(h => !h.tap && S.tool !== 'stones')); owe = Math.min(owe + dt * (S.fast ? 3 : 1), 0.25); const a = performance.now(); let n = 0; while (owe >= DT && (most || performance.now() - a < room)) { step(T, S.g, DT); owe -= DT; n++; } if (owe > DT * 12) owe = DT * 12; const g = S.g; if (!S.told) { if (g.failed) lost(); else if (g.won && g.s.id !== 'free') won(); else help(); } if (g.s.id !== 'free') bar(g.won ? 1 : g.failed ? 0 : g.now || 0); for (const q of g.things) if (q.shape === 'garden') q.glow = 0; let r = 0; for (let i = 0; i < T.n; i += 23) r += T.pull[i]; S.rush += (clamp(r / (T.n / 23) * 900, 0, 1) - S.rush) * 0.05; Sound.water(clamp(T.tap.flow / 0.0004, 0, 1), S.rush, dt); return n; };
-  const loop = now => { const raw = (now - last) / 1000, dt = clamp(raw, 0, 0.12); last = now; if (!document.hidden) { /* the river may take half of the time there is */ advance(dt, false, clamp(raw * 500, S.fast ? 22 : 11, 50)); V.time += calm.matches ? 0 : dt; V.mark = S.cur; V.draw(); if (raw < 1) { slow += raw; frames++; } if (frames >= 40 || (slow > 1.6 && frames > 5)) { const f = slow / frames; if (f > 0.03 && S.res > 0.42) { S.res = Math.max(0.42, S.res * 0.8); V.coarse = S.res < 0.7; fit(); } slow = frames = 0; } } if (!S.stop) requestAnimationFrame(loop); };
+  const loop = now => {
+    const raw = (now - last) / 1000, dt = clamp(raw, 0, 0.12);
+    last = now;
+    if (!document.hidden) {
+      const steps = advance(dt, false, clamp(15 - drawCost, 3, 11));
+      if (S.fast) {
+        elapsed += dt;
+        simulated += steps * DT;
+        if (elapsed >= 1) {
+          $('fast').textContent = 'Faster (' + Math.min(3, simulated / elapsed).toFixed(1) + '×)';
+          elapsed = simulated = 0;
+        }
+      }
+      const start = performance.now();
+      V.time += calm.matches ? 0 : dt;
+      V.mark = S.cur;
+      V.draw();
+      drawCost = drawCost * 0.9 + (performance.now() - start) * 0.1;
+      if (raw < 1) { slow += raw; frames++; }
+      if (frames >= 40 || (slow > 1.6 && frames > 5)) {
+        const f = slow / frames;
+        if (f > 0.03 && S.res > 0.42) {
+          S.res = Math.max(0.42, S.res * 0.8);
+          V.coarse = S.res < 0.7;
+          fit();
+        }
+        slow = frames = 0;
+      }
+    }
+    if (!S.stop) requestAnimationFrame(loop);
+  };
   document.addEventListener('visibilitychange', () => { if (document.hidden) Sound.off(); else Sound.back(); }); if (document.fonts && document.fonts.load) document.fonts.load('16px Capriola').then(fit, () => {});
   if (!V) { $('name').textContent = 'A river in a tray'; $('text').textContent = 'This tray is drawn with WebGL 2, and this browser does not offer it. Another browser, or a newer one, will.'; $('bench').hidden = true; return; }
   go(clamp(mem.last | 0, 0, SCENES.length - 1)); requestAnimationFrame(loop); globalThis.tray = { S, T, V, go, advance, fit, list, get mem() { return mem; } };

@@ -42,7 +42,7 @@
 
   /* ---------- bells ---------- */
   function tap(s) {
-    wake(); if (S.over) return; if (taps && taps.s !== s) finish(); const t = performance.now() / 1000; if (!taps) taps = { s, at: [] }; taps.at.push(t); taps.end = clock + B.patience(taps.at, L.expect(S, s)); Sound.key(); Sound.bell(s, true); idle = 0; baseUntil = 0;
+    wake(); if (S.over) return; if (taps && taps.s !== s) finish(); const t = clock; if (!taps) taps = { s, at: [] }; taps.at.push(t); taps.end = clock + B.patience(taps.at, L.expect(S, s)); Sound.key(); Sound.bell(s, true); idle = 0; baseUntil = 0;
     const gap = taps.at.slice(1).map((v, i) => v - taps.at[i]), k = taps.at.length; show(s, [false, ...gap.map(v => v > 0.3 && v > 1.4 * Math.min(0.5, ...gap))], true); const key = inst[s].key; key.classList.add('down'); setTimeout(() => key.classList.remove('down'), 90); if (k > 16) finish();
   }
   function finish() { const { s, at } = taps; taps = null; send(s, B.read(at, undefined, L.expect(S, s)), at.length); }

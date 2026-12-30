@@ -111,7 +111,29 @@
   $('#facts').append(...FACTS.map(t => { const p = document.createElement('p'); p.textContent = t; return p; })); for (const r of document.querySelectorAll('[name=help]')) r.addEventListener('change', () => { mem.help = +r.value; save(); }); $('#sound').addEventListener('click', e => { const on = !Sound.on && Sound.wake(); if (on) Sound.tap(); else Sound.off(); e.currentTarget.setAttribute('aria-pressed', on); });
   const F = { text: $('#own textarea'), hand: $('#hand'), ink: $('#ink'), first: $('#first'), kind: $('#kind'), tilt: $('#tilt'), wide: $('#wide') }, fill = () => { for (const [k, el] of Object.entries(F)) el.value = mem.own[k]; };
   for (const [k, el] of Object.entries(F)) el.addEventListener('input', () => { const o = mem.own; o[k] = k === 'tilt' || k === 'wide' ? +el.value : el.value; if (k === 'hand') { o.tilt = HANDS[o.hand].angle; F.tilt.value = o.tilt; } if (k === 'kind' && o.kind === 'night' && o.ink !== 'gold') { o.ink = 'white'; F.ink.value = 'white'; } if (k === 'kind' && o.kind !== 'night' && o.ink === 'white') { o.ink = 'iron'; F.ink.value = 'iron'; } save(); S.auto = null; S.trace = false; S.cur = null; S.won = false; S.k = S.s = 0; say(0); buttons(); clearTimeout(S.later); S.later = setTimeout(() => { build(); S.done = S.list.slice(); S.pen.on = false; strange(); paint(); }, k === 'text' ? 120 : 0); }); $('#own').addEventListener('submit', e => e.preventDefault());
-  $('#keep').addEventListener('click', () => { if (bare()) return; const c = document.createElement('canvas'), res = S.res; /* the picture is always painted finely, also on a slow machine */ S.res = 2 / Math.min(2, devicePixelRatio || 1); paint(); I.look(S.cur, []); const d = I.S.dpr, pad = 26, x0 = Math.max(0, S.view.x + S.b[0] * S.view.k - pad), x1 = Math.min(innerWidth, S.view.x + S.b[2] * S.view.k + pad), y0 = Math.max(0, S.view.y - S.b[3] * S.view.k - pad), y1 = Math.min(innerHeight, S.view.y - S.b[1] * S.view.k + pad); c.width = (x1 - x0) * d; c.height = (y1 - y0) * d; c.getContext('2d').drawImage(paperCanvas, x0 * d, y0 * d, c.width, c.height, 0, 0, c.width, c.height); $('#shot img').src = c.toDataURL('image/png'); S.res = res; paint(); $('#shot').showModal(); });
+  let exporting = false;
+  function preview(canvas) {
+    if (exporting) return;
+    exporting = true;
+    canvas.toBlob(blob => {
+      exporting = false;
+      if (!blob) return;
+      const dialog = $('#shot'), image = $('#shot img');
+      const url = URL.createObjectURL(blob);
+      image.src = url;
+      dialog.addEventListener('close', () => {
+        image.removeAttribute('src');
+        URL.revokeObjectURL(url);
+      }, { once: true });
+      dialog.showModal();
+    }, 'image/png');
+  }
+  $('#keep').addEventListener('click', () => { if (bare()) return; const c = document.createElement('canvas'), res = S.res; /* the picture is always painted finely, also on a slow machine */ try {
+      S.res = 2 / Math.min(2, devicePixelRatio || 1); paint(); I.look(S.cur, []); const d = I.S.dpr, pad = 26, x0 = Math.max(0, S.view.x + S.b[0] * S.view.k - pad), x1 = Math.min(innerWidth, S.view.x + S.b[2] * S.view.k + pad), y0 = Math.max(0, S.view.y - S.b[3] * S.view.k - pad), y1 = Math.min(innerHeight, S.view.y - S.b[1] * S.view.k + pad); c.width = (x1 - x0) * d; c.height = (y1 - y0) * d; c.getContext('2d').drawImage(paperCanvas, x0 * d, y0 * d, c.width, c.height, 0, 0, c.width, c.height); } finally {
+      S.res = res;
+      paint();
+    }
+    preview(c); });
 
   /* ---- time ---- */
   let last = 0, asked = false; const wake = () => { if (!asked && !S.stop && !document.hidden) { asked = true; requestAnimationFrame(tick); } };

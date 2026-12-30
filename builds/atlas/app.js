@@ -28,7 +28,7 @@
             else if(v.stage==='ground'){const o={};GROUND.forEach(function(k){o[k]=v.w[k];});postMessage({id,k:'ground',w:o});}
             else postMessage({id,k:v.stage,year:v.year,towns:v.towns});}
           postMessage({id,k:'done',w:s.value});};`;
-      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url); w.onmessage = (e) => got(e.data); w.onerror = (e) => { e.preventDefault && e.preventDefault(); worker = false; if (grow && !grow.done) inSlices(); }; return w;
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url); URL.revokeObjectURL(url); w.onmessage = (e) => got(e.data); w.onerror = (e) => { e.preventDefault && e.preventDefault(); worker = false; if (grow && !grow.done) inSlices(); }; return w;
     } catch (e) { return false; }
   }
   function inSlices() { const id = grow.id, g = A.world.grow(grow.word); let mesh = false; grow.step = () => { const s = g.next(); if (grow.id !== id) return false; if (s.done) { got({ id, k: 'done', w: s.value }); grow.step = null; return false; } const v = s.value; if (v.stage === 'land') { if (!mesh) { mesh = true; got({ id, k: 'mesh', mesh: v.mesh }); } got({ id, k: 'land', z: Float32Array.from(v.z), sea: Uint8Array.from(v.sea), it: v.it, of: v.of }); } else if (v.stage === 'ground') got({ id, k: 'ground', w: Object.assign({}, v.w) }); else got({ id, k: v.stage, year: v.year, towns: v.towns }); return true; }; tick(); }
@@ -38,6 +38,7 @@
     $('word').value = word; $('name').textContent = 'Growing'; $('meaning').textContent = `A world from the word \u201c${word}\u201d`; document.title = 'Atlas of nowhere'; tip(null); chosen = null; pick0 = null; zoomTo = fly = glide = null;
     try { const h = '#' + encodeURIComponent(word); if (location.hash !== h) history[W ? 'pushState' : 'replaceState'](null, '', h); } catch (e) { /* not allowed in some frames */ }
     page.textContent = ''; page.append(h('div', { class: 'busy' }, h('h2', {}, 'The sea floor is rising'), h('p', { id: 'said', role: 'status' }, 'Laying out the sheet.'), h('div', { class: 'bar' }, h('i', { id: 'did' })))); page.scrollTop = 0; slider.disabled = $('play').disabled = true; year = 0; shownYear = -1; slider.value = 0; setYearText(0); ticks();
+    if (worker && old && !old.done) { worker.terminate(); worker = null; }
     if (worker === null) worker = startWorker(); if (worker) worker.postMessage({ id: job, word }); else inSlices(); tick();
   }
   const said = (t, p) => { const a = $('said'), b = $('did'); if (a) a.textContent = t; if (b) b.style.width = Math.round(p * 100) + '%'; };

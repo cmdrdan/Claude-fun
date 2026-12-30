@@ -57,7 +57,7 @@
     G.shownState = G.states[0]; G.fuelShown = 0;
     say(v.note || intro(v)); meter(); sound.morning(false); $('exits').innerHTML = $('tags').innerHTML = ''; $('undo').disabled = $('again').disabled = true;
     // Printing a new village takes a moment: show the bare sheet and the new name first.
-    const print = () => { if (sheet !== turnings) return; stage.open(v, seedOf(v)); canvas.style.opacity = ''; G.ready = true; G.kept = null; G.missed = false; const now = store.data.now; refresh(); tags(); fresh = 0; if (now && now.key === G.key && (G.kind === 'village' || G.kind === 'day') && now.moves.every(m => Number.isInteger(m) && m >= 0 && m < v.streets.length)) { replay(now.moves); if (G.moves.length && !G.over) say('Your night so far is still here. Undo takes it back.', true); } };
+    const print = () => { if (sheet !== turnings) return; stage.open(v, seedOf(v)); canvas.style.opacity = ''; G.ready = true; G.kept = null; G.missed = false; const now = store.data.now; refresh(); tags(); fresh = samples = slow = 0; if (now && now.key === G.key && (G.kind === 'village' || G.kind === 'day') && now.moves.every(m => Number.isInteger(m) && m >= 0 && m < v.streets.length)) { replay(now.moves); if (G.moves.length && !G.over) say('Your night so far is still here. Undo takes it back.', true); } };
     if (G.sync) print(); else { canvas.style.opacity = 0; requestAnimationFrame(() => setTimeout(print, 0)); if (document.hidden) print(); }
   }
   let turnings = 0;
@@ -568,7 +568,7 @@
   }
 
   /* ---------- size, and the clock ---------- */
-  let ratio = Math.min(2, globalThis.devicePixelRatio || 1), slow = 0, fresh = 0, first = true;
+  let ratio = Math.min(2, globalThis.devicePixelRatio || 1), slow = 0, samples = 0, fresh = 0, first = true;
   /* Long names on small screens are set a little smaller. */
   function fitTitle() { const t = $('title'); t.style.fontSize = ''; let n = parseFloat(getComputedStyle(t).fontSize); while (t.scrollWidth > t.parentNode.clientWidth && n > 14) t.style.fontSize = --n + 'px'; }
   function layout() {
@@ -596,7 +596,15 @@
     const now = stage.items.reduce((n, i) => n + (i.wakes > 0 && i.lit > 0.5 ? 1 : 0), 0); if (now > lit && !stage.over && fresh > 60) sound.lamp(now); lit = now;
     sound.drive(stage.speed || 0, stage.scrape || 0, stage.climb || 0, stage.backing, stage.over && !stage.busy);
     // a slow machine gets a slightly coarser print
-    if (++fresh > 90 && ratio > 1 && !stage.busy) { if (slow > 40) { ratio = Math.max(1, ratio * 0.72); layout(); } slow = 0; fresh = 61; } else if (dt > 0.03) slow++;
+    fresh++;
+    if (ratio > 1 && dt > 0) {
+      samples++;
+      if (dt > 0.03) slow++;
+      if (samples >= 90 && !stage.busy) {
+        if (slow / samples > 4 / 9) { ratio = Math.max(1, ratio * 0.72); layout(); }
+        samples = slow = 0;
+      }
+    }
   }
   document.addEventListener('visibilitychange', () => sound.pause(document.hidden));
 

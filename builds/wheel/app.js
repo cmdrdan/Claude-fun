@@ -5,7 +5,30 @@
   const MOST = 48, LOW = 1.1, DRY = 0.94, FIRED = 0.94, SMALL = DRY * FIRED, KEY = 'wheel-and-kiln-1', NOW = KEY + '-now', still = matchMedia('(prefers-reduced-motion: reduce)');
   const T = new Studio(room); if (!T.gl) { $('studio').innerHTML = '<p id="none">This page draws with WebGL 2, and your browser does not offer it here. Try another browser, or switch on hardware acceleration in its settings.</p>'; return; }
   let mem = {}; try { mem = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { mem = {}; } mem = { pots: [], done: [], own: { feldspar: 40, quartz: 28, chalk: 20, clay: 12, ash: 0, iron: 0, copper: 0, cobalt: 0, tin: 0 }, sound: true, n: 0, wish: 0, ...mem };
-  const keep = () => { for (;;) { try { localStorage.setItem(KEY, JSON.stringify(mem)); return; } catch { if (mem.pots.length > 6) mem.pots.shift(); else return; } } };
+  function storageNotice() {
+    if (document.getElementById('storage-notice')) return;
+    const notice = document.createElement('div');
+    notice.id = 'storage-notice';
+    notice.setAttribute('role', 'status');
+    notice.style.cssText = 'position:fixed;top:4px;left:50%;transform:translateX(-50%);background:#fff6de;color:#302318;padding:6px 12px;z-index:9999;pointer-events:none';
+    notice.textContent = 'Could not save. Recent changes may last only this visit.';
+    document.body.append(notice);
+    setTimeout(() => notice.remove(), 7000);
+  }
+  function keep() {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(mem));
+    } catch {
+      try {
+        const pots = mem.pots.map(({ img, ...design }) => design);
+        localStorage.setItem(KEY, JSON.stringify({ ...mem, pots }));
+      } catch {
+        storageNotice();
+        return false;
+      }
+    }
+    return true;
+  }
   const say = t => { $('live').textContent = ''; setTimeout(() => ($('live').textContent = t), 30); }, num = (v, d = 1) => v.toFixed(d);
 
   /* ---------- the pot in hand ---------- */
@@ -150,7 +173,7 @@
   }
   function name(q) { const c = q.look.main; return Cap((c === 'bare' ? 'plain' : q.look.done < 0.4 ? 'powdery' : c) + ' ' + kind(q.size)); }
   function finish() {
-    const d = deal(pot), got = J.WISHES.filter(w => (!w.form || w.form(pot.size, d)) && (!w.after || w.after(pot.look, pot.size, d))), fresh2 = got.filter(w => !mem.done.includes(w.id)); pot.name = name(pot); pot.facts = facts(pot); forget(); pot.got = fresh2.map(w => w.say); for (const w of fresh2) mem.done.push(w.id); const cur = J.WISHES[mem.wish]; pot.hit = got.includes(cur); pot.miss = pot.hit || mem.done.includes(cur.id) ? '' : 'The wish on the wall is still open' + (cur.miss && cur.miss(pot.size, d) ? ': ' + cur.miss(pot.size, d) : '') + '.'; mem.n++; const p = pot.p; pot.id = mem.n; const rec = { id: pot.id, x: round(p.x), y: round(p.y), v: round(p.v), f: p.floor, V: p.V, b: p.base, body: pot.body, grams: pot.grams, steps: pot.steps, heat: pot.heat, smoke: pot.smoke, hours: pot.hours, name: pot.name, facts: pot.facts }; stage = 'look'; rec.img = photo(pot); mem.pots.push(rec); while (mem.pots.length > MOST) mem.pots.shift(); keep(); kiln = null; Q.gas(0); go('look'); veil(''); Q.knock(300, 0.25); say([pot.name + '.', ...pot.got.map(t => 'Wish granted: ' + t), ...pot.facts, pot.miss].join(' ')); if ($('shelf').open) shelf();
+    const d = deal(pot), got = J.WISHES.filter(w => (!w.form || w.form(pot.size, d)) && (!w.after || w.after(pot.look, pot.size, d))), fresh2 = got.filter(w => !mem.done.includes(w.id)); pot.name = name(pot); pot.facts = facts(pot); pot.got = fresh2.map(w => w.say); for (const w of fresh2) mem.done.push(w.id); const cur = J.WISHES[mem.wish]; pot.hit = got.includes(cur); pot.miss = pot.hit || mem.done.includes(cur.id) ? '' : 'The wish on the wall is still open' + (cur.miss && cur.miss(pot.size, d) ? ': ' + cur.miss(pot.size, d) : '') + '.'; mem.n++; const p = pot.p; pot.id = mem.n; const rec = { id: pot.id, x: round(p.x), y: round(p.y), v: round(p.v), f: p.floor, V: p.V, b: p.base, body: pot.body, grams: pot.grams, steps: pot.steps, heat: pot.heat, smoke: pot.smoke, hours: pot.hours, name: pot.name, facts: pot.facts }; stage = 'look'; rec.img = photo(pot); mem.pots.push(rec); while (mem.pots.length > MOST) mem.pots.shift(); if (keep()) forget(); kiln = null; Q.gas(0); go('look'); veil(''); Q.knock(300, 0.25); say([pot.name + '.', ...pot.got.map(t => 'Wish granted: ' + t), ...pot.facts, pot.miss].join(' ')); if ($('shelf').open) shelf();
   }
   // every pot gets its picture taken on the same board, at the same distance
   function photo(q, none) { try { const w = 276, h = 330; if (room.width < w || room.height < h) { room.width = Math.max(w, room.width); room.height = Math.max(h, room.height); } const c = T.camera({ w, h, pitch: 0.13, dist: 80, look: [0, 12.5, 0], fov: 0.42 }), s = spin; T.clear(c, { place: 4, pot: none ? null : q.sh, size: FIRED }); if (!none) T.draw(c, q.sh, { ...clayLook(q), spin: s, tip: rot(0, FIRED) }); const k = document.createElement('canvas'); k.width = w; k.height = h; k.getContext('2d').drawImage(room, 0, room.height - h, w, h, 0, 0, w, h); return k.toDataURL('image/jpeg', 0.82); } catch { return ''; } finally { fit(); } }
@@ -198,7 +221,24 @@
   }
 
   /* ---------- the shelf ---------- */
-  function shelf() { const h = $('pots'); h.innerHTML = ''; const hot = stage === 'fire' && !!kiln, words = !mem.pots.length ? 'Nothing here yet. A pot comes to stand here when it leaves the kiln.' : hot ? 'The kiln is hot. Look at these when your pot has come out.' : mem.pots.length >= MOST ? `The shelf is full: ${MOST} pots. The next one takes the place of the oldest.` : ''; if (words) h.append(el('p', '', words)); [...mem.pots].reverse().forEach(r => { const b = el('button'), i = el('img'); i.src = r.img; i.alt = r.name; b.disabled = hot; i.width = 276; i.height = 330; b.append(i); b.addEventListener('click', () => { $('shelf').close(); visit(r); }); h.append(b); }); $('wishes').innerHTML = ''; J.WISHES.forEach((w, i) => { const li = el('li'), b = el('button', mem.done.includes(w.id) ? 'done' : '', w.say); if (mem.done.includes(w.id)) b.append(el('span', 'unseen', ' Granted.')); if (i === mem.wish) b.setAttribute('aria-current', 'true'); b.addEventListener('click', () => { $('shelf').close(); setWish(i); }); li.append(b); $('wishes').append(li); }); if (!$('shelf').open) $('shelf').showModal(); if (mem.pots.length) { const s = photo(now(), true), n = getComputedStyle(h).gridTemplateColumns.split(' ').length; draw(); h.style.background = `url(${s}) 0 0 / ${100 / n}% auto`; } else h.style.background = ''; }
+  function shelf() { const h = $('pots'); h.innerHTML = ''; const hot = stage === 'fire' && !!kiln, words = !mem.pots.length ? 'Nothing here yet. A pot comes to stand here when it leaves the kiln.' : hot ? 'The kiln is hot. Look at these when your pot has come out.' : mem.pots.length >= MOST ? `The shelf is full: ${MOST} pots. The next one takes the place of the oldest.` : ''; if (words) h.append(el('p', '', words)); [...mem.pots].reverse().forEach(r => { const b = el('button'), i = el('img'); if (r.img) i.src = r.img;
+    else {
+      b.textContent = r.name;
+      const preview = () => {
+        if (!b.isConnected || !$('shelf').open || hot) return;
+        const q = rebuild(r);
+        try { r.img = photo(q); i.src = r.img; b.replaceChildren(i); }
+        finally { drop(q); redraw(); }
+      };
+      const observer = new IntersectionObserver(entries => {
+        if (!entries.some(entry => entry.isIntersecting)) return;
+        observer.disconnect();
+        requestAnimationFrame(preview);
+      });
+      observer.observe(b);
+      $('shelf').addEventListener('close', () => observer.disconnect(), { once: true });
+    }
+     i.alt = r.name; b.disabled = hot; i.width = 276; i.height = 330; if (r.img) b.append(i); b.addEventListener('click', () => { $('shelf').close(); visit(r); }); h.append(b); }); $('wishes').innerHTML = ''; J.WISHES.forEach((w, i) => { const li = el('li'), b = el('button', mem.done.includes(w.id) ? 'done' : '', w.say); if (mem.done.includes(w.id)) b.append(el('span', 'unseen', ' Granted.')); if (i === mem.wish) b.setAttribute('aria-current', 'true'); b.addEventListener('click', () => { $('shelf').close(); setWish(i); }); li.append(b); $('wishes').append(li); }); if (!$('shelf').open) $('shelf').showModal(); if (mem.pots.length) { const s = photo(now(), true), n = getComputedStyle(h).gridTemplateColumns.split(' ').length; draw(); h.style.background = `url(${s}) 0 0 / ${100 / n}% auto`; } else h.style.background = ''; }
   function visit(r) { if (stage === 'fire' && kiln) return; veil('', () => { if (!guest) stageBefore = stage; drop(guest); guest = pot && pot.id === r.id && pot.fired ? null : rebuild(r); if (!guest) { go('look'); return; } go('look'); }); }
   function leave() { drop(guest); guest = null; go(stageBefore); if (stageBefore === 'glaze') raw(pot); }
 

@@ -165,7 +165,7 @@ p.key { position: static; width: auto; height: auto; margin: 14px 0 0; }
 
 @media (max-width: 1060px) {
   #top { flex-wrap: wrap; gap: 0 12px; padding: 2px 16px 4px; } #places { margin-left: auto; } #steps { order: 3; flex: 1 0 100%; margin: 0; justify-content: flex-start; width: 100%; } #steps a { min-width: 44px; }
-  .homegrid { grid-template-columns: 1fr; padding: 16px 20px 40px; } .tower { grid-column: 1; grid-row: auto; margin: 22px 0 30px; } .intro { max-width: 640px; } .intro .go { margin: 12px 0 8px; }
+  .homegrid { grid-template-columns: minmax(0, 1fr); padding: 16px 20px 40px; } .tower { grid-column: 1; grid-row: auto; margin: 22px 0 30px; } .intro { max-width: 640px; } .intro .go { margin: 12px 0 8px; }
 }
 @media (max-width: 900px) {
   .gamegrid { grid-template-columns: 1fr; gap: 18px; } .part .stage, .cabinet { position: static; }

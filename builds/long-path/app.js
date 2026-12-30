@@ -93,7 +93,7 @@
   /* the clock of the page */
   let sharp = 1; const fit = () => { stage.calm = calm.matches; stage.size(c.clientWidth || 800, c.clientHeight || 500, Math.min(2, devicePixelRatio || 1) * sharp, small.matches ? Math.min(330, innerWidth * 0.44) + 12 : 438); paint(); hang(); shown = ''; board(); };
   const tick = dt => {
-    S.t += dt; const before = S.s; if (S.leg) { const L = S.leg; L.u = Math.min(1, L.u + dt / L.long); S.s = L.a + (L.b - L.a) * ease(L.u); if (L.fall && L.long * (1 - L.u) < 1.45) { L.fall = false; stage.fall(); setTimeout(() => Sound.crash(), 1500); } if (L.u >= 1) { S.s = L.b; if (L.i !== undefined) Sound.stop(L.i); rest(); } }
+    S.t += dt; const before = S.s; if (S.leg) { const L = S.leg; L.u = Math.min(1, L.u + dt / L.long); S.s = L.a + (L.b - L.a) * ease(L.u); if (L.fall && L.long * (1 - L.u) < 1.45) { L.fall = false; stage.fall(); setTimeout(() => { if (!document.hidden) Sound.crash(); }, 1500); } if (L.u >= 1) { S.s = L.b; if (L.i !== undefined) Sound.stop(L.i); rest(); } }
     const raw = (S.s - before) / Math.max(dt, 0.001); S.v = S.leg ? raw : S.v + (raw - S.v) * Math.min(1, dt * 14); if (Math.abs(S.v) < 0.01) S.v = 0; if (Math.floor(S.s) !== Math.floor(before) && Math.abs(S.v) < 9) Sound.step(Math.floor(S.s)); Sound.blow(Math.abs(S.v)); if (S.mode === 'walk') S.seen = Math.max(S.seen, S.s);
     if (S.mode === 'ground') ground.draw(S.t, dt); else { const n = nextStop(); stage.draw({ s: S.s, v: S.v, t: S.t, dt, to: S.leg ? S.leg.b : n < 0 ? S.s : stepOf[n], lens: S.mode === 'walk' && S.at !== null ? STOPS[S.at].lens : null }); } board();
   };
@@ -101,6 +101,10 @@
   let last = 0, slow = 0, count = 0; const loop = now => { const gap = now - last, dt = Math.min(0.05, gap / 1000 || 0.016); last = now; tick(dt); if (gap < 400 && !S.leg && !S.busy && !stage.cutting) { slow += gap; if (++count === 90) { if (slow / count > 36 && sharp > 0.5) { sharp = sharp === 1 && devicePixelRatio > 1.4 ? 0.65 : sharp - 0.25; fit(); } slow = count = 0; } } requestAnimationFrame(loop); };
   let again = 0; addEventListener('resize', () => { clearTimeout(again); again = setTimeout(fit, 120); }); small.addEventListener('change', () => { if (S.mode === 'walk' && !S.leg) rest(); }); calm.addEventListener('change', fit);
   if (document.fonts && document.fonts.load) Promise.all([document.fonts.load('700 16px Philosopher'), document.fonts.load('400 16px Philosopher')]).then(() => { stage.clear(); paint(); }, () => {});
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) Sound.blow(0);
+    last = performance.now();
+  });
   title(); fit(); requestAnimationFrame(loop);
   globalThis.longpath = { S, stage, ground, walk, rest, near, closer, finish, begin, mark, tick, stepOf, question, title };
 })();

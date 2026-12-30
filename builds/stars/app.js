@@ -67,7 +67,7 @@
       const e = $('#deg'), z = $('#size'), out = () => { e.nextElementSibling.textContent = Math.round(+e.value) + '°'; z.nextElementSibling.textContent = z.value; $('#deepbox').hidden = !['octagons', 'twelve', 'mixed'].includes(own.net); }; out(); e.oninput = () => { own.deg = +e.value; out(); smooth(ownShow); save(); }; z.oninput = () => { own.size = +z.value; out(); smooth(ownShow); save(); }; $('#deep').onchange = () => { own.deep = $('#deep').checked; ownShow(); save(); };
       for (const b of $$('.nets button')) b.onclick = () => { Sound.wake(); own.net = b.dataset.net; for (const c of $$('.nets button')) c.setAttribute('aria-pressed', c === b); e.min = LEAST[own.net]; own.deg = Math.max(LEAST[own.net], own.deg); S.wall = null; S.kind = 0; ownShow(); e.value = own.deg; out(); save(); };
       for (const b of $$('.pots button')) b.onclick = () => { Sound.wake(); Sound.needle(); own.glaze[own.net] = S.wall.colours.slice(); own.glaze[own.net][S.kind] = +b.dataset.c; S.wall.colours = own.glaze[own.net]; place(); pots(); S.mark = 1.6; save(); };
-      $('#keep').onclick = () => { G.draw(); $('#shot').src = $('#wall').toDataURL('image/png'); $('#picture').showModal(); }; ownShow(); } };
+      $('#keep').onclick = () => { G.draw(); preview($('#wall')); }; ownShow(); } };
   const ICON = { compass: '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M17 5v5M17 10 8 30M17 10l9 20" fill="none" stroke="#9a6b1c" stroke-width="3.4" stroke-linecap="round"/><circle cx="17" cy="10" r="3.6" fill="#d9a441" stroke="#6b4a14"/><path d="M24.500 26.500 26.500 31.500" stroke="#16233f" stroke-width="3" stroke-linecap="round"/></svg>', ruler: '<svg viewBox="0 0 34 34" aria-hidden="true"><path d="M3 24 26 4l6 7L9 31Z" fill="#6d4329" stroke="#3d2314"/></svg>' };
   const drawPanel = () => { tools.innerHTML = '<div class="pair">' + ['compass', 'ruler'].map(t => `<button type="button" class="tool" data-tool="${t}" aria-pressed="false">${ICON[t]}${t === 'compass' ? 'Compass' : 'Ruler'}</button>`).join('') + '</div><button type="button" class="plain" id="showme">Show me</button><button type="button" class="plain" id="undo">Take back</button><p id="hint" role="status"></p>'; for (const b of $$('.tool')) b.onclick = () => pick(b.dataset.tool); $('#showme').onclick = () => { Sound.wake(); showMe(); }; $('#undo').onclick = () => { S.anim = null; Sound.write(0); S.wait = S.from = S.to = null; if (S.board.back()) { const sh = sheet(); let i = 0; while (i < sh.steps.length && !S.board.missing(sh.steps[i].need).length) i++; S.step = i; words(); count(); } S.dirty = true; }; };
   const buttons = () => { next.hidden = S.i === SHEETS.length - 1; next.className = S.won ? 'tile' : 'plain'; next.textContent = S.won ? S.i === SHEETS.length - 2 ? 'Your own wall' : 'Next sheet' : 'Skip this sheet'; };
@@ -77,7 +77,7 @@
   const advance = dt => { S.t += dt; S.idle += dt; if (S.anim) { const A = S.anim, v = A.t; A.t = Math.min(1, A.t + dt / A.len); Sound.write(Math.min(1, (ease(A.t) - ease(v)) / dt * 0.6)); S.dirty = true; if (A.t >= 1) finish(); } if (S.grow) { const q = S.grow; q.t = Math.min(1, q.t + dt / q.len); G.S.grown = q.t; S.fade = Math.min(1, q.t * 1.6); if (q.t >= 1) S.grow = null; S.dirty = true; }
     if (S.zoom && S.wall) { const z = S.zoom; z.t = Math.min(1, z.t + dt / (calm.matches ? 0.01 : 3)); const e = ease(z.t); S.wall.k = z.from * Math.pow(z.to / z.from, e); place(z.t < 1 ? 0.6 : 1); if (z.t >= 1) S.zoom = null; } if (S.later > 0) { S.later -= dt; if (S.later <= 0) fitFull(); } if (S.mark > 0) { S.mark -= dt; S.dirty = true; } if (!S.won && S.board && (S.idle > 9 || S.i === 0)) S.dirty = true;
     if (S.wall && !calm.matches) { const L = G.S.lamp, to = S.lamp || [0.5 + 0.38 * Math.cos(S.t * 0.21), 0.62 + 0.26 * Math.sin(S.t * 0.29)], q = 1 - Math.exp(-dt * 4); L[0] += (to[0] - L[0]) * q; L[1] += (to[1] - L[1]) * q; S.dirty = true; } };
-  const paint = () => { if (!S.dirty) return; S.dirty = false; G.draw(); draw(); }; let last = 0; const frame = t => { if (S.stop) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; if (document.hidden) return; advance(dt); paint(); };
+  const paint = () => { if (!S.dirty) return; S.dirty = false; G.draw(); draw(); }; let last = 0; const frame = t => { if (S.stop) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t; if (document.hidden || S.lost) return; advance(dt); paint(); };
 
   /* --- hands --- */
   const spot = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, reach = e => (e.pointerType === 'mouse' ? 20 : 34) / S.k; const near = (e, s) => S.board.near(...back(...s), reach(e));
@@ -90,5 +90,34 @@
   $('#list').onclick = () => { $('#sheets-list').innerHTML = SHEETS.map((s, i) => `<li><button type="button" class="${mem.done.includes(s.id) ? 'seen' : ''}" ${i === S.i ? 'aria-current="true"' : ''} data-i="${i}"><i></i>${s.title}</button></li>`).join(''); for (const b of $$('#sheets-list button')) b.onclick = () => { $('#sheets').close(); go(+b.dataset.i); }; $('#sheets').showModal(); };
   for (const d of $$('dialog')) { d.onclick = e => { if (e.target === d) d.close(); }; d.querySelector('[data-shut]').onclick = () => d.close(); }
   addEventListener('resize', () => { fitAll(); if (sheet().id === 'own') ownShow(); if (sheet().id === 'lines') linesShow(); if (sheet().id === 'fit') fitShow(S.n); }); document.addEventListener('visibilitychange', () => Sound.quiet(document.hidden)); document.fonts?.ready.then(() => { fitAll(); });
+  let exporting = false;
+  function preview(canvas) {
+    if (exporting) return;
+    exporting = true;
+    canvas.toBlob(blob => {
+      exporting = false;
+      if (!blob) return;
+      const dialog = $('#picture'), image = $('#shot');
+      const url = URL.createObjectURL(blob);
+      image.src = url;
+      dialog.addEventListener('close', () => {
+        image.removeAttribute('src');
+        URL.revokeObjectURL(url);
+      }, { once: true });
+      dialog.showModal();
+    }, 'image/png');
+  }
+  $('#wall').addEventListener('webglcontextlost', e => { e.preventDefault(); S.lost = true; });
+  $('#wall').addEventListener('webglcontextrestored', () => {
+    const restored = Glaze.make($('#wall'));
+    if (!restored) { $('#sorry').hidden = false; return; }
+    Object.assign(restored.S, G.S);
+    G = restored;
+    globalThis.bench.G = G;
+    if (S.wall) G.set(S.wall.tiles);
+    else G.lay(0.1);
+    fitAll();
+    S.lost = false;
+  });
   globalThis.bench = { S, G, go, advance, paint, showMe, own, mem, at, fitShow, ownShow }; go(Number.isInteger(mem.at) ? mem.at : 0); requestAnimationFrame(t => { last = t; frame(t); });
 })();

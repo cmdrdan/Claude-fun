@@ -81,18 +81,63 @@ async function tireless(n) {
 
 /* ---- the drawer and the trees ---- */
 function show(what) { sheet = what; $('sheet').hidden = false; $('sheet').scrollTop = 0; $('s-body').replaceChildren(); $('s-head').textContent = what === 'drawer' ? 'The drawer' : 'Trees'; (what === 'drawer' ? drawer : trees)($('s-body')); $('s-head').focus({ preventScroll: true }); $('game').inert = true; }
-function shut() { if (!sheet) return; const b = $(sheet === 'drawer' ? 'b-drawer' : 'b-trees'); sheet = null; $('sheet').hidden = true; $('game').inert = false; b.focus({ preventScroll: true }); before = performance.now(); }
+let historyObserver;
+function shut() { if (!sheet) return; historyObserver?.disconnect(); historyObserver = null; const b = $(sheet === 'drawer' ? 'b-drawer' : 'b-trees'); sheet = null; $('sheet').hidden = true; $('game').inert = false; b.focus({ preventScroll: true }); before = performance.now(); }
 const part = (box, head, ...kids) => { const s = el('section'); if (head) s.append(el('h3', '', head)); s.append(...kids); box.append(s); return s; };
 function patch(place, w, h, unit, soot = 0) { const c = el('canvas'); c.width = w; c.height = h; if (place === 'photo') { if (scene.photo) scene.crop(c, 1, 1); } else { const p = T.paint(place, w, h, unit, 31, 12, { soot }); c.getContext('2d').putImageData(new ImageData(T.dots(p), w, h), 0, 0); } return c; }
 let onbark = false;
 function drawer(box) {
   const log = cur.log.length && cur.log[cur.log.length - 1].day === cur.day ? cur.log : [...cur.log, { day: cur.day, who: cur.moths.slice(0, 4).map(m => m.g), soot: cur.soot }], list = el('ol', 'days'), pick = btn('Show them on the bark', false, () => { onbark = !onbark; fill(); }); pick.setAttribute('aria-pressed', onbark);
   const shownDays = log.length > 40 ? log.filter((_, i) => i < 8 || i >= log.length - 20 || i % Math.ceil(log.length / 24) === 0) : log, back = {};
-  const fill = () => { pick.setAttribute('aria-pressed', onbark); list.replaceChildren(...shownDays.map(d => { const li = el('li'), c = el('canvas'), k = 2, w = 128 * k, h = 112 * k, x = c.getContext('2d'); c.width = w; c.height = h; if (onbark) { const s = d.soot || 0; back[s] = back[s] || patch(S.at, w, h, 53 * k, s); x.drawImage(back[s], 0, 0); } d.who.forEach((g, i) => { const s = Scene.sprite(g, 47 * k); x.save(); x.shadowColor = 'rgba(12,10,16,.35)'; x.shadowBlur = 5; x.shadowOffsetY = 2; x.drawImage(s.c, w * (.26 + .48 * (i % 2)) - s.cx, h * (.25 + .5 * (i >> 1)) - s.cy); x.restore(); }); li.append(c, el('span', '', 'Day ' + d.day)); return li; })); }; fill();
+  const cache = new Map();
+  const fill = () => {
+    historyObserver?.disconnect();
+    pick.setAttribute('aria-pressed', onbark);
+    const pending = new Map();
+    historyObserver = new IntersectionObserver((entries, observer) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting || !entry.target.isConnected) continue;
+        observer.unobserve(entry.target);
+        const draw = pending.get(entry.target);
+        pending.delete(entry.target);
+        draw();
+      }
+    });
+    list.replaceChildren(...shownDays.map(d => {
+      const key = d.day + ':' + onbark, li = el('li');
+      const c = cache.get(key) || el('canvas');
+      li.append(c, el('span', '', 'Day ' + d.day));
+      if (cache.has(key)) return li;
+      const k = 2, w = 128 * k, h = 112 * k;
+      c.width = w;
+      c.height = h;
+      pending.set(c, () => {
+        const x = c.getContext('2d');
+        if (onbark) {
+          const soot = d.soot || 0;
+          back[soot] ||= patch(S.at, w, h, 53 * k, soot);
+          x.drawImage(back[soot], 0, 0);
+        }
+        d.who.forEach((g, i) => {
+          const s = Scene.sprite(g, 47 * k);
+          x.save();
+          x.shadowColor = 'rgba(12,10,16,.35)';
+          x.shadowBlur = 5;
+          x.shadowOffsetY = 2;
+          x.drawImage(s.c, w * (.26 + .48 * (i % 2)) - s.cx, h * (.25 + .5 * (i >> 1)) - s.cy);
+          x.restore();
+        });
+        cache.set(key, c);
+      });
+      historyObserver.observe(c);
+      return li;
+    }));
+  };
+  fill();
   part(box, '', el('p', '', cur.log.length < 2 ? 'Four moths from every day end up here. Come back when you have hunted for a few days, and you will see them change.' : `Four moths from each day on ${NAMES[S.at]}, just as they were that morning. Nobody drew them this way. You ate the ones you could see, and these are what came of the rest.`), pick, list);
   const mine = cur.log.filter(d => !d.bird); if (mine.length > 1) part(box, 'How long it took you to find a moth', chart(mine), table(mine));
   const alive = el('div', 'alive'), line = el('ol', 'line'), lp = el('p'); const pickOne = m => { [...alive.children].forEach(b => b.setAttribute('aria-pressed', b.dataset.id === String(m.id))); const all = W.mothers(cur, m.id), step = Math.max(1, Math.ceil(all.length / 24)), few = all.filter((_, i) => i === all.length - 1 || i % step === 0); lp.textContent = all.length < 2 ? 'This moth is one of the first twenty. It has no mother here.' : `Its mothers, one after another, from day ${all[0].day} to today.` + (step > 1 ? ` Only every ${step === 2 ? 'second' : step === 3 ? 'third' : step + 'th'} one is shown.` : ''); line.replaceChildren(...few.map(x => { const li = el('li'); li.append(mini(x.g, 74, 64), el('span', '', 'Day ' + x.day)); return li; })); };
-  for (const m of cur.moths) { const b = el('button'); b.type = 'button'; b.dataset.id = m.id; b.setAttribute('aria-label', 'A moth alive today'); b.append(mini(m.g, 62, 52)); b.onclick = () => pickOne(m); alive.append(b); }
+  for (const m of cur.moths) { const b = el('button'); b.type = 'button'; b.dataset.id = m.id; b.setAttribute('aria-label', 'Moth ' + (alive.children.length + 1) + ' alive today'); b.append(mini(m.g, 62, 52)); b.onclick = () => pickOne(m); alive.append(b); }
   part(box, 'One family', el('p', '', 'These twenty are alive today. Pick one to see its mother, and her mother, all the way back.'), alive, lp, line); pickOne(cur.moths[0]);
   part(box, 'The bird that never tires', el('p', '', 'Your eyes tire and your mind wanders. This bird’s don’t. It has no idea what a moth looks like. It only compares each patch of wings with the bark round it, in colour, in brightness and in grain, and eats the twelve that differ most. Round eye marks are the one shape it knows.'), el('p', '', 'Let it hunt for a hundred days. Then it is your turn again, with whatever is left.'), btn('Let it hunt for a hundred days', true, () => { shut(); tireless(100); }));
   const src = el('p'); src.append('The jays on the evening card are from ', link('https://pubmed.ncbi.nlm.nih.gov/11832937/', 'Bond and Kamil, 2002'), '.');

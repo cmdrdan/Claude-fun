@@ -3,7 +3,18 @@
 'use strict';
 const C=Codes,M=Moves,H=Hints,el=Desk.el,$=id=>document.getElementById(id),KEY='hut.v1',ALL=Story.MESSAGES,main=$('page');
 let S={v:2,page:'story',at:'m1',read:{},work:{},prac:{id:null,n:{},done:{},work:null},write:{text:'',text2:'',way:'slide',k:7,word:'KETTLE',cols:'LANTERN',seed:11,at:[4,11,8],order:[0,1,2],gaps:true,tell:true,give:null},friend:{text:'',work:null,read:false}};
-let timer=0;const save=()=>{clearTimeout(timer);timer=setTimeout(keep,150)},keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){/* works without it */}};
+let warned = false;
+function storageNotice() {
+  if (document.getElementById('storage-notice')) return;
+  const notice = document.createElement('div');
+  notice.id = 'storage-notice';
+  notice.setAttribute('role', 'status');
+  notice.style.cssText = 'position:fixed;top:4px;left:50%;transform:translateX(-50%);background:#fff6de;color:#302318;padding:6px 12px;z-index:9999;pointer-events:none';
+  notice.textContent = 'Could not save. Recent changes may last only this visit.';
+  document.body.append(notice);
+  setTimeout(() => notice.remove(), 7000);
+}
+let timer=0;const save=()=>{clearTimeout(timer);timer=setTimeout(keep,150)},keep=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if (!warned) { warned = true; storageNotice(); }}};
 let desk=null;const clear=()=>{if(desk){desk.destroy();desk=null}main.innerHTML='';main.className=''};
 const para=(cls,t)=>{const p=el('p',cls);p.textContent=t;return p},btn=(cls,t,f)=>{const b=el('button',cls,t);b.onclick=f;return b};
 const top=()=>scrollTo({top:0,behavior:'auto'}),land=()=>{top();const h=main.querySelector('h2');if(h){h.tabIndex=-1;h.focus({preventScroll:true})}},sides=(l,r)=>{const a=el('div','side-l'),b=el('div','side-r');a.append(...l);b.append(...r);main.append(a,b)};

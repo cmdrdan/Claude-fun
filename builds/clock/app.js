@@ -159,7 +159,7 @@ function dropped() { if (A.quarters) { A.paper = null; A.v.time = null; A.v.even
 function landed() { if (A.lifting) { A.m.h = M.FLOOR_DROP; A.v.lifts = (A.v.lifts || 0) + 1; return; } if (A.quarters) { A.paper = A.m.t + 0.04; A.step.landed?.(A, A.m.t - (A.fallFrom ?? 0)); } A.fallFrom = null; }
 function frame(now) {
   requestAnimationFrame(frame); let dt = (now - last) / 1000; last = now; if (!A.m || document.hidden || dt <= 0) return; if (S.at === END && A.time === 1 && !A.job1) { if (dt > 2) { comeBack(dt); dt = 0.016; } } else dt = Math.min(dt, 0.1);
-  const m = A.m, J = A.job1, until = performance.now() + (J ? 18 : 11); let moved = false; A.regrip();
+  const m = A.m, J = A.job1, until = performance.now() + (J ? 7 : 11); let moved = false; A.regrip();
   if (J) { const want = Math.min(Math.ceil((J.end - m.t) / M.DT), Math.ceil(J.rate * dt / M.DT)); moveOn(want, until); moved = true; if (m.t >= J.end - 1e-9) { A.job1 = null; owed = 0; A.busy(false); if (A.step.strip?.wave) { kept = { strip, at: m.t, until: now + 12000 }; strip = new Draw.Strip(); } strip.clear(A.scale()); J.done(); if (A.bell && S.at === END) A.offs = null; } }
   else if (A.time > 0 || A.hold || A.pullTo !== null || m.lift !== null) { owed += dt * (A.time || 1); const want = Math.floor(owed / M.DT), did = moveOn(want, until); owed = did < want ? 0 : owed - want * M.DT; moved = want > 0; }
   if (A.at0) { const [t, s] = A.at0; A.at0 = null; A.offs = A.time === 1 && !J ? turnTo(s - A.now(Date.now() - (m.t - t) * 1000), 43200) : null; }

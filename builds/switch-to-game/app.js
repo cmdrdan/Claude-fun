@@ -164,8 +164,14 @@
       side.style.cssText = 'left:' + L.side.x + 'px;top:' + L.side.y + 'px;width:' + L.side.w + 'px;height:' + L.side.h + 'px'; over.append(side);
     };
     layout();
-    return { plays: true, sounds: true, pressed() { }, frame(now) {
-      layout(); E.frame(now); tower.draw(); watchBest(); const s = score(); if (points.textContent !== String(s)) points.textContent = s === null ? '' : s;
+    const observer = new ResizeObserver(layout);
+    observer.observe(box);
+    addEventListener('resize', layout);
+    return { plays: true, sounds: true, pressed() { }, leave() {
+      observer.disconnect();
+      removeEventListener('resize', layout);
+    }, frame(now) {
+      E.frame(now); tower.draw(); watchBest(); const s = score(); if (points.textContent !== String(s)) points.textContent = s === null ? '' : s;
       const t = E.auto ? 'It is playing by itself. Press Drop to take over.' : lost() ? 'The tower is done. Press Drop for a new one.' : 'Drop the block on the one below.'; if (tip.textContent !== t) tip.textContent = t;
     } };
   }
@@ -326,7 +332,26 @@
       return '';
     };
     layout();
-    return { plays: true, sounds: true, pressed() { lookView.mine = true; }, frame(t) { layout(); E.frame(t); lens.tick(t); scr.frame(); watchBest(); const s = sayNow(); if (now.textContent !== s) now.textContent = s; } };
+    let resized = false;
+    const observer = new ResizeObserver(() => { resized = true; });
+    for (const element of [wrap, card, foot, play]) observer.observe(element);
+    return {
+      leave() { observer.disconnect(); },
+      plays: true, sounds: true,
+      pressed() { lookView.mine = true; },
+      frame(t) {
+        if (resized || (soon && !lens.flight && !lens.tour && lens.aim !== undefined)) {
+          resized = false;
+          layout();
+        }
+        E.frame(t);
+        lens.tick(t);
+        scr.frame();
+        watchBest();
+        const s = sayNow();
+        if (now.textContent !== s) now.textContent = s;
+      }
+    };
   }
 
   /* ---------- the game ---------- */

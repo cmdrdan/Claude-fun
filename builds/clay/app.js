@@ -17,7 +17,7 @@ function load() { try { const o = JSON.parse(localStorage.getItem(KEY)); if (o &
 const pieces = () => isl.pieces.filter(p => p.stage <= S.stage), piece = id => isl.pieces.find(p => p.id === id), pegNow = () => isl.pieces.find(p => p.peg && p.stage === S.stage), glyph = t => Pieces.glyph(set, t);
 function open(n, fresh) {
   opening = n; isl = Island.make(n); if (!isl) return; if (S.n !== n && S.stage < 8 && (S.stage || S.pits.length || Object.keys(S.words).length)) kept[S.n] = S; if (fresh) delete kept[n]; if (fresh || S.n !== n) S = { ...blank(n), ...kept[n] }; delete kept[n]; known = null; set = Signs.make(isl.seed, isl.L.level, isl.signs); tale = Tale.stages(isl); read = Lang.reader(isl.L);
-  forget(); field = null; job = []; Object.assign(V, { view: 'table', piece: (isl.pieces.filter(p => p.stage === S.stage)[0]).id, sign: null, tab: 'piece', tip: 0, sun: 0.36, peg: null, answer: null, got: null }); $('sun').value = 36; lookAt(V.piece); view('table'); growField(); save();
+  forget(); pendingDig = null; field = null; job = []; Object.assign(V, { view: 'table', piece: (isl.pieces.filter(p => p.stage === S.stage)[0]).id, sign: null, tab: 'piece', tip: 0, sun: 0.36, peg: null, answer: null, got: null }); $('sun').value = 36; lookAt(V.piece); view('table'); growField(); save();
 }
 
 /* ---------- clay: heavy work is done in slices, a few thousandths of a second at a time ---------- */
@@ -38,8 +38,12 @@ let mouse = false; const rest = () => { const [w, h] = box(), c = cur; return c 
 function frameUp() { if (!cur) return; cur.zoom0 = cur.zoom = measure(cur.lay); cur.pan = [cur.lay.w / 2, cur.lay.h / 2 + foot() / 2 / cur.zoom]; }
 
 /* ---------- the field ---------- */
-let field = null, fieldJob = null;
-function growField() { const px = innerWidth < 700 ? 18 : 26; fieldJob = later(Field.lay(isl, px), f => { for (const p of S.pits) dent(f, p); field = f; send(); fieldJob = null; if (V.view === 'field') paintNow(); }); }
+let field = null, fieldJob = null, pendingDig = null;
+function growField() { const px = innerWidth < 700 ? 18 : 26; fieldJob = later(Field.lay(isl, px), f => { for (const p of S.pits) dent(f, p); field = f; send(); fieldJob = null; if (V.view === 'field') {
+    paintNow();
+    if (pendingDig && pendingDig.x === V.peg?.x && pendingDig.y === V.peg?.y) dig();
+  }
+  pendingDig = null; }); }
 function send() { light.drop(field.t); light.drop(field.c); field.t = light.texture(field.heights); field.c = light.texture(field.colours); }
 const dent = (f, p) => Field.pit(f, p.x, p.y, p.full);
 const PIT = { boat: [0, -1.5], stone: [0, 1.1], well: [0, 1.5], 'tree big': [0.2, 1.9], 'tree small': [0, 1.35] }, pitAt = p => { const [dx, dy] = p.id.startsWith('house') ? [0.6, 0.25] : PIT[p.id]; return { x: p.x + dx, y: p.y + dy }; };
@@ -140,7 +144,8 @@ function step(w) { if (S.stage > 7) return; if (!V.peg) { stand(isl.places.find(
 const cap = s => s[0].toUpperCase() + s.slice(1), list = a => { const q = a.map(w => `“${w}”`); return q.length > 1 ? q.slice(0, -1).join(', ') + ' and ' + q[q.length - 1] : q[0]; };
 let dug = 0; // a quick second tap must not skip the find
 function dig() {
-  while (!field && job.length) work(performance.now() + 500); if (!V.peg || S.stage > 7) { if (!V.peg) { V.got = [false, 'First put the peg somewhere: touch a place in the field.', '']; talk(); } return; } const goal = pegNow(), at = V.peg, there = isl.places.find(p => p.x === goal.spot.x && p.y === goal.spot.y), d = Math.hypot(at.x - goal.spot.x, at.y - goal.spot.y), hit = there ? d < 1.5 : d < (goal.loose || 0.8), on = isl.places.find(p => Math.hypot(p.x - at.x, p.y - at.y) < 0.9), pit = { ...(hit && there ? pitAt(there) : on ? pitAt(on) : { x: at.x, y: at.y }), hit }; if (hit) pit.full = true;
+  if (!V.peg || S.stage > 7) { if (!V.peg) { V.got = [false, 'First put the peg somewhere: touch a place in the field.', '']; talk(); } return; } if (!field) { pendingDig = { ...V.peg }; kick(); return; }
+  const goal = pegNow(), at = V.peg, there = isl.places.find(p => p.x === goal.spot.x && p.y === goal.spot.y), d = Math.hypot(at.x - goal.spot.x, at.y - goal.spot.y), hit = there ? d < 1.5 : d < (goal.loose || 0.8), on = isl.places.find(p => Math.hypot(p.x - at.x, p.y - at.y) < 0.9), pit = { ...(hit && there ? pitAt(there) : on ? pitAt(on) : { x: at.x, y: at.y }), hit }; if (hit) pit.full = true;
   const old = S.pits.find(p => Math.hypot(p.x - pit.x, p.y - pit.y) < 0.6); if (old && !hit) { V.got = [false, 'You have dug here already.']; talk(); return; } if (!field) return; if (!old) { S.pits.push(pit); dent(field, pit); send(); } else if (hit) { old.hit = old.full = true; Field.pit(field, old.x, old.y, true, true); send(); }
   dug = performance.now(); Sound.dig(hit); if (hit) { const { ink, fresh, wrong } = prove(goal), many = ink.length > 4; V.got = [true, 'There is something in the ground. The peg says: ' + tale[S.stage].says, ink.length ? (many ? `${cap(Lang.say(ink.length))} signs are proved now, and written in ink.${fresh.length ? ` You had no word yet for ${list(fresh)}.` : ''}` : `Proved now, and written in ink: ${list(ink)}.`) + `${wrong ? ` ${wrong > 1 ? cap(Lang.say(wrong)) + ' words were' : 'One word was'} wrong in pencil, and ${wrong > 1 ? 'are' : 'is'} put right.` : ''}` : '']; } else V.got = [false, Tale.EMPTY[S.pits.length % Tale.EMPTY.length]]; save(); talk(); page(); $('live').textContent = V.got.slice(1).filter(Boolean).join(' '); spots(); cord(); paintNow();
 }

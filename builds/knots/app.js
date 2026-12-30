@@ -612,7 +612,18 @@
   // ---------------------------------------------------------------- small pictures, one a frame
   const thumbs = {
     done: new Map(), queue: [],
-    want(key, canvas, make) { const c = this.done.get(key); if (c) { canvas.getContext('2d').drawImage(c, 0, 0, canvas.width, canvas.height); return; } this.queue.push({ key, canvas, make }); if (!this.on) { this.on = true; requestAnimationFrame(() => this.pump()); } },
+    want(key, canvas, make) { const c = this.done.get(key); if (c) { canvas.getContext('2d').drawImage(c, 0, 0, canvas.width, canvas.height); return; }
+      const observer = new IntersectionObserver(entries => {
+        if (!canvas.isConnected) return observer.disconnect();
+        if (!entries.some(e => e.isIntersecting)) return;
+        observer.disconnect();
+        this.queue.push({ key, canvas, make });
+        if (!this.on) {
+          this.on = true;
+          requestAnimationFrame(() => this.pump());
+        }
+      });
+      observer.observe(canvas); },
     pump() {
       const q = this.queue.shift(); if (!q) { this.on = false; touch(); return; }
       if (q.canvas.isConnected) { try { const t = q.make(); view.thumb(t.P, t.r, q.canvas); const c = document.createElement('canvas'); c.width = q.canvas.width; c.height = q.canvas.height; c.getContext('2d').drawImage(q.canvas, 0, 0); this.done.set(q.key, c); if (this.done.size > 80) this.done.delete(this.done.keys().next().value); } catch (e) { /* an empty box is no harm */ } }
@@ -629,7 +640,7 @@
     $('sheet').hidden = false; $('veil').hidden = false; $('shut').focus();
     for (const e of [$('hem'), stage, $('card')]) e.inert = true;
   }
-  function shut() { if ($('sheet').hidden) return; $('sheet').hidden = true; $('veil').hidden = true; thumbs.queue.length = 0; for (const e of [$('hem'), stage, $('card')]) e.inert = false; if (opener && opener.isConnected) opener.focus(); touch(); }
+  function shut() { if ($('sheet').hidden) return; $('sheet').hidden = true; $('veil').hidden = true; thumbs.queue = thumbs.queue.filter(item => !$('sheet').contains(item.canvas)); for (const e of [$('hem'), stage, $('card')]) e.inert = false; if (opener && opener.isConnected) opener.focus(); touch(); }
   $('shut').addEventListener('click', shut); $('veil').addEventListener('click', shut);
   $('sheet').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
   $('toDrawer').addEventListener('click', () => sheet('drawer')); $('toPuzzles').addEventListener('click', () => sheet('puzzles'));

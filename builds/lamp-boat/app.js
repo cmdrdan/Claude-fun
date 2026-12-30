@@ -9,7 +9,7 @@ const hand = { steer: 0, sheet: .8, row: false, keys: {} };
 /* ---------- an evening ---------- */
 const own = E.own;
 function set(e, i) {
-  G.e = e; G.i = i; const env = G.env = { from: e.wind * D, speed: e.speed, gust: e.gust || 0, veer: e.id === 'any' || e.any ? .08 : .03, stream: e.stream || 0, shelter: W.shelter(e.wind * D) }; env.lee = (x, z) => env.shelter.at(x, z); if (e.stream) env.tide = W.stream(e.stream); stage.evening(env); G.lit = {}; (e.burning || []).forEach(id => { G.lit[id] = true; }); G.done = {}; G.t = 40 + (i || 0) * 13; G.legT = 0; G.progress = 0; G.hold = 0; G.trail = []; G.said = {}; G.note = null; G.slow = {}; G.mem = {}; G.dusk = e.dusk[0]; G.words = ''; G.stuckFor = 0; G.tips = 0; G.land = 0; G.landSide = null; G.turnSide = 0; G.show = {};
+  G.e = e; G.i = i; const env = G.env = { from: e.wind * D, speed: e.speed, gust: e.gust || 0, veer: e.id === 'any' || e.any ? .08 : .03, stream: e.stream || 0, shelter: W.shelter(e.wind * D) }; env.lee = (x, z) => env.shelter.at(x, z); if (e.stream) env.tide = W.stream(e.stream); stage.evening(env); G.lit = {}; (e.burning || []).forEach(id => { G.lit[id] = true; }); G.done = {}; G.t = 40 + (i || 0) * 13; G.legT = 0; G.progress = 0; G.hold = 0; G.trail = []; G.trailTime = 0; G.said = {}; G.note = null; G.slow = {}; G.mem = {}; G.dusk = e.dusk[0]; G.words = ''; G.stuckFor = 0; G.tips = 0; G.land = 0; G.landSide = null; G.turnSide = 0; G.show = {};
   const st = W.lamp(e.from || 'home'), first = W.lamp(e.go[0]), b = G.b = S.fresh(st.x, st.z, 0); if (e.from) { b.x = st.x - 6; b.z = st.z - 8; } G.way = null; const way = path(first); S.steer(b, way[0], env, G.t, G.mem, 45); if (G.mem.side) { /* too near the wind to go straight: begin on the side with more open water */ const room = s => { const a = env.from + s * S.CLOSE; let d = 0; while (d < 260 && W.high(b.x + Math.sin(a) * d, b.z - Math.cos(a) * d) < -1.6) d += 6; return d; }; if (room(-G.mem.side) > room(G.mem.side) + 60) G.mem.aim = env.from - G.mem.side * S.CLOSE; } b.h = wrap(G.mem.aim - (e.off || 0) * D); b.sheet = 1.45; hand.sheet = e.rope || .9; hand.touched = false; hand.steer = 0; if (G.row) G.row(false); G.plan = null; b.boom = 0; for (let k = 0; k < 90; k++) S.step(b, { turn: 0, pull: 0 }, { ...env, speed: 1 }, G.t, STEP); b.x = e.from ? st.x - 6 : st.x; b.z = e.from ? st.z - 8 : st.z; b.vx = b.vz = 0; stage.eye.first = undefined; stage.eye.way = 0; stage.eye.look = stage.eye.tilt = 0; stage.wake.pts = []; stage.setFleet(0); G.home = null; document.body.dataset.hands = e.hands; buttons();
 }
 const helper = () => G.e.hands === 'steer' || (G.e.hands === 'both' && kept.helper), ebba = () => !G.e.alone, left = () => G.e.go.filter(id => !G.done[id]);
@@ -110,7 +110,14 @@ function loop(now) { requestAnimationFrame(loop); if (document.hidden) { last = 
 function quality(dt) { if (dt <= 0 || dt > .079 && slowFor < 0) return; slowFor = clamp(slowFor + (dt > .026 ? dt : -dt * .5), -1, 3); if (slowFor > 1.6 && stage.pr.scale > .5) { stage.pr.scale = Math.max(.5, stage.pr.scale * .8); stage.pr.size(w, h); slowFor = -1; } }
 function frame(dt) {
   G.real += dt; tick++; const rate = RATE * (kept.quick ? 1.6 : 1); G.wt = (G.wt || 50) + (paused ? 0 : dt * 1.25); if (paused) { if (G.redraw) paint(0); G.redraw = false; return; }
-  if (G.phase === 'sail') { keysToHands(dt); acc += dt * rate; let k = 0; while (acc >= STEP && k++ < 12 && G.phase === 'sail') { sailStep(STEP); acc -= STEP; } if (k >= 12) acc = 0; if (G.phase === 'sail') { watch(dt); const e = G.e, f = (e.go.length - left().length + clamp(G.legT / 200, 0, .7)) / (e.go.length + .6), want = e.dusk[0] + (e.dusk[1] - e.dusk[0]) * Math.min(1, f); G.dusk += clamp(want - G.dusk, 0, 1) * Math.min(1, dt * .25); if (tick % 45 === 0) { G.trail.push([G.b.x, G.b.z]); if (G.trail.length > 900) G.trail.shift(); } if (G.note) G.cut = true; else G.wordsFor += dt; top(); words(); } }
+  if (G.phase === 'sail') { keysToHands(dt); acc += dt * rate; let k = 0; while (acc >= STEP && k++ < 12 && G.phase === 'sail') { sailStep(STEP);
+      G.trailTime += STEP;
+      if (G.trailTime >= RATE * 0.75) {
+        G.trailTime -= RATE * 0.75;
+        G.trail.push([G.b.x, G.b.z]);
+        if (G.trail.length > 900) G.trail.shift();
+      }
+      acc -= STEP; } if (k >= 12) acc = 0; if (G.phase === 'sail') { watch(dt); const e = G.e, f = (e.go.length - left().length + clamp(G.legT / 200, 0, .7)) / (e.go.length + .6), want = e.dusk[0] + (e.dusk[1] - e.dusk[0]) * Math.min(1, f); G.dusk += clamp(want - G.dusk, 0, 1) * Math.min(1, dt * .25); if (G.note) G.cut = true; else G.wordsFor += dt; top(); words(); } }
   else { G.t += dt * (G.home ? RATE : 1); if (G.home) homecoming(dt); else { const b = G.b; b.flap = 1; b.aw = wrap(G.env.from - b.h); b.awV = 4; } }
   sound.sail(G.b, G.wt); if (G.rowing && G.phase === 'sail') { const q = Math.floor(G.wt * 3.2 / S.TAU); if (q !== G.stroke) { G.stroke = q; sound.oar(); } }
   paint(dt);

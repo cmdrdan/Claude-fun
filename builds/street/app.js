@@ -178,7 +178,11 @@ function size() { const r = $('#stage').getBoundingClientRect(); if (r.width < 2
 /* a name has to fit under its window: first in smaller letters, then cut short, and on the smallest screens only its first letter, which nobody shares */
 const ruler = document.createElement('canvas').getContext('2d'), widths = new Map(), wide = s => { if (!widths.has(s)) { ruler.font = '100px Allerta, "Trebuchet MS", "Gill Sans", sans-serif'; widths.set(s, ruler.measureText(s).width / 100); } return widths.get(s); };
 function label(b, r) { const tag = b.firstChild, room = r.w * 1.09 - 3, most = r.w < 112 ? 12.5 : 15, fit = b.who ? (room - (r.w < 112 ? 9 : 19)) / wide(b.who) : most, one = fit < 11 && room < 46, t = one ? b.who[0] : b.who || '', px = one ? '12px' : Math.max(11, Math.min(most, fit)).toFixed(1) + 'px'; if (tag.textContent !== t) tag.textContent = t; if (tag.style.fontSize !== px) tag.style.fontSize = px; }
-function lay() { doors.forEach((b, i) => { const r = house.rect(i); label(b, r); b.style.transform = `translate(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px)`; b.style.width = r.w.toFixed(1) + 'px'; b.style.height = (r.h + 14 * r.s).toFixed(1) + 'px'; b.classList.toggle('small', r.w < 112); b.classList.toggle('snug', r.w < 68); b.classList.toggle('tiny', r.w < 50); }); }
+function lay() { doors.forEach((b, i) => { const r = house.rect(i); label(b, r);
+    const old = b.geometry;
+    if (old && old.x === r.x && old.y === r.y && old.w === r.w && old.h === r.h && old.s === r.s) return;
+    b.geometry = { ...r };
+    b.style.transform = `translate(${r.x.toFixed(1)}px, ${r.y.toFixed(1)}px)`; b.style.width = r.w.toFixed(1) + 'px'; b.style.height = (r.h + 14 * r.s).toFixed(1) + 'px'; b.classList.toggle('small', r.w < 112); b.classList.toggle('snug', r.w < 68); b.classList.toggle('tiny', r.w < 50); }); }
 function draw() { if (!P) return; const s = slot(); house.draw({ t: S.t, time: performance.now() / 1000, dawn, acts: acts || P.world.flats.map(f => f.day[s]), ring, tags: S.at.reduce((a, f) => f >= 0 ? a | 1 << f : a, 0), still: calm.matches, banner }); lay(); dirty = false; }
 function frame(now) {
   requestAnimationFrame(frame); const dt = Math.min(.1, (now - last) / 1000); last = now; if (!P) return; let quick = house.step(dt); if (quick) dirty = true; if (dawn !== dawnTo) { dawn += Math.sign(dawnTo - dawn) * Math.min(Math.abs(dawnTo - dawn), dt / 1.1); quick = dirty = true; }

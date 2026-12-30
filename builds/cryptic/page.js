@@ -274,7 +274,31 @@ function own() {
     if (note.textContent) { say(note.textContent); return; }
     S.mine.push({ word: v, text: t }); text.value = D.text = ''; save(); drawKept(); note.textContent = 'Kept, on this device only. Read it to somebody.'; say(note.textContent);
   };
-  let wait = 0; word.addEventListener('input', () => { clearTimeout(wait); wait = setTimeout(find, 160); }); text.addEventListener('input', () => { D.text = text.value; save(); });
+  let wait = 0, writing = 0;
+  const flush = () => {
+    if (wait || writing) save();
+    clearTimeout(writing);
+    writing = 0;
+  };
+  const hide = () => { if (document.hidden) flush(); };
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', hide);
+  leave.push(() => {
+    flush();
+    clearTimeout(wait);
+    removeEventListener('pagehide', flush);
+    document.removeEventListener('visibilitychange', hide);
+  });
+  word.addEventListener('input', () => {
+    D.word = C.letters(word.value);
+    clearTimeout(wait);
+    wait = setTimeout(() => { wait = 0; find(); }, 160);
+  });
+  text.addEventListener('input', () => {
+    D.text = text.value;
+    clearTimeout(writing);
+    writing = setTimeout(flush, 160);
+  });
   main.append(h('div', { class: 'page' }, h('h1', { tabindex: -1 }, 'Write your own'), h('div', { class: 'say' }, h('p', null, 'Setters start with the answer and look for ways to take it apart. Type any word of up to eight letters, and this page will look for you.')),
     h('h2', null, h('label', { for: 'w' }, 'Your word')), word, info, list, need, h('h2', null, h('label', { for: 't' }, 'Your clue')), text, h('div', { class: 'acts' }, btn('Keep this clue', keep)), note, kept));
   drawKept(); if (!D.word) word.value = 'CAROL'; find(); if (D.word === 'CAROL') info.textContent += ' Then try your street, your dinner or your cat.';
