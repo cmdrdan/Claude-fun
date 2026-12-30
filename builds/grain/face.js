@@ -15,9 +15,9 @@ function sheet(B, nu, nv, f, col, seed, wear = 0, emit = 0) {
 function ball(B, x, y, z, R, eye, fine) {
   const n = fine ? 26 : 14, ring = (a0, a1, col, emit, k = 1) => sheet(B, a1 - a0 > .5 && fine ? 5 : 2, n, (u, v) => { const a = a0 + (a1 - a0) * u, f = v * 2 * PI, d = V(Math.sin(a) * Math.cos(f), Math.sin(a) * Math.sin(f), Math.cos(a)); return [V(x, y, z).addScaledVector(d, R * k), d]; }, col, EYE, 0, emit);
   const c = I.color(eye), deep = c.clone().lerp(I.color('#2a1c12'), .30), rim = deep.clone().multiplyScalar(.42), glow = c.clone().lerp(I.color('#e8c48a'), .22), blend = (a, b, k) => a.clone().lerp(b, k);
-  ring(.78, 1.75, '#cdbdaf', 0); ring(.70, .78, () => rim, 0); ring(.38, .70, (u, v) => blend(blend(glow, deep, .3 + .7 * clamp(.5 + .7 * Math.sin(v * 2 * PI))), rim, u * u * .5), 0); ring(0, .38, '#241913', 0);
+  ring(.72, 1.75, '#bca99a', 0); ring(.66, .72, () => rim, 0); ring(.34, .66, (u, v) => blend(blend(glow, deep, .3 + .7 * clamp(.5 + .7 * Math.sin(v * 2 * PI))), rim, u * u * .5), 0); ring(0, .34, '#241913', 0);
   /* the light in it */ const spot = (ax, ay, r) => { const d = V(Math.sin(ax), Math.sin(ay), 0); d.z = Math.sqrt(1 - d.x * d.x - d.y * d.y); const e1 = V(0, 1, 0).cross(d).normalize(), e2 = d.clone().cross(e1); sheet(B, 1, fine ? 12 : 8, (u, v) => { const q = d.clone().addScaledVector(e1, Math.cos(v * 2 * PI) * r * u).addScaledVector(e2, Math.sin(v * 2 * PI) * r * u).normalize(); return [V(x, y, z).addScaledVector(q, R * 1.012), q]; }, '#e8d5bb', SOFT, 0, .16); };
-  spot(-.23, .32, .10);
+  spot(-.23, .32, .07);
 }
 /* a lid: a piece of a ball round the axis that goes through both eyes, from the angle a (its edge) to b. up: 1 over the eye, -1 under it */
 function lid(B, x, y, z, R, a, b, col, fine, wear) { const n = fine ? 18 : 10; sheet(B, fine ? 7 : 3, n, (u, v) => { const t = .05 + (PI - .10) * v, f = a + (b - a) * u, d = V(Math.cos(t), Math.sin(t) * Math.sin(f), Math.sin(t) * Math.cos(f)); const n = d.clone(); if (a < 0) n.add(V(0, .75, 1.1)).normalize(); /* under the eye the light is that of the cheek: a ball of its own there looks like a sleepless night */ return [V(x, y, z).addScaledVector(d, R), n]; }, col, SKIN, wear); }
@@ -27,27 +27,27 @@ function lash(B, x, y, z, R, a, w, col, fine, s) { sheet(B, 2, fine ? 18 : 10, (
 /* q: { o: the look, h: the head, bag: its blocks, put, field, joint, woman, kid, hair, skin, mixed, dark } */
 function make(q) {
   const { o, h, bag, put, field, joint, woman, kid, mixed, dark } = q, skin = o.skin || '#d8a67a', mood = clamp(o.mood ?? .7, -1, 1), old = o.old ? 1 : 0, plain = !!o.plain;
-  const nose = 1 + ((o.nose || 1) - 1) * .7, nr = (woman ? .0080 : .0102) * (kid ? .86 : 1) * nose, jw = (woman ? .93 : 1.05) * (kid ? .97 : 1);
-  const ex = .0318, ey = .1050, ez = .0668, R = .0190 * (1 + .10 * kid + (woman ? .03 : 0));
+  const nose = 1 + ((o.nose || 1) - 1) * .7, nr = (woman ? .0073 : .0092) * (kid ? .86 : 1) * nose, jw = (woman ? .93 : 1.05) * (kid ? .97 : 1);
+  const ex = .0318, ey = .1050, ez = .0668, R = .0168 * (1 + .08 * kid + (woman ? .03 : 0));
   /* ----- the shape ----- */
-  const parts = [{ c: V(0, .128, -.006), s: V(.0795, .094, .092), t0: .125 }, { c: V(0, .080, .018), s: V(.0690 * (jw * .5 + .5), .054, .062), t0: .076 }, { c: V(0, .053, .026), s: V(.0550 * jw, .041, .050), t0: .05 }, { c: V(0, .0305, .055), s: V(.021 * jw, .0155, .0165), t0: .036 }, { a: V(0, .114, .080), b: V(0, .0855, .0985), r0: .0062, r1: nr, t0: .118, t1: .083, wear: .35 }];
-  for (const s of [-1, 1]) parts.push({ c: V(s * nr * .82, .0825, .0935), s: V(.0062, .0056, .0068).multiplyScalar(nose), t0: .083, wear: .35 }, { c: V(s * .0345, .0745, .0540), s: V(.0265, .0225, .0235), t0: .074, wear: kid || woman ? 1 : .8 }, { c: V(s * .0815, .1035, -.004), s: V(.0095, .0245, .0165), t0: .1, wear: .6 }, { c: V(s * ex, ey + .0065, .098), s: V(.0210, .0135, .0190), neg: true });
+  const parts = [{ c: V(0, .128, -.006), s: V(.0795, .094, .092), t0: .125 }, { c: V(0, .080, .018), s: V(.0690 * (jw * .5 + .5), .054, .062), t0: .076 }, { c: V(0, .053, .026), s: V(.0550 * jw, .041, .050), t0: .05 }, { c: V(0, .0305, .055), s: V(.025 * jw, .0155, .0165), t0: .036 }, { a: V(0, .114, .080), b: V(0, .0855, .094), r0: .0058, r1: nr, t0: .118, t1: .083, wear: .35 }];
+  for (const s of [-1, 1]) parts.push({ c: V(s * nr * .82, .0825, .090), s: V(.0048, .0048, .0055).multiplyScalar(nose), t0: .083, wear: .35 }, { c: V(s * .0345, .0745, .0540), s: V(.023, .018, .020), t0: .074, wear: kid || woman ? 1 : .8 }, { c: V(s * .0815, .1035, -.004), s: V(.0095, .0245, .0165), t0: .1, wear: .6 }, { c: V(s * ex, ey + .0065, .098), s: V(.0185, .012, .018), neg: true });
   put(h, parts, { blend: .022, cell: .0058, col: skin, fold: SKIN, far: 2.2 });
   const F = field(parts, .022), at = (x, y, out = 0) => { let z = .16; for (let i = 0; i < 40; i++) { const d = F.f(x, y, z); if (d < .0003) break; z -= Math.max(.0003, d * .8); } return V(x, y, z + out); }, norm = p => { const e = .002, f = F.f; return V(f(p.x + e, p.y, p.z) - f(p.x - e, p.y, p.z), f(p.x, p.y + e, p.z) - f(p.x, p.y - e, p.z), f(p.x, p.y, p.z + e) - f(p.x, p.y, p.z - e)).normalize(); };
   /* a stroke of a brush on the face: along c(u) = [x, y], half as wide as w(u), standing out by lift */
   const stroke = (B, c, w, lift, col, seed, n, m = 2) => sheet(B, n, m, (u, v) => { const [x, y] = c(u), [x1, y1] = c(Math.min(1, u + .02)), [x0, y0] = c(Math.max(0, u - .02)), l = Math.hypot(x1 - x0, y1 - y0) || 1, k = (v - .5) * 2, p = at(x - (y1 - y0) / l * w(u) * k, y + (x1 - x0) / l * w(u) * k), nn = norm(p); p.addScaledVector(nn, .0006 + lift * (1 - k * k)); nn.addScaledVector(V(-(y1 - y0) / l, (x1 - x0) / l, 0), k * .5 * Math.min(1, lift / .0012)).normalize(); return [p, nn]; }, col, seed);
   const [near, mid, far] = bag.get(h), each = f => { f(near, 1); f(mid, 0); if (plain) f(far, 0); };
   /* ----- the mouth: one line, turned up at its ends ----- */
-  const mw = (woman ? .0195 : .0215) * (kid ? .95 : 1), my = .0500, up = .0010 + mood * .0034, smile = u => { const k = u * 2 - 1; return [k * mw, my + up * (Math.abs(k) ** 2.2) - .0012 * (1 - k * k)]; }, lip = mixed('#723d34', skin, .48);
+  const mw = (woman ? .0195 : .0215) * (kid ? .95 : 1), my = .0500, up = mood * .0018, smile = u => { const k = u * 2 - 1; return [k * mw, my + up * (Math.abs(k) ** 2.2) - .0012 * (1 - k * k)]; }, lip = mixed('#723d34', skin, .58);
   each((B, fine) => stroke(B, smile, u => .00028 + .00085 * Math.sin(PI * u),
     .00018, lip, SOFT, fine ? 18 : 8, 1));
   /* open, a little and more: the paper cut of a mouth, under the same line */
   const wide = (k, H) => { const B = new I.Block(), deep = I.color('#57302a'), tong = I.color('#935749'); sheet(B, 5, 16, (v, u) => { const w = .80, [x, y] = smile(.5 + (u - .5) * w), bow = Math.sin(PI * clamp(u, 0, 1)) ** .75 * k, p = at(x * (1 - .10 * v), y - bow * v), n = norm(p); if (H) { /* it opens in the beard */ let z = .16; const X = x * (.72 - .10 * v), Y = y - .0040 - bow * v; for (let i = 0; i < 40; i++) { const d = Math.min(H.f(X, Y, z), F.f(X, Y, z)); if (d < .0003) break; z -= Math.max(.0003, d * .8); } p.set(X, Y, z); n.set(0, .1, 1).normalize(); } return [p.addScaledVector(n, H ? .0016 : .0009), n]; }, (v, u) => deep.clone().lerp(tong, clamp((v - .55) * 2.4) * clamp(1.4 - Math.abs(u - .5) * 3.6)), SOFT); return B.geometry(); };
   /* ----- brows ----- */
-  const bc = old ? mixed(q.hair, skin, .28) : mixed(dark(q.hair, .86), skin, .22), bw = woman || kid ? .0016 : old ? .0028 : .0024, by = .1370 + (kid ? .002 : 0) + (woman ? .001 : 0), sad = mood < 0 ? -mood : 0;
+  const bc = old ? mixed(q.hair, skin, .28) : mixed(dark(q.hair, .86), skin, .22), bw = woman || kid ? .0016 : old ? .0028 : .0024, by = .1320 + (kid ? .002 : 0) + (woman ? .001 : 0), sad = mood < 0 ? -mood : 0;
   for (const s of [-1, 1]) each((B, fine) => stroke(B, u => [s * (.0150 + .0345 * u), by + .0042 * Math.sin(PI * clamp(.12 + u * .80)) - .0030 * u - sad * .006 * (1 - u) ** 1.5], u => bw * (.55 + .75 * Math.sin(PI * clamp(.14 + u * .74))) * (1 - .5 * u * u), .0010 + .0006 * old, bc, SOFT, fine ? 12 : 6, 3));
   /* ----- eyes ----- */
-  const eye = o.eye || '#6b4a2c', open = kid ? .60 : old ? .46 : .52 - .07 * sad, low = (kid ? .43 : .37) - .08 * Math.max(0, mood), lidC = mixed(skin, '#a5583c', .045), lashC = mixed('#422a21', skin, .36), LR = R * 1.075, lw = woman ? .13 : .09;
+  const eye = o.eye || '#6b4a2c', open = kid ? .48 : old ? .36 : .40 - .06 * sad, low = (kid ? .34 : .29) - .05 * Math.max(0, mood), lidC = mixed(skin, '#a5583c', .025), lashC = mixed('#422a21', skin, .48), LR = R * 1.075, lw = woman ? .11 : .08;
   const upper = (B, x, y, z, s, fine) => { lid(B, x, y, z, LR, open, 2.05, lidC, fine, .05); lash(B, x, y, z, LR, open, lw, lashC, fine, s); }, lower = (B, s, fine) => lid(B, s * ex, ey, ez, LR * .985, -low, -1.9, skin, fine, .12);
   each((B, fine) => { for (const s of [-1, 1]) lower(B, s, fine); }); const still = plain ? [near, mid, far] : [mid]; for (const B of still) for (const s of [-1, 1]) { ball(B, s * ex, ey, ez, R, eye, 0); upper(B, s * ex, ey, ez, s, 0); }
   if (plain) return null;

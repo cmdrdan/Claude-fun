@@ -96,7 +96,7 @@ function person(o = {}) {
   if (o.cape) cloak(o, body, bag, W); if (o.chain) box(body, B => { for (let i = 0; i < 17; i++) { /* links, each at right angles to the one before */ const u = (i / 16 - .5) * 2, x = u * .115, y = .485 - .10 * (1 - u * u); B.at(x, y, front(x, y) + .013, 0, 0, Math.atan2(.20 * u, .115)); B.at(0, 0, 0, 0, i % 2 ? .35 : 1.35, 0); B.lathe(0, 0, 0, [[.0058, 0], [.0076, .0021], [.0094, 0], [.0076, -.0021], [.0058, 0]], { type: I.METAL, col: '#d9ac4a', gloss: 1, sides: 9, cap: false }); B.pop(); B.pop(); } B.at(0, .365, front(0, .365) + .017, 0, Math.PI / 2); B.rod(0, 0, 0, .021, .019, .008, { type: I.METAL, col: '#e0b550', gloss: 1, sides: 12 }); B.pop(); }, true);
 
   /* ----- the head ----- */
-  const kid = o.child ? 1 : 0, h = joint('head', body, 0, .575, .012); h.scale.setScalar(kid ? 1.22 : 1.12); const live = root.Face.make({ o, h, bag, put, field, joint, woman, kid, mixed, dark, hair: hairC, mat });
+  const kid = o.child ? 1 : 0, h = joint('head', body, 0, .575, .012); h.scale.setScalar(kid ? 1.14 : 1.045); const live = root.Face.make({ o, h, bag, put, field, joint, woman, kid, mixed, dark, hair: hairC, mat });
   j.eyes = h;
   /* ----- hair: a cap of it, and locks laid over ----- */
   const style = o.locks || (o.scarf || o.hood ? 'under' : o.bald ? 'bald' : o.bun ? 'bun' : 'short'), hr = [], lock = (pts, r, t = 0) => { for (let i = 0; i + 1 < pts.length; i++) hr.push({ a: pts[i], b: pts[i + 1], r0: r[i], r1: r[i + 1], t0: t + i * .06, t1: t + i * .06 + .06 }); }, hatted = o.hat ? 1 : 0;
