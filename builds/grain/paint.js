@@ -23,6 +23,19 @@ const U = {
 };
 const COMMON = `
 uniform vec3 uSpy; uniform float uTime,uSunI,uAmb,uDay,uDusk,uFogK,uFlash,uLite,uIn,uPool,uMist,uCloud,uRain,uWet,uSnow; uniform vec3 uSun,uFog; uniform sampler2D uNoise;
+/* Broken strokes: the broad wash bends the shorter marks. Mipmaps soften
+   the edges as the marks shrink. Both samples use the existing noise tile. */
+float brush(vec2 uv){
+  vec4 wash=texture2D(uNoise,uv);
+  if(uLite>.5) return .85*(wash.r-.5)+.15*(wash.g-.5);
+  vec4 dab=texture2D(uNoise,uv*vec2(1.8,4.6)+.065*(wash.ra-.5));
+  return .55*(wash.r-.5)+.32*(smoothstep(.34,.66,dab.r)-.5)+.13*(dab.g-.5);
+}
+/* Cool sage in the shade, warm straw on the sunlit tips. */
+vec3 meadow(vec3 c){
+  float green=smoothstep(.0,.055,c.g-c.b);
+  return mix(c,c*vec3(.76,.91,1.07)+c.g*vec3(.0,.0,.15),green);
+}
 float h1(vec2 p){ p=fract(p*vec2(123.34,345.45)); p+=dot(p,p+34.345); return fract(p.x*p.y); }
 float sn(vec2 p){ vec2 i=floor(p), f=p-i; f=f*f*(3.-2.*f); return mix(mix(h1(i),h1(i+vec2(1,0)),f.x),mix(h1(i+vec2(0,1)),h1(i+vec2(1,1)),f.x),f.y); }
 vec2 h2(vec2 p){ return vec2(h1(p),h1(p+17.17)); }
@@ -44,7 +57,8 @@ const VERT = `
 attribute vec3 g; attribute vec3 col; attribute vec4 k;
 varying vec3 vG; varying vec3 vC; varying vec4 vK; varying vec3 vN; varying vec3 vW; varying vec4 vS; varying vec4 vS2;
 uniform mat4 uShadeM,uShadeM2; uniform float uSwell,uOut,uTime; uniform vec2 uWind;
-void main(){ vG=g; vC=col; vK=k; mat4 M=modelMatrix;
+varying vec3 vLocal;
+void main(){ vLocal=position; vG=g; vC=col; vK=k; mat4 M=modelMatrix;
 #ifdef USE_INSTANCING
   M=modelMatrix*instanceMatrix;
 #endif
@@ -63,11 +77,15 @@ float shade(){ if(uShadeOn<.5) return 1.; vec3 p=vS.xyz*.5+.5; vec2 e=min(p.xy,1
 vec3 light(vec3 n,vec3 V,float ao,float wrap,float fill,out float sh){
   sh=uSunI>.01?shade():0.; vec3 sc=sunCol(); float nd=dot(n,uSun), nl=max((nd+wrap)/(1.+wrap),0.);
   vec3 sky=mix(vec3(.13,.20,.44),mix(vec3(.36,.54,.92),vec3(.66,.55,.84),uDusk),max(uDay,uDusk*.8)); sky=mix(sky,vec3(dot(sky,vec3(.30,.45,.25)))*vec3(.96,1.,1.07),uCloud*.75); vec3 bounce=mix(vec3(.05,.07,.12),vec3(.40,.38,.22),max(uDay,uDusk*.7)); if(uSnow>.004) bounce=mix(bounce,sky*.82+sc*uSunI*.16,min(1.,uSnow*1.2)*(1.-.7*uIn)); /* white ground lights everything from below */
+  /* Cooler reflected light against the ochre of direct sun. */
+  sky=mix(sky,vec3(.36,.56,.73),.38*uDay*(1.-uCloud));
+  bounce*=mix(vec3(1.),vec3(.94,.94,1.19),uDay);
   float upw=n.y*.5+.5; upw=mix(upw,upw*(.40+.60*upw),max(uDay,uDusk*.6)*(1.-uIn)); /* a wall sees the sunny ground more than the sky */ vec3 c=mix(bounce,sky,upw)*uAmb*1.75*ao*(1.+.42*(1.-sh)*uDay*(1.-uIn)*(1.-uCloud)) /* a shadow at noon is full of sky, as painters have it */+sc*uSunI*nl*sh*2.15+fill*uAmb*vec3(1.,.95,.88)*(.35+.65*max(dot(n,V),0.))*1.2;
   for(int i=0;i<${LAMPS};i++){ if(uPI[i]<.004) continue; vec3 d=uP[i].xyz-vW; float r=length(d), nl=dot(n,d/r), q=r/uP[i].w, room=uIn*(1.-uPool), a=uPI[i]/(1.+q*q*mix(1.5,1.,room)); /* out of doors a lamp makes a pool, and leaves the far side of things alone; in a room the walls give its light back */ a*=mix((.10+.90*max((nl+.22)/1.22,0.))*smoothstep(3.6,.4,q),(.3+.7*max(nl,0.))*smoothstep(7.,2.,q),room); a=mix(a*.94/(1.+.75*a),a,room); c+=vec3(1.,.64,.33)*a*2.0*mix(1.,ao,.6); }
   return c; }`;
 const FRAG = `
 ${COMMON}${LIGHT}
+varying vec3 vLocal;
 varying vec3 vG; varying vec3 vC; varying vec4 vK; uniform float uFill,uGlow,uOut,uGold; uniform vec3 uTint; uniform vec4 uRub[4]; uniform float uHour,uDew; uniform sampler2D uLand,uWear,uLeaf,uTrod,uAbove; uniform vec4 uAboveAt;
 /* is there nothing over this place? what is higher than anything seen from above has come since, and walks about: no snow on that */
 float open(vec2 a,float y,float ny){ float e=.6/1024., s=0., k=.30*min(sqrt(max(0.,1.-ny*ny))/max(ny,.12),3.6), t=.26+k; /* on a steep roof the picture from above is a stair */ for(int j=0;j<2;j++) for(int i=0;i<2;i++){ float d=y-(uAboveAt.w-texture2D(uAbove,vec2(a.x,1.-a.y)+vec2(float(i)-.5,float(j)-.5)*2.*e).r*${DEEP.toFixed(1)}); s+=step(-t,d)*step(d,.34+k); } return s*.25; }
@@ -98,14 +116,14 @@ void main(){
   else if(ty<1.5){ vec2 r=q+(texture2D(uNoise,q*.7+s).rg-.5)*.04; float l=length(r), w=.5+.5*sin(l*210.+s*20.), ck=smoothstep(.94,1.,sin(atan(r.y,r.x)*5.+s*9.+texture2D(uNoise,q).r*4.))*smoothstep(.02,.07,l); alb*=mix(.74,1.12,mix(.5,w,near))*(1.-.5*ck*near)*(.8+.4*texture2D(uNoise,q*2.+s).g); alb=mix(alb,alb*1.2,wear*.5); }
   else if(ty<2.5){ /* smooth stone and plaster: soft patches, rain streaks, small chips */
     float a=texture2D(uNoise,q*.16+s*.37).r, b=texture2D(uNoise,q*.9+s).g, d=texture2D(uNoise,q*vec2(.55,.12)+s*.7).r; alb*=(.74+.5*a)*(.88+.24*b)*mix(1.,.82+.36*d,.8*(1.-abs(n.y))); alb=mix(alb,alb*vec3(1.15,1.1,1.)+.012,wear*.6); spec=.02+.08*wear; n=bump(n,a*.6+texture2D(uNoise,q*.9+s,2.2).g*.4,.012*near*(1.-.6*wear)); }
-  else if(ty<3.5){ float fair=max(0.,-s); if(s<-2.5){ /* an eye under the shade of its lid */ alb*=mix(1.,.72,smoothstep(.10,.62,n0.y)); wrap=.40; spec=.07; shin=55.; } else if(fair>0.){ /* skin */ wrap=.38*min(1.,fair*2.4); float even=smoothstep(.7,.95,fair), b=mix(texture2D(uNoise,q*vec2(6.,9.)).g,.5,even); alb=mix(vec3(dot(alb,vec3(.34,.56,.10))),alb,.88); alb*=vec3(.93,.84,.80)*(.97+.06*b); alb=mix(alb,alb*vec3(1.16,.76,.68),clamp(wear,0.,1.)*mix(.30,.42,even)); spec=.045; shin=16.; thru=.10; n=bump(n,b,.00025*near); }
+  else if(ty<3.5){ float fair=max(0.,-s); if(s<-2.5){ /* an eye under the shade of its lid */ alb*=mix(1.,.72,smoothstep(.10,.62,n0.y)); wrap=.40; spec=.07; shin=55.; } else if(fair>0.){ /* skin */ wrap=.38*min(1.,fair*2.4); float even=smoothstep(.7,.95,fair), b=mix(texture2D(uNoise,q*vec2(6.,9.)).g,.5,even); alb=mix(vec3(dot(alb,vec3(.34,.56,.10))),alb,.88); alb*=vec3(.93,.84,.80)*(.97+.06*b); alb=mix(alb,alb*vec3(1.16,.76,.68),clamp(wear,0.,1.)*mix(.38,.70,even)); spec=.045; shin=16.; thru=.10; n=bump(n,b,.00025*near); }
     else if(s>1.3){ /* hair: fine lines along each lock */ float f=.5;
 #if __VERSION__ >= 300
     if(px<.012){ vec2 gx=dFdx(gg.xy),gy=dFdy(gg.xy); float k=smoothstep(.006,.0012,px), calm=meet(gx,gy,px); f=lock1(gg.xy,k); n=bump2(n,lock1(gg.xy+gx,k)-f,lock1(gg.xy+gy,k)-f,mix(.006,.011,k)*smoothstep(.012,.004,px)*calm); f=mix(.42,f,calm); }
 #else
     f=texture2D(uNoise,vec2(gg.y*8.,gg.x*.7),2.).g;
 #endif
-    alb*=.62+.76*f; wrap=.26; spec=.07; shin=20.; }
+    alb*=.45+1.10*f; wrap=.22; spec=.024; shin=14.; }
     else if(s>1.05){ /* leather */ vec4 f=texture2D(uNoise,vec2(gg.y*7.,gg.x*1.6),2.2); alb*=.72+.58*f.r; alb=mix(alb,alb*1.3+.012,smoothstep(.55,.8,f.a)*.5);
 #if __VERSION__ >= 300
     if(px<.010){ vec2 u=vec2(gg.y*5.,gg.x*3.), gx=dFdx(u),gy=dFdy(u); float h=soft(u); n=bump2(n,soft(u+gx)-h,soft(u+gy)-h,.007*smoothstep(.010,.003,px)); }
@@ -160,6 +178,15 @@ void main(){
   else { /* bark: long ridges that part and meet, with dark furrows between them; moss on the side that the rain falls on */
     float w1=texture2D(uNoise,vec2(q.x*.42+s,q.y*.21)).r; vec2 bq=vec2(q.x*13.+(w1-.5)*2.6,q.y*1.7+s*17.); float n1=sn(bq), n2=sn(bq*vec2(2.7,3.3)+3.7); float f=smoothstep(.0,.22,abs(n1-.5)+(n2-.5)*.07), g=smoothstep(.0,.30,abs(n2-.5)), hg=f*(.74+.26*g); float fine=smoothstep(.03,.008,px); alb*=mix(.30,1.16,mix(.62,hg,smoothstep(.07,.02,px)))*(.80+.42*w1); alb=mix(alb,alb*vec3(1.05,1.02,.96)+.03,f*g*.5);
     float mo=smoothstep(.42,.95,vN.y*.75+(w1-.5)*1.1+(.4-up*.12)*.30+(n2-.5)*.5); alb=mix(alb,vec3(.15,.20,.05)*(.55+.6*hg),mo*.72); n=bump(n,hg,.020*fine*(1.-.4*mo)); }
+  /* Broader marks on banks and hills, finer ones on timber and masonry.
+     Paint below the snow, wet sheen and lettering. */
+  if(ty!=3. && ty!=4. && ty!=11.){
+    vec2 plane=vec2(vLocal.x+.65*vLocal.z,vLocal.y-.28*vLocal.x+.54*vLocal.z);
+    float mark=brush(plane*((ty==5. || ty==13.) ? .084 : .25));
+    alb*=1.+mark*vec3(.85,.65,.48);
+    if(ty==5. || ty==8.) alb=meadow(alb);
+    if(ty==0. || ty==12.) alb*=vec3(1.10,.93,.87);
+  }
   if(uWet>.01&&(ty>5.5&&ty<7.5||ty>9.5&&ty<10.5||ty>11.5)){ float k=uWet*mix(.35,1.,smoothstep(-.1,.45,n.y)); alb*=1.-.34*k; spec=mix(spec,.13,k); shin=mix(shin,34.,k); }
   if(rub>.01){ /* where hands go: smooth, pale and shining */ float rb=rub*smoothstep(.05,.6,texture2D(uNoise,gg.xy*.9+gg.z).g+rub*.5); alb=mix(alb,alb*vec3(1.85,1.55,1.15)+vec3(.03,.021,.009),rb*.85); spec=mix(spec,.17,rb); shin=mix(shin,46.,rb); }
   if((ty<4.5||ty>5.5&&ty<7.5||ty>11.5)&&n0.y<.72){ /* where a thing meets the ground it is darker, and the ground has come up it a little */
@@ -175,6 +202,14 @@ void main(){
     if(lie>.004){ float k=tr+((a3.r-.5)*.34+(a2.b-.5)*.42)*(1.-abs(2.*tr-1.)), pressed=smoothstep(.05,.36,k), slush=smoothstep(.44,.84,k); vec3 s0=mix(vec3(.560,.615,.725),vec3(.665,.700,.775),a1.g*.5+a2.b*.5); s0=mix(s0,s0*vec3(.60,.68,.80)*(.74+.52*a3.g),pressed); s0=mix(s0,mix(s0*.62,alb*1.15+.03,.55),slush); lie*=1.-smoothstep(.90,1.,tr+(a3.g-.5)*.16);
       vec3 sn1=normalize(up1+vec3(slope.x,0.,slope.y)*.62*(1.-.4*slush)); sn1=bump(sn1,a1.r*.55+a2.r*.060+a3.r*(.006+.010*pressed),smoothstep(.06,.004,px)*(lf?0.:1.)); alb=mix(alb,s0,lie); n=normalize(mix(n,sn1,lie)); ao=mix(ao,mix(ao,1.,.65),lie); add*=1.-lie; spec=mix(spec,.05,lie); shin=mix(shin,12.,lie); sm*=1.-lie; thru*=1.-.75*lie; wrap=mix(wrap,.16,lie);
       if(far<11.&&pressed<.6){ vec2 gi=mod(floor(w*120.),613.); float g=step(.9948,h1(vec2(h1(gi+.37)*71.3+floor((V.x+V.y)*13.)*.17,h1(gi.yx*1.31+5.1)*53.9+floor((V.z-V.y)*13.)*.23))); spec=mix(spec,11.,g*lie*smoothstep(11.,2.5,far)); shin=mix(shin,3.,g*lie); } } }
+  /* Keep paint on the model as each joint turns. Leave eye and mouth details clear. */
+  if(ty==3. && s>=-2.5 && (s<0. || s>.05)){
+    vec2 plane=vec2(vLocal.x+.55*vLocal.z,vLocal.y-.34*vLocal.x+.22*vLocal.z);
+    float mark=brush(plane*(s<0. ? 8. : 1.65));
+    alb*=1.+mark*vec3(.40,.49,.58);
+    if(s<0.) alb*=vec3(.95,.82,.78);
+    if(s>1.3) alb*=vec3(.84,.78,.75);
+  }
   /*late*/
   float sh; vec3 li=light(n,V,ao,wrap,uFill,sh), c=alb*li+add; vec3 sc=sunCol()*uSunI;
   if(thru>0.){ float bk=max(dot(-n,uSun),0.); c+=alb*sc*bk*thru*sh*2.2*(ty>7.5&&ty<8.5?mix(vec3(.95,1.02,.36),vec3(1.,.90,.86),smoothstep(.72,.88,vC.b/max(vC.g,.01))):ty<3.5?vec3(1.3,.5,.35):vec3(1.)); }
@@ -219,6 +254,9 @@ const sky = new T.Mesh(new T.SphereGeometry(90, 32, 24), new T.ShaderMaterial({ 
       if(al>.003){ vec3 n=vec3(h.rg*2.-1.,0.); n.z=sqrt(max(0.,1.-dot(n.xy,n.xy))); vec3 t=vec3(-flat_.z,0.,flat_.x), S=mix(uSunAt,uEveAt,smoothstep(.0,.25,uEve)), L=vec3(dot(S,t),S.y*.75+.25*(1.-sunk),-dot(S,flat_)*.6); float li=dot(n,normalize(L))*.5+.5; li=smoothstep(.22,.92,li)*mix(.42,1.,smoothstep(.0,.55,h.b)); vec3 cc=mix(lo,hi,li); cc=mix(cc,lo*.92,smoothstep(.22,.0,h.b)*.55); cc+=(sc*uDay*.35+vec3(1.,.45,.12)*gold*.5)*pow(max(sd,gd*uEve),10.)*(1.-smoothstep(.3,.95,h.a)*.75)*(1.-uMoon); cc=mix(cc,mix(low,mid,.35),.50*exp(-max(el,0.)*9.)); float g0=dot(cc,vec3(.33)); cc=mix(cc,vec3(g0)*vec3(.80,.86,.92)*(1.-.35*uCloud),uCloud*.8); c=mix(c,cc,al); } }
     /* a covered sky: no hole in it, and it hangs */ if(uCloud>.04&&el>-.02){ vec2 p=d.xz/(max(el,0.)+.16)*2.4; float k=dens(p), cov=mix(smoothstep(.62-.30*uCloud,.80-.26*uCloud,k),1.,full)*smoothstep(-.02,.08,el)*smoothstep(.04,.30,uCloud); vec2 ls=normalize(uSunAt.xz+.0001)*.35; float k2=dens(p+ls), li=clamp(.52+(k-k2)*3.4+(.56-k)*1.1*full,0.,1.); float gl=max(uDay,uDusk*.6)*.93+.07, edge=smoothstep(.50,.04,el); vec3 h1c=mix(hi,mix(vec3(.31,.355,.42),vec3(.55,.58,.59),edge)*gl,uCloud*.95), l1=mix(lo,mix(vec3(.105,.130,.180),vec3(.24,.28,.33),edge)*gl,uCloud*.95); c=mix(c,mix(l1,h1c,li),cov*mix(.93,1.,full)); }
     if(uBow>.004){ float q=acos(clamp(-dot(d,uSunAt),-1.,1.)); vec3 b=exp(-pow((vec3((q-.733)/.030)-vec3(.75,0.,-.75))/.52,vec3(2.)))+.30*exp(-pow((vec3((q-.905)/.042)-vec3(-.75,0.,.75))/.52,vec3(2.))); float s1=smoothstep(-.03,.06,el), op=max(-dot(normalize(d.xz+.0001),normalize(uSunAt.xz+.0001)),0.); c=mix(c,c*vec3(.42,.48,.60),uBow*smoothstep(.15,.92,op)*smoothstep(.85,.15,el)); c*=1.+.10*uBow*s1*smoothstep(.735,.700,q); c=mix(c,c*.80,uBow*s1*min(1.,b.r+b.g+b.b)*.6); c+=b*vec3(.95,.90,1.)*uBow*.34*s1; }
+    /* Paint across the dome without a seam at the horizon or the poles. */
+    float wash=brush(vec2(d.x+.61*d.z,d.y+.13*d.x-.23*d.z)*1.15);
+    c*=1.+wash*vec3(.28,.22,.16)*lit0;
     c=mix(c,uFog*uFog,smoothstep(.10,-.02,el)*.75); c=mix(c,uFog*uFog*1.04,(uRain*.35+uCloud*.10)*smoothstep(.34,.0,el)); if(uMist>.004) c=mix(c,uFog*uFog*1.04,1.-exp(-uMist*.020*exp(-max(cameraPosition.y,-3.)/6.)*6./max(el,.012))); c=max(mix(vec3(dot(c,vec3(.30,.50,.20))),c,1.+.32*uDusk*(1.-uCloud)),0.); gl_FragColor=vec4(tone(c)+uFlash,1.); }` }));
 sky.frustumCulled = false; sky.renderOrder = 9; /* last of the solid things, so that only the sky you see is painted */ sky.userData.noShade = true;
 
