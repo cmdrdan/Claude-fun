@@ -28,7 +28,21 @@
             else if(v.stage==='ground'){const o={};GROUND.forEach(function(k){o[k]=v.w[k];});postMessage({id,k:'ground',w:o});}
             else postMessage({id,k:v.stage,year:v.year,towns:v.towns});}
           postMessage({id,k:'done',w:s.value});};`;
-      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' })), w = new Worker(url); URL.revokeObjectURL(url); w.onmessage = (e) => got(e.data); w.onerror = (e) => { e.preventDefault && e.preventDefault(); worker = false; if (grow && !grow.done) inSlices(); }; return w;
+      const url = URL.createObjectURL(new Blob([src], { type: 'text/javascript' }));
+      try {
+        const w = new Worker(url);
+        w.onmessage = (e) => got(e.data);
+        w.onerror = (e) => {
+          e.preventDefault();
+          if (worker !== w) return;
+          w.terminate();
+          worker = false;
+          if (grow && !grow.done) inSlices();
+        };
+        return w;
+      } finally {
+        URL.revokeObjectURL(url);
+      }
     } catch (e) { return false; }
   }
   function inSlices() { const id = grow.id, g = A.world.grow(grow.word); let mesh = false; grow.step = () => { const s = g.next(); if (grow.id !== id) return false; if (s.done) { got({ id, k: 'done', w: s.value }); grow.step = null; return false; } const v = s.value; if (v.stage === 'land') { if (!mesh) { mesh = true; got({ id, k: 'mesh', mesh: v.mesh }); } got({ id, k: 'land', z: Float32Array.from(v.z), sea: Uint8Array.from(v.sea), it: v.it, of: v.of }); } else if (v.stage === 'ground') got({ id, k: 'ground', w: Object.assign({}, v.w) }); else got({ id, k: v.stage, year: v.year, towns: v.towns }); return true; }; tick(); }

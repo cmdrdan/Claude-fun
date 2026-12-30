@@ -82,6 +82,7 @@
     $('say').setAttribute('aria-live', o.quiet ? 'off' : 'polite');
     $('kicker').textContent = o.kicker || ''; $('kicker').hidden = !o.kicker;
     $('head').textContent = o.head || ''; $('text').textContent = o.text || '';
+    thumbs.cancel($('extra'));
     $('extra').replaceChildren(...(o.extra ? [].concat(o.extra) : []));
     $('acts').replaceChildren(...(o.acts || []).map((a) => { const b = button(a.t, a.on, 'act' + (a.main ? ' main' : '')); if (a.off) b.disabled = true; if (a.id) b.id = a.id; return b; }));
     $('tools').replaceChildren(...(o.tools || []).filter(Boolean).map((a) => button(a.t, a.on, 'tool')));
@@ -611,19 +612,37 @@
 
   // ---------------------------------------------------------------- small pictures, one a frame
   const thumbs = {
-    done: new Map(), queue: [],
-    want(key, canvas, make) { const c = this.done.get(key); if (c) { canvas.getContext('2d').drawImage(c, 0, 0, canvas.width, canvas.height); return; }
-      const observer = new IntersectionObserver(entries => {
-        if (!canvas.isConnected) return observer.disconnect();
-        if (!entries.some(e => e.isIntersecting)) return;
-        observer.disconnect();
-        this.queue.push({ key, canvas, make });
-        if (!this.on) {
-          this.on = true;
-          requestAnimationFrame(() => this.pump());
-        }
-      });
-      observer.observe(canvas); },
+    done: new Map(), waiting: new Map(), queue: [],
+    observer: new IntersectionObserver(entries => {
+      for (const entry of entries) {
+        const canvas = entry.target, item = thumbs.waiting.get(canvas);
+        if (!item || !entry.isIntersecting) continue;
+        thumbs.waiting.delete(canvas);
+        thumbs.observer.unobserve(canvas);
+        if (canvas.isConnected) thumbs.queue.push(item);
+      }
+      if (!thumbs.on && thumbs.queue.length) {
+        thumbs.on = true;
+        requestAnimationFrame(() => thumbs.pump());
+      }
+    }),
+    want(key, canvas, make) {
+      const c = this.done.get(key);
+      if (c) {
+        canvas.getContext('2d').drawImage(c, 0, 0, canvas.width, canvas.height);
+        return;
+      }
+      this.waiting.set(canvas, { key, canvas, make });
+      this.observer.observe(canvas);
+    },
+    cancel(root) {
+      for (const canvas of this.waiting.keys()) {
+        if (!root.contains(canvas)) continue;
+        this.observer.unobserve(canvas);
+        this.waiting.delete(canvas);
+      }
+      this.queue = this.queue.filter(item => !root.contains(item.canvas));
+    },
     pump() {
       const q = this.queue.shift(); if (!q) { this.on = false; touch(); return; }
       if (q.canvas.isConnected) { try { const t = q.make(); view.thumb(t.P, t.r, q.canvas); const c = document.createElement('canvas'); c.width = q.canvas.width; c.height = q.canvas.height; c.getContext('2d').drawImage(q.canvas, 0, 0); this.done.set(q.key, c); if (this.done.size > 80) this.done.delete(this.done.keys().next().value); } catch (e) { /* an empty box is no harm */ } }
@@ -635,12 +654,12 @@
   let opener = null;
   function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function sheet(which) {
-    opener = document.activeElement; const body = $('sheetBody'); body.replaceChildren(); body.scrollTop = 0;
+    opener = document.activeElement; const body = $('sheetBody'); thumbs.cancel(body); body.replaceChildren(); body.scrollTop = 0;
     if (which === 'drawer') { $('sheetHead').textContent = 'The drawer'; drawer(body); } else if (which === 'puzzles') { $('sheetHead').textContent = 'Ten puzzles'; tasks(body); } else { $('sheetHead').textContent = Words.title(id); figures(body); }
     $('sheet').hidden = false; $('veil').hidden = false; $('shut').focus();
     for (const e of [$('hem'), stage, $('card')]) e.inert = true;
   }
-  function shut() { if ($('sheet').hidden) return; $('sheet').hidden = true; $('veil').hidden = true; thumbs.queue = thumbs.queue.filter(item => !$('sheet').contains(item.canvas)); for (const e of [$('hem'), stage, $('card')]) e.inert = false; if (opener && opener.isConnected) opener.focus(); touch(); }
+  function shut() { if ($('sheet').hidden) return; $('sheet').hidden = true; $('veil').hidden = true; thumbs.cancel($('sheetBody')); for (const e of [$('hem'), stage, $('card')]) e.inert = false; if (opener && opener.isConnected) opener.focus(); touch(); }
   $('shut').addEventListener('click', shut); $('veil').addEventListener('click', shut);
   $('sheet').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); shut(); } });
   $('toDrawer').addEventListener('click', () => sheet('drawer')); $('toPuzzles').addEventListener('click', () => sheet('puzzles'));
