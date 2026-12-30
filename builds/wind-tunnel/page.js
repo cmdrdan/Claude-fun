@@ -77,21 +77,41 @@ function usePlain() {   // no good graphics card: the same maths in plain JavaSc
 function open() {
   if (hash.has('plain')) usePlain();
   else try { flow = new window.GPU.Flow(flowCanvas); } catch (e) { usePlain(); }
-  tier = plain ? 72 : 1;
+  tier = plain ? 72 : hash.has('n') ? Math.max(0, TIERS.indexOf(+hash.get('n'))) : 1;
   shapes = S.READY.coin();
   try { build(true); flow.paint(look()); } catch (e) { if (plain) throw e; usePlain(); build(true); }
 }
-// How fast is this machine? Run a few steps, wait for the answer, and choose the size of the cells.
+// Sample actual GPU work without waiting for a synchronous readback.
 function tune() {
-  if (plain || !flow) return;
-  try {
-    place(1); flow.step(2, 1); flow.finish();
-    const t0 = performance.now(); flow.step(16, 1); flow.finish();
-    const per = (performance.now() - t0) / 16, was = TIERS[tier], cost = (n) => per * (n / was) ** 2 * (n / M.SPEED) * PACE / 60;
-    let pick = 0; for (let i = 0; i < TIERS.length; i++) if (cost(TIERS[i]) < 4.5) pick = i;
-    if (hash.has('n')) pick = Math.max(0, TIERS.indexOf(+hash.get('n')));
-    if (pick !== tier) { tier = pick; build(true); }
-  } catch (e) { usePlain(); build(true); }
+  if (plain || !flow || hash.has('n')) return;
+  const device = flow, gl = device.gl;
+  const timer = gl.getExtension('EXT_disjoint_timer_query_webgl2');
+  if (!timer) return; // watchSpeed still handles slow devices
+  const query = gl.createQuery();
+  if (!query) return;
+  const startEpoch = epoch, startTier = tier;
+  place(1);
+  gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
+  flow.step(16, 1);
+  gl.endQuery(timer.TIME_ELAPSED_EXT);
+  function collect() {
+    if (device !== flow || epoch !== startEpoch || tier !== startTier || gl.getParameter(timer.GPU_DISJOINT_EXT)) {
+      gl.deleteQuery(query);
+      return;
+    }
+    if (!gl.getQueryParameter(query, gl.QUERY_RESULT_AVAILABLE)) {
+      requestAnimationFrame(collect);
+      return;
+    }
+    const per = gl.getQueryParameter(query, gl.QUERY_RESULT) / 16e6;
+    gl.deleteQuery(query);
+    if (per <= 0 || held || game) return;
+    const cost = n => per * (n / TIERS[tier]) ** 2 * (n / M.SPEED) * PACE / 60;
+    let pick = 0;
+    for (let i = 0; i < TIERS.length; i++) if (cost(TIERS[i]) < 4.5) pick = i;
+    if (pick !== tier) { tier = pick; rebuild(); }
+  }
+  requestAnimationFrame(collect);
 }
 flowCanvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); flow = null; });
 flowCanvas.addEventListener('webglcontextrestored', () => { try { flow = new window.GPU.Flow(flowCanvas); build(true); } catch (e) { location.reload(); } });

@@ -7,7 +7,14 @@
   const S = { part: -1, f: null, n: 3000, ride: -1, cam: null, falcon: null, aim: null, keys: false, over: null, night: 0, res: 1, trial: null, t: 0, rode: 0, won: false, stop: false, horizon: 0, focal: 0, pieces: 1, look: 0, wait: 0 };
   const bird = '<svg viewBox="0 0 58 34" aria-hidden="true"><path class="l" d="M29 19 C24 9 14 4 0 7 C10 9 17 14 24 22 Z"/><path class="r" d="M29 19 C34 9 44 4 58 7 C48 9 41 14 34 22 Z"/><path class="b" d="M29 12 C32 16 32 24 29 30 C26 24 26 16 29 12 Z"/></svg>';
   /* how many birds can this machine fly? */
-  const measure = () => { const f = new Flock(1000, 5); f.spread(14, true); for (let i = 0; i < 40; i++) f.step(0.02); const t = performance.now(); for (let i = 0; i < 30; i++) f.step(0.02); const ms = (performance.now() - t) / 30; return Math.max(1500, Math.min(touch.matches ? 4500 : 7000, Math.round(5.5 / Math.max(0.2, ms) * 2) * 500)); };
+  let flightTime = 0, flightFrames = 0;
+  function nextSize() {
+    const gap = flightTime / flightFrames;
+    flightTime = flightFrames = 0;
+    if (gap < 0.019) return Math.min(touch.matches ? 4500 : 7000, S.n + 500);
+    if (gap > 0.026) return Math.max(1500, S.n - 500);
+    return S.n;
+  }
   const fresh = (seed, r, same) => { const f = S.f = new Flock(S.n, seed); f.home.r = 54; f.spread(r, same); S.falcon = null; S.ride = -1; S.cam = null; return f; };
   const num = v => v.toLocaleString('en-GB');
   const PART = () => PARTS[S.part];
@@ -31,7 +38,11 @@
   const step = dt => { const f = S.f; S.t += dt; if (S.falcon) { const T = S.trial ? f.middle() : goal(); S.falcon.step(dt, T[0], T[1], T[2]); } f.falcon = S.falcon; f.step(dt); if (S.trial) trial(dt); };
   let slow = 0, last = 0, bank = 0, tick = 0;
   const advance = (dt, paint = true) => { bank = Math.min(0.06, bank + dt); while (bank >= 0.02) { step(0.02); bank -= 0.02; } const id = PART().id, f = S.f, aim = id === 'sleep' ? 0.42 + 0.42 * f.asleep / f.n : id === 'own' ? (f.reeds ? 0.35 + 0.45 * f.asleep / f.n : 0.05) : S.part * 0.06; S.night += (aim - S.night) * Math.min(1, dt * 0.5); camera(dt); S.dirty = false; if (++tick % 15 === 0) watch(); if (paint) draw(); };
-  const frame = now => { if (S.stop) return; requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (document.hidden) return; slow = slow * 0.96 + dt * 0.04; if (slow > 0.026 && S.t > 3 && S.res > 0.55) { S.res *= 0.82; slow = 0.016; fit(); } advance(dt); };
+  const frame = now => { if (S.stop) return; S.frame = requestAnimationFrame(frame); const dt = Math.min(0.1, (now - last) / 1000 || 0.016); last = now; if (document.hidden) return; if (dt > 0 && dt < 0.1 && !['count', 'own'].includes(PART().id)) {
+      flightTime += dt;
+      flightFrames++;
+    }
+    slow = slow * 0.96 + dt * 0.04; if (slow > 0.026 && S.t > 3 && S.res > 0.55) { S.res *= 0.82; slow = 0.016; fit(); } advance(dt); };
 
   /* --- what is going on, a few times a second --- */
   const watch = () => { const f = S.f, id = PART().id; let near = 1e9, stir = 0, m = 0; const e = V.S.eye; for (let i = 0; i < f.n; i += 6) { if (f.state[i] === 2) continue; m++; near = Math.min(near, Math.hypot(f.x[i] - e[0], f.y[i] - e[1], f.z[i] - e[2])); if (f.zig[i] < 0.35) stir++; } Sound.air(S.ride >= 0 ? 0.9 : Math.max(0, Math.min(1, 1 - (near - 25) / 170)) * Math.min(1, m * 6 / 1500), m ? stir / m : 0, f.asleep / f.n);
@@ -67,7 +78,14 @@
     const m = $('#many'), k = $('#k'); m.oninput = () => { m.nextElementSibling.textContent = num(+m.value); }; m.onchange = () => { const rule = S.f.rule, w = S.f.k; mem.n = S.n = +m.value; save(); fresh(41, 26 * Math.cbrt(S.n / 6000) + 4, true); S.f.rule = rule; S.f.watch(w); $('#one').textContent = 'Fly with a bird'; $('#hunt').textContent = 'Call the falcon'; $('#bed').textContent = 'Bedtime'; }; k.oninput = () => { k.nextElementSibling.textContent = k.value; S.f.watch(+k.value); mem.k = +k.value; save(); };
     on('#hunt', () => { if (S.falcon) S.falcon = null; else { S.falcon = new Falcon(70, 60, 0); S.aim = null; if (S.ride >= 0) ashore(); } $('#hunt').textContent = S.falcon ? 'Send the falcon away' : 'Call the falcon'; }); on('#bed', () => { const g = S.f; if (g.reeds) { const rule = g.rule, w = g.k; fresh(43, 26, true); S.f.rule = rule; S.f.watch(w); $('#bed').textContent = 'Bedtime'; } else { g.beds(View.BED); let i = 0; while (g.state[i] && i < g.n - 1) i++; down(i); $('#bed').textContent = 'Wake them all'; } }); };
   const buttons = () => { const lastOne = S.part === PARTS.length - 1; next.hidden = lastOne; next.className = S.won ? 'wing' : 'plain'; next.textContent = S.won ? S.part === PARTS.length - 2 ? 'Your own sky' : 'Next' : 'Skip this part'; };
-  const go = i => { if (PARTS[S.part]?.id === 'own' && S.n0) S.n = S.n0; S.part = Math.max(0, Math.min(PARTS.length - 1, i)); const p = PART(); S.won = false; S.trial = null; S.aim = null; S.since = S.t; sky.style.opacity = 1; $('#title').textContent = p.title; $('#words').classList.remove('wide'); say.textContent = p.say; setup[p.id](); buttons(); mem.at = S.part; save(); if (S.ride >= 0) ashore(); S.dirty = true; level(true); };
+  const go = i => {
+    if (flightFrames >= 90) S.n = nextSize();
+    else flightTime = flightFrames = 0;
+    if (PARTS[S.part]?.id === 'own' && S.n0) {
+      S.n = S.n0;
+      S.n0 = null;
+    }
+    S.part = Math.max(0, Math.min(PARTS.length - 1, i)); const p = PART(); S.won = false; S.trial = null; S.aim = null; S.since = S.t; sky.style.opacity = 1; $('#title').textContent = p.title; $('#words').classList.remove('wide'); say.textContent = p.say; setup[p.id](); buttons(); mem.at = S.part; save(); if (S.ride >= 0) ashore(); S.dirty = true; level(true); };
 
   /* --- hands --- */
   const at = e => [e.clientX, e.clientY]; let held = false;
@@ -81,5 +99,15 @@
   $('#list').onclick = () => { $('#parts-list').innerHTML = PARTS.map((p, i) => `<li><button type="button" class="${mem.done.includes(p.id) ? 'seen' : ''}" ${i === S.part ? 'aria-current="true"' : ''} data-i="${i}">${bird}${p.title}</button></li>`).join(''); for (const b of $('#parts-list').querySelectorAll('button')) b.onclick = () => { $('#parts').close(); go(+b.dataset.i); }; $('#parts').showModal(); };
   $('#parts-shut').onclick = () => $('#parts').close(); $('#parts').onclick = e => { if (e.target === $('#parts')) $('#parts').close(); };
   addEventListener('resize', () => { fit(); graph(); }); document.addEventListener('visibilitychange', () => Sound.quiet(document.hidden));
-  S.n = measure(); fit(); go(Number.isInteger(mem.at) ? mem.at : 0); fit(); globalThis.marsh = { S, V, go, advance, draw, fit, mem, watch, tap, board, ashore, down, start, nearest }; requestAnimationFrame(t => { last = t; frame(t); });
+  sky.addEventListener('webglcontextlost', event => { event.preventDefault(); S.stop = true; cancelAnimationFrame(S.frame); });
+  sky.addEventListener('webglcontextrestored', () => {
+    V = View.make(sky);
+    if (!V) { $('#sorry').hidden = false; return; }
+    globalThis.marsh.V = V;
+    fit();
+    S.stop = false;
+    last = performance.now();
+    requestAnimationFrame(frame);
+  });
+  S.n = 1500; fit(); go(Number.isInteger(mem.at) ? mem.at : 0); fit(); globalThis.marsh = { S, V, go, advance, draw, fit, mem, watch, tap, board, ashore, down, start, nearest }; requestAnimationFrame(t => { last = t; frame(t); });
 })();

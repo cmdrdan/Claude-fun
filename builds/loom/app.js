@@ -18,7 +18,15 @@
 
   /* ---------- what survives a visit ---------- */
   const store = { get(k) { try { return JSON.parse(localStorage.getItem('loom.' + k)); } catch (_) { return null; } }, set(k, v) { try { localStorage.setItem('loom.' + k, JSON.stringify(v)); } catch (_) { /* works without */ } } };
-  function save() { clearTimeout(saving); saving = setTimeout(() => { if (S.lesson >= 0) return; store.set('cloth', { draft: hist.now, book: S.bookId }); store.set('rows', handRows()); }, 400); }
+  function flush() {
+    if (!saving) return;
+    clearTimeout(saving);
+    saving = 0;
+    if (S.lesson < 0) store.set('cloth', { draft: hist.now, book: S.bookId, rows: handRows() });
+  }
+  function save() { clearTimeout(saving); saving = setTimeout(flush, 400); }
+  addEventListener('pagehide', flush);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) flush(); });
   const handRows = () => S.mine.length || S.bare ? Object.assign(W.pack(), { bare: S.bare }) : null;
   /* before another draft goes on the loom, keep the one you changed yourself */
   const yours = () => S.lesson < 0 && hist && (!S.bookId || S.bookId.endsWith('*'));
@@ -334,7 +342,7 @@
   }
   function lesson(i) {
     const L = Lessons.LIST[i], same = i > 0 && L.carry && S.lesson === i - 1 && L.carry(hist.now); stopDemo();
-    if (S.lesson < 0) { clearTimeout(saving); const kept = handRows(); store.set('cloth', { draft: hist.now, book: S.bookId }); store.set('rows', kept); resume = { hist, id: S.bookId, kept }; closeSheet(); }
+    if (S.lesson < 0) { clearTimeout(saving); saving = 0; const kept = handRows(); store.set('cloth', { draft: hist.now, book: S.bookId, rows: kept }); resume = { hist, id: S.bookId, kept }; closeSheet(); }
     S.lesson = i; S.look = {}; S.lessonDone = false; S.bookId = null; setAuto(false); if (!same) { hist = null; open(L.start(), { rows: L.rows, ends: L.ends }); } else ed.fit(); if (L.tools === 'before') ed.want = { e: 0, p: 0, rows: 8 }; S.mine = []; S.last = null; keepButton(); if (L.part) { if (L.part !== 'cloth') S.part = L.part; ed.part = L.part; }
     $('lesson').hidden = false; $('lesson').className = ''; $('lessonsButton').setAttribute('aria-pressed', true); $('lessonTitle').textContent = L.title; $('lessonCount').textContent = `Lesson ${i + 1} of ${Lessons.LIST.length}`; $('lessonText').textContent = L.text; $('lessonBack').disabled = i === 0;
     const n = $('lessonNext'); n.textContent = i === Lessons.LIST.length - 1 ? 'Weave my twill' : 'Next lesson'; n.disabled = i === Lessons.LIST.length - 1 || learned() <= i; closeBits(); go(L.place); $('lessonTitle').focus({ preventScroll: true });
@@ -372,7 +380,7 @@
     let first = null, id = 'gooseeye'; const kept = store.get('cloth');
     if (kept && kept.draft) { try { const d = D.makeDraft(kept.draft); if (d.threading.length && d.treadling.length) { first = d; id = kept.book; } } catch (_) { /* begin afresh */ } }
     if (st.simple) { st.view = 'flat'; $('views').hidden = $('wash').hidden = true; }
-    measure(); S.bookId = id; hist = D.History(first || Library.get(id)); dressLoom({ kept: first && store.get('rows') }); go('weave');
+    measure(); S.bookId = id; hist = D.History(first || Library.get(id)); dressLoom({ kept: first && ('rows' in kept ? kept.rows : store.get('rows')) }); go('weave');
     if (!S.mine.length && !S.bare && !calm.matches && !document.hidden) { S.demo = 7; $('speed').value = 45; setAuto(true); }
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { relayout(); });
   })();

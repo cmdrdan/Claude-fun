@@ -63,24 +63,31 @@ function findCalls(n, method, target, kinds = ['p', 'b'], tries = 4e6, begun = [
 /* ---- the map: every order is a point, every allowed step a road ---- */
 function allSwaps(n) { const out = []; const go = (i, sw) => { if (i >= n - 1) { if (sw.length) out.push(sw); return; } go(i + 1, sw); go(i + 2, [...sw, i]); }; go(0, []); return out; }
 /* From here, can every order still be visited once and home reached? Used for hints and to say honestly when you are stuck. */
-function finish(n, path, opts = {}) {
+function* searchFinish(n, path, opts = {}) {
   const total = opts.total || factorial(n), sw = opts.steps || allSwaps(n), seen = new Set(path.map(key)), out = path.slice(); let left = opts.tries || 400000;
   const stayOk = p => { if (!opts.maxStay) return true; const L = p.length, m = opts.maxStay; if (L <= m) return true; const a = p.slice(L - m - 1); for (let i = 0; i < n; i++) if (a.every(o => o[i] === a[0][i])) return false; return true; };
   const free = o => sw.reduce((c, s) => c + (seen.has(key(apply(o, s))) ? 0 : 1), 0);
-  const go = () => {
+  function* go() {
+    if (left % 128 === 0) yield;
     if (left-- < 0) return null; const o = out[out.length - 1];
     if (out.length === total) { if (!sw.some(s => isRounds(apply(o, s)))) return false; return !opts.maxStay || longestStay(out) <= opts.maxStay; }
     const next = sw.map(s => apply(o, s)).filter(x => !seen.has(key(x))).map(x => [free(x), x]).sort((a, b) => a[0] - b[0]);
-    for (const [, x] of next) { out.push(x); seen.add(key(x)); if (stayOk(out)) { const r = go(); if (r !== false) return r; } seen.delete(key(x)); out.pop(); }
+    for (const [, x] of next) { out.push(x); seen.add(key(x)); if (stayOk(out)) { const r = yield* go(); if (r !== false) return r; } seen.delete(key(x)); out.pop(); }
     return false;
   };
-  if (!stayOk(out)) return { can: false }; const r = go(); return { can: r, path: r ? out : null };
+  if (!stayOk(out)) return { can: false }; const r = yield* go(); return { can: r, path: r ? out : null };
+}
+function finish(n, path, opts) {
+  const search = searchFinish(n, path, opts);
+  let result;
+  do result = search.next(); while (!result.done);
+  return result.value;
 }
 
 /* ---- when each bell strikes ----
    Bells ring evenly, with a gap of one bell's length after every second order: that is how ringers do it, and it makes the rhythm. */
 const when = (row, place, n) => row * n + place + Math.floor(row / 2);
-const api = { rounds, key, isRounds, factorial, swaps, name, apply, read, once, course, repeat, longestStay, called, findCalls, allSwaps, finish, when };
+const api = { rounds, key, isRounds, factorial, swaps, name, apply, read, once, course, repeat, longestStay, called, findCalls, allSwaps, finish, searchFinish, when };
 root.Orders = api;
 if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

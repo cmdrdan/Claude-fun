@@ -79,14 +79,25 @@
   var stringed = false;
   function tuneStrings(then, notes) {
     if (sound !== 'strings') { then(); return; }
-    var need = {}, list; (notes || made.perf.notes).forEach(function (n) { if (!bench.strings[n.m]) need[n.m] = 1; });
-    list = Object.keys(need).map(Number);
+    var start = !notes && player && player.pos < made.perf.length - 0.05 ? player.pos : 0;
+    var upcoming = notes || made.perf.notes.filter(function (n) { return n.t >= start - 1e-6; });
+    var pitches = upcoming.map(function (n) { return n.m; });
+    var first = new Set(upcoming.filter(function (n) {
+      return notes || n.t <= start + 2 * player.rate;
+    }).map(function (n) { return n.m; }));
+    var list = Array.from(new Set(pitches)).filter(function (m) { return !bench.strings[m]; }).reverse();
     if (!list.length) { then && then(); return; }
     $('now').textContent = 'Tuning the strings.'; $('term').textContent = ''; saying = null; stringed = true;
     (function some() {
       var t0 = performance.now();
-      while (list.length && performance.now() - t0 < 30) bench.string(list.pop());
-      if (list.length) setTimeout(some, 0); else { stringed = false; if (then) then(); kick(); }
+      while (list.length && performance.now() - t0 < 5) bench.string(list.pop());
+      if (then && (!list.length || !first.has(list[list.length - 1]))) {
+        stringed = false;
+        then();
+        then = null;
+        kick();
+      }
+      if (list.length) setTimeout(some, 0);
     })();
   }
 

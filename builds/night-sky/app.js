@@ -346,7 +346,7 @@
     const pb = phone && open ? $('panel').getBoundingClientRect().height + 64 : foot; view.tx = !phone && open ? 186 : 0; view.ty = -pb / 2 * (phone ? 0.86 : 0.55);
   }
   function frame(now) {
-    requestAnimationFrame(frame); const dt = Math.min(250, now - last || 16); last = now; frames++;
+    requestAnimationFrame(frame); const dt = Math.min(250, now - last || 16); last = now; if (document.hidden) return; frames++;
     if (state.live) { state.t = Date.now(); if (state.t > MAX_T) state.t = MAX_T; } else if (state.mode === 'sky' && state.rate) { state.t += dt * state.rate; if (playEnd && state.t >= playEnd) { state.t = playEnd; pausePlay(); } if (state.t > MAX_T) { state.t = MAX_T; pausePlay(); } }
     stepMove(dt); if (spin && !move) { view.az = A.mod(view.az + spin[0] * dt, TAU); view.alt = A.clamp(view.alt + spin[1] * dt, -25 * D2R, 89 * D2R); spin[0] *= Math.exp(-dt / 170); spin[1] *= Math.exp(-dt / 170); if (Math.hypot(...spin) < 1e-6) spin = null; }
     const ease = calm.matches ? 1 : 1 - Math.exp(-dt / 130); view.sx += (view.tx - view.sx) * ease; view.sy += (view.ty - view.sy) * ease;
@@ -558,7 +558,34 @@
   $('pathDate').addEventListener('input', (e) => { paths.playing = false; $('pathPlay').textContent = 'Play'; state.t = A.msFromJd(paths.from + (paths.to - paths.from) * e.target.value / 1000); });
   document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => { if (state.tab === b.dataset.tab) shut(); else { store.set('open', true); showTab(b.dataset.tab); page.focus({ preventScroll: true }); } }));
   addEventListener('resize', size); if (window.ResizeObserver) new ResizeObserver(() => layout()).observe($('foot'));
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); R = null; note('The drawing stopped. Please reload the page.'); });
+  function uploadSky() {
+    R.setStars(stars);
+    R.setMist(C.MIST);
+    makeLines();
+    pickLines();
+    run('face', MoonFace.paint(1024, 512), data => { if (R) R.moonFace(data, 1024, 512); });
+  }
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault();
+    stop('trees');
+    stop('face');
+    R = null;
+    note('Waiting for the sky to return.');
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    try {
+      R = Render.create(canvas);
+      if (!R) throw new Error('WebGL unavailable');
+      landKey = '';
+      airVersion = -1;
+      size();
+      uploadSky();
+      note('');
+    } catch {
+      R = null;
+      note('Please reload to draw the sky again.');
+    }
+  });
 
   function refresh() { if (state.mode === 'sky' && state.rate < 100) nightNow(); }
 
@@ -570,7 +597,7 @@
     yield* Air.prepare(); pickTonight(); yield;
     for (const id of ['sun', 'moon']) { const a = A.altitudeAt(jdNow(), state.place, id).alt; if (a > -20 * D2R) { Air.need([a]); yield; } }
     adapt = null; frameView(); build(performance.now()); yield; faceBest(); yield;
-    if (R) { R.setStars(stars); R.setMist(C.MIST); makeLines(); pickLines(); run('face', MoonFace.paint(1024, 512), (d2) => { if (R) R.moonFace(d2, 1024, 512); }); } else { $('glass').textContent = failed; $('glass').style.display = 'block'; }
+    if (R) { uploadSky(); } else { $('glass').textContent = failed; $('glass').style.display = 'block'; }
     run('air', (function* () { while (!Air.buildSome(3)) yield; })(), () => {});
     yield; if (W > 820 && store.get('open') !== false) pageTonight(); view.sx = view.tx; view.sy = view.ty; nightNow();
   }

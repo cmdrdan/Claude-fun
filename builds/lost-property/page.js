@@ -99,11 +99,33 @@ function ending() {
 
 function shelves() {
   const list = G.shelf(s).slice().sort((a, b) => (b.mine ? 1 : 0) - (a.mine ? 1 : 0));
-  $('shelves').innerHTML = list.map(i => `<button type="button" data-act="look" data-arg="${i.id}" class="${i.arrives === s.night && s.night > 1 && !s.seen[i.id] ? 'new' : ''}" aria-label="${esc(i.name)}">${A.thing(i.id, '')}</button>`).join('');
-  fill();
+  const shelf = $('shelves');
+  const ids = new Set(list.map(item => item.id));
+  let changed = false;
+  for (const button of shelf.querySelectorAll('button')) {
+    if (!ids.has(button.dataset.arg)) { button.remove(); changed = true; }
+  }
+  list.forEach((item, index) => {
+    let button = shelf.children[index];
+    if (button?.dataset.arg !== item.id) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.act = 'look';
+      button.dataset.arg = item.id;
+      button.setAttribute('aria-label', item.name);
+      button.innerHTML = A.thing(item.id, '');
+      shelf.insertBefore(button, shelf.children[index] || null);
+      changed = true;
+    }
+    button.classList.toggle('new', item.arrives === s.night && s.night > 1 && !s.seen[item.id]);
+  });
+  if (changed) fill();
   const left = G.sill(s);
   $('sill').hidden = !left.length;
-  $('gifts').innerHTML = left.map(g => `<button type="button" data-act="gift" data-arg="${g}" aria-label="${esc(S.GIFTS[g].name)}">${A.gift(g, '')}</button>`).join('');
+  const gifts = $('gifts');
+  if (gifts.dataset.items === left.join(',')) return;
+  gifts.dataset.items = left.join(',');
+  gifts.innerHTML = left.map(g => `<button type="button" data-act="gift" data-arg="${g}" aria-label="${esc(S.GIFTS[g].name)}">${A.gift(g, '')}</button>`).join('');
 }
 /* carry the wood to the end of the last shelf */
 function fill() {

@@ -99,7 +99,52 @@
     const quick = id === 'back' || S.play ? 9 : 4.2, q = calm.matches ? 1 : 1 - Math.exp(-dt * quick); if (id !== 'flat' && !S.fly) { const a = S.ax, b = S.ay; S.ax += clamp((AX(S.k) - S.ax) * q, -dt * 9, dt * 9); S.ay += clamp((AY(S.k) - S.ay) * q, -dt * 9, dt * 9); if (Math.abs(S.ax - AX(S.k)) + Math.abs(S.ay - AY(S.k)) < 0.01) { S.ax = AX(S.k); S.ay = AY(S.k); } if (a !== S.ax || b !== S.ay) S.dirty = true; }
     if (id === 'fold' && !turning() && S.u !== S.goal) { const was = S.u; if (S.held) S.u += (S.goal - S.u) * (1 - Math.exp(-dt * 18)); else { const v = dt / (calm.matches ? 0.25 : S.speed) * (0.35 + 2.2 * Math.sqrt(S.u * (1 - S.u))); S.u = S.goal > S.u ? Math.min(S.goal, S.u + v) : Math.max(S.goal, S.u - v); } if (Math.abs(S.u - S.goal) < 1e-4) S.u = S.goal; S.vel = Math.abs(S.u - was) / dt * 0.8; S.dirty = true; if (S.u === 1 && S.goal === 1 && !S.held) arrived(); else if (S.u === 0 && !S.held) count(); }
     if (S.roles !== S.rolesTo) { S.roles += clamp(S.rolesTo - S.roles, -dt * 1.5, dt * 1.5); S.dirty = true; } V.S.roles = S.roles; Sound.rustle(S.vel); S.vel *= Math.exp(-dt * 9); if (S.vel < 0.001) S.vel = 0; camera(dt); };
-  const draw = () => { if (S.dirty) place(); S.dirty = false; if (part().id === 'many' || S.was) strings(); S.was = part().id === 'many'; V.draw(); lines(); }; let last = 0; const frame = t => { if (S.stop) return; requestAnimationFrame(frame); const dt = clamp((t - last) / 1000, 0.001, 0.05); last = t; if (document.hidden) return; advance(dt); draw(); };
+  const draw = () => { if (S.dirty) place(); S.dirty = false; if (part().id === 'many' || S.was) strings(); S.was = part().id === 'many'; V.draw(); lines(); };
+  let last = 0, pending = 0, settling = 0, lost = false;
+  function wake() {
+    if (!pending && !lost && !document.hidden && !S.stop) pending = requestAnimationFrame(frame);
+  }
+  function changed() { settling = 2.5; wake(); }
+  function frame(t) {
+    pending = 0;
+    if (lost || document.hidden || S.stop) return;
+    const dt = clamp((t - last) / 1000, 0.001, 0.05);
+    last = t;
+    advance(dt);
+    if (S.dirty) settling = 2.5;
+    draw();
+    settling -= dt;
+    if (settling > 0 || part().id === 'many' || S.play || S.fly || S.wait > 0 ||
+        S.held || S.vel || (S.disc && S.disc.t !== S.disc.to) ||
+        (part().id === 'fold' && !S.won && !calm.matches && S.idle < 3)) wake();
+  }
+  for (const type of ['click', 'input', 'keydown', 'keyup', 'pointerdown', 'pointerup', 'pointercancel', 'resize']) {
+    addEventListener(type, changed, true);
+  }
+  over.addEventListener('pointermove', e => { if (e.buttons) changed(); });
+  document.addEventListener('visibilitychange', changed);
+  $('#room').addEventListener('webglcontextlost', e => { e.preventDefault(); lost = true; });
+  $('#room').addEventListener('webglcontextrestored', () => {
+    const restored = View.make($('#room'));
+    if (!restored) { $('#sorry').hidden = false; return; }
+    Object.assign(restored.S, V.S);
+    V = restored;
+    globalThis.bench.V = V;
+    V.colour(f => rgb(ROLES[kind[f]][1]));
+    V.paintAll(papers);
+    model();
+    fit();
+    const id = part().id;
+    paint(id === 'many' ? mem.paper : id === 'fold' ? 0 : 9);
+    S.creased = null;
+    if (id === 'flat') {
+      V.mark(Papers.marks([], 64));
+      discShow();
+    } else if (id === 'cross') creased(8, 'flat');
+    else creased(id === 'fold' ? S.k : 9);
+    lost = false;
+    changed();
+  });
 
   /* --- hands --- */
   const spotOf = e => [e.clientX, e.clientY], ptr = new Map(), handAt = (s, touch) => { let b = null, l = touch ? 62 : 42; for (const v of HAND[S.k]) { const w = wayOf(S.k, v).map(V.seen), f = Math.min(19, Math.floor(S.u * 20)), t = S.u * 20 - f, p = [w[f][0] + (w[f + 1][0] - w[f][0]) * t, w[f][1] + (w[f + 1][1] - w[f][1]) * t], d = Math.hypot(p[0] - s[0], p[1] - s[1]); if (d < l - 1) { l = d; b = { v, dx: p[0] - s[0], dy: p[1] - s[1], w, u0: S.u, s0: s, twins: [] }; } if (b && b.v !== v && Math.hypot(p[0] - s[0] - b.dx, p[1] - s[1] - b.dy) < 16) b.twins.push({ v, w }); } return b; };
@@ -116,6 +161,6 @@
   next.onclick = () => { Sound.wake(); go(S.part + 1); }; $('#sound').onclick = () => { Sound.wake(); Sound.on = !Sound.on; $('#sound').textContent = Sound.on ? 'Sound on' : 'Sound off'; $('#sound').setAttribute('aria-pressed', Sound.on); };
   $('#list').onclick = () => { $('#parts-list').innerHTML = PARTS.map((p, i) => `<li><button type="button" class="${mem.done.includes(p.id) ? 'seen' : ''}" ${i === S.part ? 'aria-current="true"' : ''} data-i="${i}"><i></i>${p.title}</button></li>`).join(''); for (const b of $$('#parts-list button')) b.onclick = () => { $('#parts').close(); go(+b.dataset.i); }; $('#parts').showModal(); };
   for (const d of $$('dialog')) { d.onclick = e => { if (e.target === d) d.close(); }; d.querySelector('[data-shut]').onclick = () => d.close(); }
-  new ResizeObserver(() => { measure(); }).observe(strip); addEventListener('resize', fit); document.addEventListener('visibilitychange', () => Sound.quiet(document.hidden)); document.fonts?.ready.then(measure);
-  V.colour(f => rgb(ROLES[kind[f]][1])); V.paintAll(Papers.LIST.map((_, i) => Papers.draw(i, 256))); Shape.at(9, 1, P); model(); fit(); globalThis.bench = { S, V, go, advance, draw, setT, play, wayOf, HAND, CROSS, cross, answer, discMove, discPress, foldIt, foldOne, flatAt, mem, measure }; go(Number.isInteger(mem.at) ? mem.at : 0); requestAnimationFrame(t => { last = t; frame(t); });
+  new ResizeObserver(() => { measure(); changed(); }).observe(strip); addEventListener('resize', fit); document.addEventListener('visibilitychange', () => Sound.quiet(document.hidden)); document.fonts?.ready.then(measure);
+  V.colour(f => rgb(ROLES[kind[f]][1])); const papers = Papers.LIST.map((_, i) => Papers.draw(i, 256)); V.paintAll(papers); Shape.at(9, 1, P); model(); fit(); globalThis.bench = { S, V, go, advance, draw, setT, play, wayOf, HAND, CROSS, cross, answer, discMove, discPress, foldIt, foldOne, flatAt, mem, measure }; go(Number.isInteger(mem.at) ? mem.at : 0); changed();
 })();

@@ -72,6 +72,19 @@ function list() {
     if (d && !s.nest) return `<svg viewBox="0 0 8 8" aria-hidden="true"><path fill="${C.FRONT}" fill-rule="evenodd" d="M0 0H8V8H0Z${hole}"/></svg>`;
     if (d) return `<svg viewBox="0 0 8 8" aria-hidden="true"><path fill="${C.FRONT}" fill-rule="evenodd" d="M0 0H8V8H0Z${hole}"/></svg>`;
     return `<svg viewBox="0 0 8 8" aria-hidden="true">${s.ink.map((p, i) => `<polygon points="${pts(p)}" fill="${s.nest && i ? C.FRONT : C.PRINT[i % C.PRINT.length]}"/>`).join('')}</svg>`; };
+  if (box.querySelector('button')) {
+    const shapes = new Map([...ALL, BLANK].map(s => [s.id, s]));
+    for (const button of box.querySelectorAll('button')) {
+      const id = button.dataset.id, done = S.done[id] !== undefined;
+      if (id === S.at) button.setAttribute('aria-current', 'true');
+      else button.removeAttribute('aria-current');
+      if (button.classList.contains('done') === done) continue;
+      button.classList.toggle('done', done);
+      button.setAttribute('aria-label', button.title + (done ? ', cut out' : ''));
+      button.innerHTML = pic(shapes.get(id));
+    }
+    return;
+  }
   box.innerHTML = Shapes.SETS.concat({ name: 'And', shapes: [BLANK] }).map(set => `<h3>${set.shapes[0] === BLANK ? 'Blank sheet' : set.name}</h3><div class="row">${set.shapes.map(s => `<button type="button" data-id="${s.id}" title="${s.name}" aria-label="${s.name}${S.done[s.id] !== undefined ? ', cut out' : ''}"${s.id === S.at ? ' aria-current="true"' : ''}${S.done[s.id] !== undefined ? ' class="done"' : ''}>${pic(s)}</button>`).join('')}</div>`).join('');
   box.scrollTop = top;
 }
