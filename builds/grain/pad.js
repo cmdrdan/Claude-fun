@@ -116,9 +116,9 @@ function tick(dt) {
     }
     const buttons = p.buttons.map(down);
     const pressed = buttons.some((d, i) => d && !state.buttons[i]);
-    // Unmapped triggers may rest at -1. Re-enable a stick first seen at full tilt once it centers.
+    // Only recalibrate movement. Unmapped triggers on look axes pass through zero in use.
     if (state.rest) state.rest.forEach((v, i) => {
-      if (abs(v) > .5 && abs(p.axes[i]) < .17) state.rest[i] = 0;
+      if (i < 2 && abs(v) > .5 && abs(p.axes[i]) < .17) state.rest[i] = 0;
     });
     const moving = p.axes.some((v, i) => i < 4 && abs(v) > .48 && !(state.rest && abs(state.rest[i]) > .5));
     if (pressed || (moving && !state.moving && !next)) next = p;
