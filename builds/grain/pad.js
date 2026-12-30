@@ -64,9 +64,15 @@ function disconnect(index) {
 addEventListener('gamepaddisconnected', e => disconnect(e.gamepad.index));
 addEventListener('blur', release);
 function list() { try { return [...(navigator.getGamepads ? navigator.getGamepads() : [])].filter(p => p && p.connected !== false && p.axes.length >= 2); } catch (e) { return []; } }
-const down = b => !!b && (b.pressed || b.value > .5), axis = i => { const v = +pad.axes[i] || 0; return rest && abs(rest[i]) > .5 ? 0 : v; };
+const down = b => !!b && (b.pressed || b.value > .5);
+const axis = (p, mask, i) => mask && abs(mask[i]) > .5 ? 0 : +p.axes[i] || 0;
+const strength = m => Math.max(0, Math.min(1, (m - .17) / .77));
+const activeStick = (p, mask, i) => strength(hypot(axis(p, mask, i), axis(p, mask, i + 1))) >= .4;
 /* a stick: nothing in the middle, then evenly up to the edge */
-const stick = (a, b) => { const x = axis(a), y = axis(b), m = hypot(x, y); if (m < .17) return [0, 0, 0]; const k = Math.min(1, (m - .17) / .77); return [x / m * k, y / m * k, k]; };
+function stick(a, b) {
+  const x = axis(pad, rest, a), y = axis(pad, rest, b), m = hypot(x, y), k = strength(m);
+  return k ? [x / m * k, y / m * k, k] : [0, 0, 0];
+}
 
 /* ---------- pressing keys ---------- */
 const key = (code, isDown) => view.dispatchEvent(new KeyboardEvent(isDown ? 'keydown' : 'keyup', { code, key: code === 'Space' ? ' ' : code.replace(/^Key/, '').toLowerCase(), bubbles: true, cancelable: true }));
@@ -120,7 +126,7 @@ function tick(dt) {
     if (state.rest) state.rest.forEach((v, i) => {
       if (i < 2 && abs(v) > .5 && abs(p.axes[i]) < .17) state.rest[i] = 0;
     });
-    const moving = p.axes.some((v, i) => i < 4 && abs(v) > .48 && !(state.rest && abs(state.rest[i]) > .5));
+    const moving = activeStick(p, state.rest, 0) || activeStick(p, state.rest, 2);
     if (pressed || (moving && !state.moving && !next)) next = p;
     state.moving = moving;
     state.previous = state.buttons;
@@ -142,7 +148,7 @@ function tick(dt) {
     if (d && !state.previous[i]) fresh.push(i);
     if (!d && state.previous[i]) let_go(i);
   });
-  const [x, y, m] = stick(0, 1), [rx, ry, rm] = stick(2, 3); if (!on) { if (!fresh.length && m < .4 && rm < .4) return; nudge = 0; wake(true); } nudge = Math.max(0, nudge - dt * 30);
+  const [x, y, m] = stick(0, 1), [rx, ry, rm] = stick(2, 3); if (!on) { if (!fresh.length && !state.moving) return; nudge = 0; wake(true); } nudge = Math.max(0, nudge - dt * 30);
   const r = root_(); if (r) { if (r !== page) release(); G.lean.x = G.lean.y = 0; return ui(r, dt, fresh); } if (page) { page = null; aimed = ''; }
   const mode = G.mode, free = !mode || !!mode.walk; G.lean.x = free ? x : 0; G.lean.y = free ? y : 0;
   if (rm) { const k = Math.pow(rm, .8), dx = rx * k * TURN * dt, dy = ry * k * NOD * dt; if (free) G.turnBy(dx, dy); else if (mode.look) mode.look(dx, dy); }
