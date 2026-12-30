@@ -310,5 +310,6 @@ class Block {
 const lamp = (i, x, y, z, reach, strength) => { U.uP.value[i].set(x, y, z, reach); U.uPI.value[i] = strength; };
 const freeLamps = () => ({ uP: { value: Array.from({ length: LAMPS }, () => new T.Vector4(0, -50, 0, 1)) }, uPI: { value: Array(LAMPS).fill(0) } });
 const api = { WOOD, RINGS, STONE, CLOTH, METAL, GROUND, WALL, SHINGLE, LEAF, FLAG, THATCH, GLASS, BARK, ROCK, LAMPS, U, COMMON, LIGHT, material, main, leafy, leafShade, sky, hour, light, weather, shadows, above, DEEP, Block, lamp, freeLamps, rnd, reseed: s => (seed = s), /* build something more without moving anything that comes after it */ keep: f => { const s = seed; const r = f(); seed = s; return r; }, color: C };
+api.nearRadius = NEARR;
 root.Ink = root.Paint = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
