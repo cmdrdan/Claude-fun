@@ -75,13 +75,17 @@
     let sm = 0; for (const nm of small) if (S.on.has(nm)) sm += one(idx.get(nm), t); downs.push(sm * L.scale / 2);
     /* frame */
     g.fillStyle = '#1a3250'; g.fillRect(6, L.fixY - 2, L.cx - 6, 4);
+    /* every wheel first, so no wheel hides its neighbour's pin */
+    for (let i = 0; i < big.length; i++) {
+      const w = idx.get(big[i]), on = S.on.has(big[i]), a = w.at + w.speed * (t - w.from) / HOUR;
+      g.globalAlpha = on ? 1 : 0.35; gearPath(L.xs[i], L.crankY, L.gear, 12, on ? a * RAD : 0); g.fillStyle = '#b48f3e'; g.fill(); g.strokeStyle = '#6e5420'; g.lineWidth = 1; g.stroke();
+    }
     for (let i = 0; i < L.n; i++) {
       const x = L.xs[i], d = downs[i], isBig = i < big.length, nm = isBig ? big[i] : null, w = nm && idx.get(nm), on = isBig ? S.on.has(nm) : small.some(n => S.on.has(n));
       const a = w ? (w.at + w.speed * (t - w.from) / HOUR) : 0, r = w ? w.amp * L.scale / 2 : 0;
       g.globalAlpha = on ? 1 : 0.35;
       /* the wheel and its crank pin: the pin's height is the slide */
       if (isBig) {
-        gearPath(x, L.crankY, L.gear, 12, on ? a * RAD : 0); g.fillStyle = '#b48f3e'; g.fill(); g.strokeStyle = '#6e5420'; g.lineWidth = 1; g.stroke();
         const px = x - (on ? r * Math.sin(a * RAD) : 0), py = L.crankY + (on ? r * Math.cos(a * RAD) : 0);
         g.strokeStyle = '#3b2d10'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, L.crankY); g.lineTo(px, py); g.stroke();
         /* slotted yoke riding on the pin, and the rod down to the pulley */
@@ -134,7 +138,7 @@
     /* high and low waters on the ink */
     if (S.span <= 3 && ws.length) {
       g.font = '600 12px Spectral, Georgia, serif'; g.textAlign = 'center';
-      for (const e of Tide.turns(ws, from, t)) { const x = X(e.at), y = Y(e.z); g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fillStyle = e.high ? '#a33a1f' : '#1d3a7a'; g.fill(); if (L.labels) g.fillText(fmt(e.at, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), x, e.high ? y - 8 : y + 17); }
+      for (const e of Tide.turns(ws, from, t)) { const x = X(e.at), y = Y(e.z); g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fillStyle = e.high ? '#a33a1f' : '#1d3a7a'; g.fill(); if (L.labels) g.fillText(fmt(e.at, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), Math.min(Math.max(x, x0 + 18), x1 - 18), e.high ? y - 8 : y + 17); }
     }
     g.restore();
     /* the pen */
