@@ -37,7 +37,7 @@
     const n = big.length + 1, x0 = 14, x1 = Math.min(W * 0.7, x0 + n * Hh * 0.2), s = (x1 - x0) / n, gear = Math.min(s * 0.42, 34);
     const ampMax = Math.max(...list.map(c => c.amp)), k = 0.21 * ampMax / top, rho = Math.min(s * 0.24, 14), rhoF = s / 2 - rho;
     /* everything above the paper is 56 px of gaps, the wheels and pulleys, and three times maxR = k * paperH */
-    const paperH = Math.max(40, (Hh - 56 - 2 * (gear + rhoF + rho)) / (1 + 3 * k)), scale = 0.42 * paperH / top, maxR = ampMax * scale / 2;
+    const paperH = Math.max(40, (Hh - 56 - 2 * (gear + rhoF + rho)) / (1 + 3 * k)), scale = Math.min(0.42 * paperH, paperH / 2 - 34) / top, maxR = ampMax * scale / 2;
     const crankY = 8 + gear, fixY = crankY + gear + maxR + 14 + rhoF, movY = fixY + rhoF + rho + maxR + 10, paperTop = movY + maxR + rho + 18;
     const penX = Math.min(W - 40, x1 + (W - x1) * 0.45);
     L = Machine.hang(Machine.place(n, { x0, x1, fixY, movY, crankY, penX, rho, rhoC: 9 }), paperTop + (Hh - paperTop) / 2);
@@ -203,7 +203,7 @@
     if (STEPS[S.step].harbour === null) { S.ownOn = [...S.on]; save(); }
     status(); dirty = true; wake();
   };
-  const jump = t => { if (!isFinite(t)) return; S.t = Math.min(Math.max(t, Date.UTC(1900, 0, 2)), Date.UTC(2100, 11, 30)); ready(); table(); dirty = true; wake(); };
+  const jump = t => { if (!isFinite(t)) return; S.t = Math.min(Math.max(t, Date.UTC(1899, 11, 31, 12)), Date.UTC(2101, 0, 1, 12)); ready(); table(); dirty = true; wake(); };
   $('day').onchange = e => { const [y, m, d] = (e.target.value || '').split('-').map(Number); if (!y) return; const start = dayStart(Date.UTC(y, m - 1, d, 12)), end = dayStart(start + 30 * HOUR); jump(Math.min(start + (S.t - dayStart(S.t)), end - 6e4)); status(); };
   $('now').onclick = () => { jump(Date.now()); status(); };
   view.addEventListener('keydown', e => {
