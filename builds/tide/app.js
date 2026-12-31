@@ -85,7 +85,7 @@
         const px = x - (on ? r * Math.sin(a * RAD) : 0), py = L.crankY + (on ? r * Math.cos(a * RAD) : 0);
         g.strokeStyle = '#3b2d10'; g.lineWidth = 3; g.beginPath(); g.moveTo(x, L.crankY); g.lineTo(px, py); g.stroke();
         /* slotted yoke riding on the pin, and the rod down to the pulley */
-        g.strokeStyle = '#8fa3b8'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - L.gear * 0.9, py); g.lineTo(x + L.gear * 0.9, py); g.stroke();
+        g.strokeStyle = '#8fa3b8'; g.lineWidth = 4; const yoke = Math.max(L.gear * 0.9, r + 5); g.beginPath(); g.moveTo(x - yoke, py); g.lineTo(x + yoke, py); g.stroke();
         g.lineWidth = 2.5; g.beginPath(); g.moveTo(x, py); g.lineTo(x, L.movY + d); g.stroke();
         g.beginPath(); g.arc(px, py, 3, 0, 7); g.fillStyle = '#efe6cf'; g.fill();
         g.beginPath(); g.arc(x, L.crankY, Math.max(11, L.gear * 0.5), 0, 7); g.fillStyle = '#10233a'; g.fill(); g.strokeStyle = '#d8b45a'; g.lineWidth = 1; g.stroke();
