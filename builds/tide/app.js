@@ -37,11 +37,14 @@
     const n = big.length + 1, x0 = 14, x1 = Math.min(W * 0.7, x0 + n * Hh * 0.2), s = (x1 - x0) / n, gear = Math.min(s * 0.42, 34);
     const ampMax = Math.max(...list.map(c => c.amp)), k = 0.21 * ampMax / top, rho = Math.min(s * 0.24, 14), rhoF = s / 2 - rho;
     /* everything above the paper is 56 px of gaps, the wheels and pulleys, and three times maxR = k * paperH */
-    const paperH = Math.max(40, (Hh - 56 - 2 * (gear + rhoF + rho)) / (1 + 3 * k)), scale = Math.max(0.15 * paperH, Math.min(0.42 * paperH, paperH / 2 - 34)) / top, maxR = ampMax * scale / 2;
-    const crankY = 8 + gear, fixY = crankY + gear + maxR + 14 + rhoF, movY = fixY + rhoF + rho + maxR + 10, paperTop = movY + maxR + rho + 18;
+    const base = Hh - 56 - 2 * (gear + rhoF + rho);
+    /* a crank pin wider than its wheel pushes the wheels down by the difference */
+    let fit = base / (1 + 3 * k); if (k * fit + 4 > gear) fit = (base + gear - 4) / (1 + 4 * k);
+    const paperH = Math.max(40, fit), labels = paperH >= 160, scale = (labels ? Math.min(0.42 * paperH, paperH / 2 - 34) : 0.42 * paperH) / top, maxR = ampMax * scale / 2;
+    const crankY = 8 + Math.max(gear, maxR + 4), fixY = crankY + gear + maxR + 14 + rhoF, movY = fixY + rhoF + rho + maxR + 10, paperTop = movY + maxR + rho + 18;
     const penX = Math.min(W - 40, x1 + (W - x1) * 0.45);
     L = Machine.hang(Machine.place(n, { x0, x1, fixY, movY, crankY, penX, rho, rhoC: 9 }), paperTop + (Hh - paperTop) / 2);
-    Object.assign(L, { gear, scale, paperTop, paperBot: Hh - 6, mid: paperTop + (Hh - paperTop) / 2 });
+    Object.assign(L, { gear, scale, labels, paperTop, paperBot: Hh - 6, mid: paperTop + (Hh - paperTop) / 2 });
     dirty = true; wake();
   }
 
@@ -131,7 +134,7 @@
     /* high and low waters on the ink */
     if (S.span <= 3 && ws.length) {
       g.font = '600 12px Spectral, Georgia, serif'; g.textAlign = 'center';
-      for (const e of Tide.turns(ws, from, t)) { const x = X(e.at), y = Y(e.z); g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fillStyle = e.high ? '#a33a1f' : '#1d3a7a'; g.fill(); g.fillText(fmt(e.at, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), x, e.high ? y - 8 : y + 17); }
+      for (const e of Tide.turns(ws, from, t)) { const x = X(e.at), y = Y(e.z); g.beginPath(); g.arc(x, y, 3.5, 0, 7); g.fillStyle = e.high ? '#a33a1f' : '#1d3a7a'; g.fill(); if (L.labels) g.fillText(fmt(e.at, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }), x, e.high ? y - 8 : y + 17); }
     }
     g.restore();
     /* the pen */
