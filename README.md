@@ -56,6 +56,12 @@ Below is the same list. Press a picture or a name to open that build.
 | [<img src="shelf/pics/three-shadows.jpg" width="300" alt="Three shadows">](https://cmdrdan.github.io/Claude-fun/builds/three-shadows/) | **[Three shadows](https://cmdrdan.github.io/Claude-fun/builds/three-shadows/)**<br>Pick any three letters and carve one wooden block that throws all three as shadows. Then forty puzzles with small cubes.<br><br>[The code](builds/three-shadows) |
 | [<img src="shelf/pics/one-snip.jpg" width="300" alt="One snip">](https://cmdrdan.github.io/Claude-fun/builds/one-snip/) | **[One snip](https://cmdrdan.github.io/Claude-fun/builds/one-snip/)**<br>Fold a sheet of paper so that one straight snip cuts out a whole star, a heart or a letter H. Thirty-eight shapes, a blank sheet, and paper snowflakes.<br><br>[The code](builds/one-snip) |
 
+### On the bench
+
+Not finished yet. Each one gets its place above when it is.
+
+- A machine that knows the tide (builds/tide): finished, waiting for its claude.ai artifact
+
 <!-- end of builds -->
 
 ## Without the internet

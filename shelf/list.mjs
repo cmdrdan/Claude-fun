@@ -43,4 +43,4 @@ export const GROUPS = [
   ] },
 ];
 /* being built now: no link until it is finished */
-export const BENCH = [];
+export const BENCH = ['A machine that knows the tide (builds/tide): finished, waiting for its claude.ai artifact'];

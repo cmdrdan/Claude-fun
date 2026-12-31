@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>A machine that knows the tide</title>
+<meta name="claude:search" content="A tide-predicting machine of turning wheels, sliding pulleys and one cord, like the brass ones that wrote tide tables for a hundred years. Each wheel turns at the pace of one rhythm of the Moon or the Sun; the cord adds them up and a pen writes the tide. Take it apart down to one wheel, add the Sun, the Moon's distance and its tilt, and see spring tides, neap tides and places with one tide a day. Then pick one of ten real harbours and any day, with NOAA's harmonic constants.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,400;0,600;1,400&family=Spectral+SC:wght@600&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>A machine that knows the tide</h1>
+  <p id="when" aria-live="off"></p>
+</header>
+<main>
+  <section id="stage" aria-label="The machine">
+    <canvas id="view" tabindex="0" role="img" aria-label="The tide machine"></canvas>
+    <div id="run" role="group" aria-label="Turn the handle">
+      <button type="button" id="play" aria-pressed="false">Play</button>
+      <span class="rates" role="group" aria-label="How fast"><button type="button" data-rate="1">1 hour</button><button type="button" data-rate="6">6 hours</button><button type="button" data-rate="24">1 day</button><button type="button" data-rate="96">4 days</button></span>
+      <span class="per">a second</span>
+      <span class="spans" role="group" aria-label="Paper"><button type="button" data-span="3">3 days</button><button type="button" data-span="15">15 days</button><button type="button" data-span="30">30 days</button></span>
+    </div>
+    <p class="hint">Drag the paper, or use the arrow keys on it, to turn the handle yourself.</p>
+  </section>
+  <section id="panel" aria-labelledby="title">
+    <div class="lesson">
+      <p id="count"></p>
+      <h2 id="title" tabindex="-1"></h2>
+      <p id="text"></p>
+      <div class="walk"><button type="button" id="back">Back</button><button type="button" id="next">Next</button></div>
+    </div>
+    <div class="place">
+      <label>Harbour <select id="harbour"></select></label>
+      <label>Day <input type="date" id="day" min="1900-01-01" max="2100-12-31"></label>
+      <button type="button" id="now">Now</button>
+    </div>
+    <p id="reading" role="status"></p>
+    <h3>High and low water that day</h3>
+    <table id="table"><thead><tr><th scope="col"></th><th scope="col">Time</th><th scope="col">Height</th></tr></thead><tbody></tbody></table>
+    <h3>The wheels</h3>
+    <ul id="wheels"></ul>
+    <details id="honest"><summary>How good is it?</summary>
+      <p>The sizes and settings of the wheels are NOAA’s harmonic constants for each harbour. The machine adds every wheel NOAA lists for it, between 30 and 34, with the slow changes that the Moon’s 18.6-year wobble makes to each wheel, worked out for the middle of the year as NOAA does.</p>
+      <p>Hour by hour through two test months, it agrees with NOAA’s own predictions to within 3 cm at eight of the harbours, and within 7 cm at Seattle and Juneau. Nearly all of what is left is one small wheel, M1, whose setting NOAA works out in a way this page does not yet match. High and low waters come at the same heights. Half of them come within 5 minutes of NOAA’s times and nine in ten within 21 minutes. Where the tide is small, as on the Gulf of Mexico, the water can stay nearly level for hours, so the exact moment it turns is vague: there a time can be an hour or two off, and the machine sometimes finds a tiny extra turn that NOAA leaves out.</p>
+      <p>Heights are from mean sea level. Printed tide tables count from a lower line, the chart datum, so their numbers are bigger by the same amount all day. Wind and air pressure can move the real sea by more than this machine is wrong, and no machine can see those coming.</p>
+      <p>Data: NOAA Center for Operational Oceanographic Products and Services, tidesandcurrents.noaa.gov. Formulas: P. Schureman, <i>Manual of Harmonic Analysis and Prediction of Tides</i>, 1958. Not for navigation.</p>
+    </details>
+  </section>
+</main>
+<noscript><p>The machine is worked out as it turns, so it needs JavaScript.</p></noscript>
+<script src="tide.js"></script>
+<script src="machine.js"></script>
+<script src="harbours.js"></script>
+<script src="names.js"></script>
+<script src="lessons.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
