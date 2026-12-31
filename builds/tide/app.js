@@ -49,10 +49,14 @@
   const zone = () => H.zone;
   const FMT = new Map(), former = (lang, o) => { const k = lang + zone() + JSON.stringify(o); if (!FMT.has(k)) FMT.set(k, new Intl.DateTimeFormat(lang, Object.assign({ timeZone: zone() }, o))); return FMT.get(k); };
   const fmt = (t, o) => former('en-GB', o).format(t);
-  const local = t => { const p = {}; for (const x of former('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', hourCycle: 'h23' }).formatToParts(t)) p[x.type] = x.value; return p; };
+  const local = t => { const p = {}; for (const x of former('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(t)) p[x.type] = x.value; return p; };
   const dayOf = t => { const p = local(t); return `${p.year}-${p.month}-${p.day}`; };
-  /* the moment a harbour day starts, found by stepping back from a guess */
-  function dayStart(t) { const p = local(t); let m = t - (+p.hour) * HOUR; m -= m % 6e4; while (dayOf(m - 6e4) === dayOf(t)) m -= HOUR; while (dayOf(m) !== dayOf(t)) m += 6e4 * 15; return m; }
+  /* the moment a harbour day starts: back by the clock time, then by any hour the clocks moved since midnight */
+  function dayStart(t) {
+    const p = local(t); let m = t - ((+p.hour * 60 + +p.minute) * 60 + +p.second) * 1000; m -= ((m % 1000) + 1000) % 1000;
+    for (let i = 0; i < 3; i++) { if (dayOf(m) !== dayOf(t)) m += HOUR; else if (+local(m).hour > 0) m -= +local(m).hour * HOUR; else break; }
+    return m;
+  }
 
   function gearPath(x, y, r, teeth, a) {
     g.beginPath();
