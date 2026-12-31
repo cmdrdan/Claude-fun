@@ -42,7 +42,7 @@
     const penX = Math.min(W - 40, x1 + (W - x1) * 0.45);
     L = Machine.hang(Machine.place(n, { x0, x1, fixY, movY, crankY, penX, rho, rhoC: 9 }), paperTop + (Hh - paperTop) / 2);
     Object.assign(L, { gear, scale, paperTop, paperBot: Hh - 6, mid: paperTop + (Hh - paperTop) / 2 });
-    dirty = true;
+    dirty = true; wake();
   }
 
   /* ---- drawing ---- */
