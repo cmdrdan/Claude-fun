@@ -11,7 +11,7 @@
 
   /* ---- the harbour and its wheels ---- */
   function useHarbour(id) {
-    H = HARBOURS.find(h => h.id === id) || HARBOURS[0]; S.hid = H.id;
+    H = HARBOURS.find(h => h.id === id) || HARBOURS[0]; S.hid = H.id; S.t = within(S.t);
     list = H.wheels.map(([name, amp, phase]) => ({ name, amp, phase }));
     year = 0; ready();
     const order = list.slice().sort((a, b) => b.amp - a.amp);
@@ -203,7 +203,9 @@
     if (STEPS[S.step].harbour === null) { S.ownOn = [...S.on]; save(); }
     status(); dirty = true; wake();
   };
-  const jump = t => { if (!isFinite(t)) return; S.t = Math.min(Math.max(t, Date.UTC(1899, 11, 31, 12)), Date.UTC(2101, 0, 1, 12)); ready(); table(); dirty = true; wake(); };
+  /* the Day picker's range, 1900 to 2100, in the harbour's own days */
+  const within = t => Math.min(Math.max(t, dayStart(Date.UTC(1900, 0, 1, 12))), dayStart(Date.UTC(2101, 0, 1, 12)) - 6e4);
+  const jump = t => { if (!isFinite(t)) return; S.t = within(t); ready(); table(); dirty = true; wake(); };
   $('day').onchange = e => { const [y, m, d] = (e.target.value || '').split('-').map(Number); if (!y) return; const start = dayStart(Date.UTC(y, m - 1, d, 12)), end = dayStart(start + 30 * HOUR); jump(Math.min(start + (S.t - dayStart(S.t)), end - 6e4)); status(); };
   $('now').onclick = () => { jump(Date.now()); status(); };
   view.addEventListener('keydown', e => {
