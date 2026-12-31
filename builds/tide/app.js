@@ -204,7 +204,7 @@
     status(); dirty = true; wake();
   };
   const jump = t => { if (!isFinite(t)) return; S.t = Math.min(Math.max(t, Date.UTC(1900, 0, 2)), Date.UTC(2100, 11, 30)); ready(); table(); dirty = true; wake(); };
-  $('day').onchange = e => { const [y, m, d] = (e.target.value || '').split('-').map(Number); if (!y) return; const guess = Date.UTC(y, m - 1, d, 12); jump(dayStart(guess) + (S.t - dayStart(S.t))); status(); };
+  $('day').onchange = e => { const [y, m, d] = (e.target.value || '').split('-').map(Number); if (!y) return; const start = dayStart(Date.UTC(y, m - 1, d, 12)), end = dayStart(start + 30 * HOUR); jump(Math.min(start + (S.t - dayStart(S.t)), end - 6e4)); status(); };
   $('now').onclick = () => { jump(Date.now()); status(); };
   view.addEventListener('keydown', e => {
     const k = { ArrowRight: 1, ArrowLeft: -1, PageDown: 24 * 7, PageUp: -24 * 7 }[e.key];
