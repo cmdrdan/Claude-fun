@@ -223,7 +223,7 @@
       if ((now / 400 | 0) !== ((now - dt) / 400 | 0)) $('reading').textContent = reading();
     }
     if (dirty) { draw(); reading(); }
-    if (S.playing && !document.hidden) frame = requestAnimationFrame(tick);
+    if (S.playing && !document.hidden && !frame) frame = requestAnimationFrame(tick);
   }
   function wake() { if (!frame && !document.hidden) frame = requestAnimationFrame(tick); }
   document.addEventListener('visibilitychange', () => { last = 0; if (!document.hidden) { dirty = true; wake(); } });
