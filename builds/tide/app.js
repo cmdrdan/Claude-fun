@@ -34,10 +34,10 @@
     W = Math.max(1, Math.round(r.width)); Hh = Math.max(1, Math.round(r.height));
     view.width = W * dpr; view.height = Hh * dpr; g.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (!H) return;
-    const n = big.length + 1, x0 = 14, x1 = W * 0.7, s = (x1 - x0) / n, gear = Math.min(s * 0.42, 34);
+    const n = big.length + 1, x0 = 14, x1 = Math.min(W * 0.7, x0 + n * Hh * 0.2), s = (x1 - x0) / n, gear = Math.min(s * 0.42, 34);
     const ampMax = Math.max(...list.map(c => c.amp)), k = 0.21 * ampMax / top, rho = Math.min(s * 0.24, 14), rhoF = s / 2 - rho;
-    const C = 10 + 2 * gear + 16 + 2 * rhoF + 2 * rho + 44;
-    const paperH = Math.max(120, (Hh - C) / (1 + 3 * k)), scale = 0.42 * paperH / top, maxR = ampMax * scale / 2;
+    /* everything above the paper is 56 px of gaps, the wheels and pulleys, and three times maxR = k * paperH */
+    const paperH = Math.max(40, (Hh - 56 - 2 * (gear + rhoF + rho)) / (1 + 3 * k)), scale = 0.42 * paperH / top, maxR = ampMax * scale / 2;
     const crankY = 8 + gear, fixY = crankY + gear + maxR + 14 + rhoF, movY = fixY + rhoF + rho + maxR + 10, paperTop = movY + maxR + rho + 18;
     const penX = Math.min(W - 40, x1 + (W - x1) * 0.45);
     L = Machine.hang(Machine.place(n, { x0, x1, fixY, movY, crankY, penX, rho, rhoC: 9 }), paperTop + (Hh - paperTop) / 2);
